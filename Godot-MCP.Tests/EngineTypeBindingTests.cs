@@ -61,6 +61,19 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [MemberData(nameof(KnownIssues))]
         public Task KnownIssue(string name) => Argument(name);
 
+        public static IEnumerable<object[]> MatrixCells => EngineTypeMatrix.Names(live: false).Where(n => EngineTypeMatrix.KnownIssue(n) == null).Select(n => new object[] { n });
+
+        [Theory]
+        [MemberData(nameof(MatrixCells))]
+        public async Task Matrix(string name)
+        {
+            foreach (var (accessors, tools) in Shared)
+            {
+                var failure = await EngineTypeMatrix.FailureAsync(tools.ToolBinding!, name);
+                Assert.True(failure == null, accessors + ": " + failure);
+            }
+        }
+
         public static IEnumerable<object[]> Accessors => new[] { new object[] { AccessorMode.Compiled }, new object[] { AccessorMode.Reflection } };
 
         [Theory]

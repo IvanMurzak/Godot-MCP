@@ -113,6 +113,11 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 if (c.KnownIssue != null || c.Live && !live) { skipped++; continue; }
                 await Check(c.Name, () => FailureAsync(tools, c));
             }
+            foreach (var name in EngineTypeMatrix.Names(live))
+            {
+                if (EngineTypeMatrix.KnownIssue(name) != null) { skipped++; continue; }
+                await Check("matrix " + name, () => EngineTypeMatrix.FailureAsync(tools.ToolBinding!, name));
+            }
             await Check("results", () => ResultsFailureAsync(tools));
             await Check("late tools", () => LateToolsFailureAsync(tools));
             return (run, skipped, failures);
@@ -128,6 +133,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             var target = new Node3D { Name = TargetName };
             EditorInterface.Singleton.GetEditedSceneRoot().AddChild(target);
             Target = target;
+            EngineTypeMatrix.CreateObjects(target);
             try
             {
                 var (run, skipped, failures) = await RunAllAsync(
@@ -137,6 +143,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             finally
             {
                 Target = null;
+                EngineTypeMatrix.DestroyObjects();
                 target.QueueFree();
             }
         }
@@ -203,7 +210,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             return null;
         }
 
-        static async Task<(ResponseStatus status, string text)> CallAsync(McpToolManager tools, string tool, string json)
+        internal static async Task<(ResponseStatus status, string text)> CallAsync(McpToolManager tools, string tool, string json)
         {
             EngineTypeTools.Received = EngineTypeTools.NotCalled;
             var args = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
@@ -215,10 +222,11 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         }
 
         // Exact equality, member by member for the suite's classes and collections (Equals is exact, unlike IsEqualApprox).
-        static bool Same(object? a, object? b)
+        internal static bool Same(object? a, object? b)
         {
             if (a == null || b == null) return a == null && b == null;
             if (a is GodotObject || a is string) return a.Equals(b);
+            if (a is NodePath or StringName or global::Godot.Collections.Array or global::Godot.Collections.Dictionary) return a.GetType() == b.GetType() && a.ToString() == b.ToString();
             if (a is IDictionary m && b is IDictionary n)
                 return m.Count == n.Count && m.Keys.Cast<object>().All(k => n.Contains(k) && Same(m[k], n[k]));
             if (a is IEnumerable x && b is IEnumerable y)
@@ -228,10 +236,10 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 return left.Count == right.Count && left.Zip(right, Same).All(s => s);
             }
             if (a.GetType() != b.GetType()) return false;
-            return IsSuiteClass(a) ? Same(Members(a).Select(p => p.value), Members(b).Select(p => p.value)) : a.Equals(b);
+            return IsSuiteType(a) ? Same(Members(a).Select(p => p.value), Members(b).Select(p => p.value)) : a.Equals(b);
         }
 
-        static bool IsSuiteClass(object o) => o.GetType().IsClass && o.GetType().Namespace == typeof(EngineTypeCases).Namespace;
+        static bool IsSuiteType(object o) => o is not GodotObject && !o.GetType().IsEnum && o.GetType().Namespace == typeof(EngineTypeCases).Namespace;
 
         static IEnumerable<(string name, object? value)> Members(object o)
         {
@@ -240,7 +248,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             foreach (var p in o.GetType().GetProperties(Flags).OrderBy(p => p.Name, StringComparer.Ordinal)) yield return (p.Name, p.GetValue(o));
         }
 
-        static string Show(object? value)
+        internal static string Show(object? value)
         {
             switch (value)
             {
@@ -249,7 +257,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 case IDictionary m: return "{" + string.Join(", ", m.Keys.Cast<object>().Select(k => k + ": " + Show(m[k]))) + "}";
                 case IEnumerable list when value is not GodotObject: return "[" + string.Join(", ", list.Cast<object?>().Select(Show)) + "]";
             }
-            return IsSuiteClass(value)
+            return IsSuiteType(value)
                 ? value.GetType().Name + " {" + string.Join(", ", Members(value).Select(m => m.name + ": " + Show(m.value))) + "}"
                 : value.GetType().Name + " " + value;
         }

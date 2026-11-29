@@ -392,6 +392,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             var target = new Node3D { Name = EngineTypeCases.TargetName };
             AddChild(target);
             EngineTypeCases.Target = target;
+            EngineTypeMatrix.CreateObjects(target);
             try
             {
                 var (run, skipped, failures) = await EngineTypeCases.RunAllAsync(
@@ -408,6 +409,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             finally
             {
                 EngineTypeCases.Target = null;
+                EngineTypeMatrix.DestroyObjects();
                 target.QueueFree();
             }
         }

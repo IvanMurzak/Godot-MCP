@@ -59,6 +59,9 @@ handshake + tool dispatch, and in-game runtime-error capture:
   fault + `push_error`/`push_warning` + a C# unobserved-Task exception, reads them back
   via `RuntimeErrorCollector.Current.QuerySince(...)`, writes a structured JSON result
   (path = `GODOT_MCP_HARNESS_RESULT`), and quits with a pass/fail exit code.
+- `Harness/EngineType*.cs` — tools with Godot-type parameters and results (every type × shape, wrong values), called through
+  the in-game binding here, through the editor's by `scripts/smoke_csharp_exec.py` and engine-free in xUnit; known gaps are
+  listed as `KnownIssues`.
 - `Harness/Faulty.gd` — a small call chain whose innermost frame calls a nonexistent
   method, producing a genuine engine GDScript runtime error with a deep multi-frame
   backtrace (issue #163) on Godot 4.5+.
