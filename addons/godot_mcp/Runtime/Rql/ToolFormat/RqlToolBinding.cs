@@ -284,7 +284,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             var target = Nullable.GetUnderlyingType(type) ?? type;
             if (value.ValueKind == JsonValueKind.Null || value.ValueKind == JsonValueKind.Undefined)
             {
-                if (type.IsValueType && Nullable.GetUnderlyingType(type) == null) return false;
+                // Refused here: ReflectorNet's conversion would refuse it too, with a message about its own types.
+                if (type.IsValueType && Nullable.GetUnderlyingType(type) == null) throw Refused(parameter, "null is not allowed", target);
                 return true;
             }
             if (target == typeof(string))
@@ -297,14 +298,17 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             object? result = null;
             string? error = null;
             var ok = OnMain(() =>
-                Engine.TryEvaluateValue(text, target, out result, out error)
+                Engine.TryEvaluateValue(text, type, out result, out error) // the declared type: "null" is a value of a Vector3?
                 // Not an expression (e.g. "Root/Lamp" reads as a division): the text itself is the value.
-                || (value.ValueKind == JsonValueKind.String && Engine.TryEvaluateValue(JsonSerializer.Serialize(text), target, out result, out _)));
+                || (value.ValueKind == JsonValueKind.String && Engine.TryEvaluateValue(JsonSerializer.Serialize(text), type, out result, out _)));
             if (!ok)
-                throw new ArgumentException($"'{parameter.Name}': {error}. Expected {OnMain(() => TypeText(target))}");
+                throw Refused(parameter, error, target);
             converted = result;
             return true;
         }
+
+        private ArgumentException Refused(ParameterInfo parameter, string? error, Type target) =>
+            new ArgumentException($"'{parameter.Name}': {error}. Expected {OnMain(() => TypeText(target))}");
 
         /// <summary>One type as the agent sees it in a tool's schema (for error messages).</summary>
         private string TypeText(Type type)

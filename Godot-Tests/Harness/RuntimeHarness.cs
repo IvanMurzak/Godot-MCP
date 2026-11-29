@@ -211,6 +211,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 //      references, and a node result, through the in-game binding against the real scene tree.
                 await CheckRqlToolValuesAsync(report);
 
+                // 7a'') Every engine-type parameter a programmer's tool can have, through the in-game binding.
+                await CheckEngineTypesAsync(report);
+
                 // 7b) Chain record leg (MCP-Plugin-dotnet docs/chain-fixtures.md): signal the workflow (ready
                 //     file) and keep the connection up while its MCP-client recorder drives tools/list + the
                 //     battery. Env-gated, default 0 = no hold. The workflow waits for the ready file before it
@@ -376,6 +379,37 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             var text = response == null ? "<no response>" : string.Join("\n", response.Content?.Select(c => c.Text) ?? Array.Empty<string?>());
             if (response?.Status != com.IvanMurzak.McpPlugin.Common.Model.ResponseStatus.Success || !text.Contains(expected, StringComparison.Ordinal))
                 report.RqlToolValueFailures.Add($"{label}: expected '{expected}', got {response?.Status}: {text}");
+        }
+
+        // --- Engine-type tool parameters ---------------------------------------------------------------
+
+        /// <summary>
+        /// <see cref="EngineTypeCases"/> through the in-game binding, the live cases (nodes, native-backed values) included.
+        /// Their failures count as RQL tool value failures.
+        /// </summary>
+        async Task CheckEngineTypesAsync(HarnessReport report)
+        {
+            var target = new Node3D { Name = EngineTypeCases.TargetName };
+            AddChild(target);
+            EngineTypeCases.Target = target;
+            try
+            {
+                var (run, skipped, failures) = await EngineTypeCases.RunAllAsync(
+                    tools => GodotRqlRuntime.Install(tools, com.IvanMurzak.McpPlugin.ToolTextEscaping.Minimal), live: true);
+                report.EngineTypeCasesRun = run;
+                report.RqlToolValueFailures.AddRange(failures.Select(f => "engine types: " + f));
+                GD.Print($"[harness] engine types: run={run} skipped={skipped} failures={failures.Count}.");
+                foreach (var failure in failures) GD.Print("[harness] engine types FAIL " + failure);
+            }
+            catch (Exception ex)
+            {
+                report.RqlToolValueFailures.Add($"engine types threw: {ex}");
+            }
+            finally
+            {
+                EngineTypeCases.Target = null;
+                target.QueueFree();
+            }
         }
 
         // --- Error generation -------------------------------------------------------------------------
@@ -641,7 +675,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 return false;
 
             // RQL values of a game's own tool (custom class with a Vector3 and node references, a node result).
-            if (report.RqlToolValueFailures.Count > 0 || report.RqlToolValuesChecked < RqlToolValuesMinimumChecks)
+            if (report.RqlToolValueFailures.Count > 0 || report.RqlToolValuesChecked < RqlToolValuesMinimumChecks || report.EngineTypeCasesRun == 0)
                 return false;
 
             // In-game csharp-exec: Roslyn ran C# inside this game and read its scene tree.
@@ -767,6 +801,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             [JsonPropertyName("fatalError")] public string? FatalError { get; set; }
 
             [JsonPropertyName("rqlToolValuesChecked")] public int RqlToolValuesChecked { get; set; }
+            [JsonPropertyName("engineTypeCasesRun")] public int EngineTypeCasesRun { get; set; }
             [JsonPropertyName("rqlToolValueFailures")] public List<string> RqlToolValueFailures { get; set; } = new();
 
             [JsonPropertyName("scriptExecuteSum")] public string? ScriptExecuteSum { get; set; }
