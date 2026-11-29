@@ -200,6 +200,12 @@ def main() -> int:
          "outside a class")
     # A Godot collection that holds itself crashed the editor (stack overflow in the Variant converter).
     case(host, "self-containing Godot array", {"csharpCode": "var a = new Godot.Collections.Array(); a.Add(a); a"}, True, "Array")
+    # Engine-type tool parameters through the editor's binding (the cases are in Godot-Tests, so only in that project).
+    if (args.project / "Harness" / "EngineTypeCases.cs").exists():
+        case(host, "open the engine types scene", {"csharpCode": 'EditorInterface.Singleton.OpenSceneFromPath("res://Harness/Main.tscn"); '
+             'await Task.Delay(500); EditorInterface.Singleton.GetEditedSceneRoot() != null'}, True, "true")
+        case(host, "engine types as tool parameters",
+             {"csharpCode": "await com.IvanMurzak.Godot.MCP.Tests.Project.Harness.EngineTypeCases.RunInEditorAsync()", "timeout": 170}, True, "failures=0 ")
     for i in range(20):
         execute(host, {"csharpCode": f"var v{i} = {i};\nv{i} + 1"})
     case(host, "unload (0 live snippet contexts besides this one)", {"csharpCode":

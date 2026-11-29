@@ -448,4 +448,10 @@
     <Compile Include="..\addons\godot_mcp\Editor\Tools\StaleGlobalClass.cs" Link="Source\StaleGlobalClass.cs" />
   </ItemGroup>
 
+  <!-- Engine-type tool parameters: one case list for xUnit (its engine-free cases), the headless game harness and the
+       headless editor (scripts/smoke_csharp_exec.py). -->
+  <ItemGroup>
+    <Compile Include="..\Godot-Tests\Harness\EngineType*.cs" Link="Source\Harness\%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>
