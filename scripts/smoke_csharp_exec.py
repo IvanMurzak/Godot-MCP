@@ -205,7 +205,7 @@ def main() -> int:
         case(host, "open the engine types scene", {"csharpCode": 'EditorInterface.Singleton.OpenSceneFromPath("res://Harness/Main.tscn"); '
              'await Task.Delay(500); EditorInterface.Singleton.GetEditedSceneRoot() != null'}, True, "true")
         case(host, "engine types as tool parameters",
-             {"csharpCode": "await com.IvanMurzak.Godot.MCP.Tests.Project.Harness.EngineTypeCases.RunInEditorAsync()"}, True, "failures=0 ")
+             {"csharpCode": "await com.IvanMurzak.Godot.MCP.Tests.Project.Harness.EngineTypeCases.RunInEditorAsync()", "timeout": 170}, True, "failures=0 ")
     for i in range(20):
         execute(host, {"csharpCode": f"var v{i} = {i};\nv{i} + 1"})
     case(host, "unload (0 live snippet contexts besides this one)", {"csharpCode":

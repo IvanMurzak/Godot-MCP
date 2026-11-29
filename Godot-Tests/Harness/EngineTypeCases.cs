@@ -433,6 +433,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Refuses("Rect2", "three components", "[1, 2, 3]", "Rect2");
             Refuses("Rect2", "missing member in an object", "{\"Position\": [1, 2]}", "Rect2");
             Refuses("Rect2", "null", "null", "Rect2");
+            Refuses("Rid", "a number (no literal makes one)", "5", "RID");
             Refuses("Transform3D", "three components", "[1, 2, 3]", "Transform3D");
             Refuses("Array", "short element", "[[1, 2, 3], [4, 5]]", "[1]");
             Refuses("Array", "null element", "[[1, 2, 3], null]", "[1]");

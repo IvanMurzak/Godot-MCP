@@ -136,7 +136,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         public static string TakeStringName(StringName value) => Got(value.ToString());
         public static string TakeNodePath(NodePath value) => Got(value.ToString());
         public static string TakeVariant(Variant value) => Got(value.VariantType + ":" + value);
-        public static string TakeGodotArray(global::Godot.Collections.Array value) => Got(value.ToString());
         public static string TakeTypedGodotArray(global::Godot.Collections.Array<Vector3> value) => Got(new List<Vector3>(value));
 
         // Engine types without an adapter

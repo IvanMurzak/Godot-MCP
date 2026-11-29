@@ -209,7 +209,13 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         public static IEnumerable<string> Names(bool live) =>
             Rows.Where(r => live || !r.Live).SelectMany(r => r.ShapeNames.Select(s => r.Type + ": " + s));
 
-        public static string? KnownIssue(string name) => KnownIssues.Where(k => k.name == name).Select(k => k.reason).FirstOrDefault();
+        // A map is refused (a clear error) where a Godot.Collections.Dictionary is expected: RQL builds generic maps only. Taking one
+        // is not enough: a typed dictionary property would then drop the write silently (GodotVariants.SetProperty). Null,
+        // empty and omitted arguments hold.
+        static bool IsGodotMap(string name) => name.StartsWith("Dictionary: ", StringComparison.Ordinal)
+            && !name.EndsWith(" null", StringComparison.Ordinal) && !name.EndsWith(" empty", StringComparison.Ordinal) && !name.Contains("omitted", StringComparison.Ordinal);
+
+        public static string? KnownIssue(string name) => IsGodotMap(name) ? "a Godot.Collections.Dictionary takes no map" : KnownIssues.Where(k => k.name == name).Select(k => k.reason).FirstOrDefault();
 
         static void Struct<T>(string literal, T value, params string[] texts) where T : struct => Rows.Add(new EngineTypeStructRow<T>(literal, value, texts, plain: false));
 
