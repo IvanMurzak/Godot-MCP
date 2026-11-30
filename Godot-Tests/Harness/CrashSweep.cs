@@ -103,7 +103,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         static readonly string[] SampleTypes =
         {
             "Node", "Node2D", "Node3D", "Control", "Button", "AcceptDialog", "AnimationPlayer", "GpuParticles3D", "MeshInstance3D", "Camera3D", "RigidBody3D", "Timer",
-            "Resource", "Shader", "ShaderMaterial", "StandardMaterial3D", "Curve", "Gradient", "PackedScene", "AudioStreamWav", "Image", "Tween", "RefCounted",
+            "Resource", "Shader", "ShaderMaterial", "StandardMaterial3D", "FontFile", "Curve", "Gradient", "PackedScene", "AudioStreamWav", "Image", "Tween", "RefCounted",
             "ENetMultiplayerPeer", "InputMapInstance", "Vector3", "Transform3D", "Color", "Rid", "Variant", "Callable", "Signal", "SignalAwaiter", "NodePath", "StringName",
             "Array", "Dictionary",
         };
@@ -179,12 +179,13 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             var singleton = live != null && IsSingleton(live);
             if (instance is Node outside)
             {
+                Shown(outside, name + " out of the tree");
                 Members(type, name + " out of the tree", instance, write: false);
-                Op($"show {name} out of the tree", () => Show(outside));
                 if (outside is not Window { Exclusive: true }) Op($"add {name}", () => { AddChild(outside); outside.Owner = this; return null; }); // a node of the edited scene
             }
             if (instance != null)
             {
+                if (live is not null and not Node) Shown(live, name + " first");
                 Members(type, name, instance, write: _editor && _failures == null && live != null && !singleton);
                 Op($"show {name}", () => Show(instance));
                 Op($"json {name}", () => { _binding.ToJson(instance); return null; });
@@ -340,11 +341,45 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
 
         // ------------------------------------------------------------ whole values
 
+        // Shown before anything else reads it, so a getter that makes its value on demand, or changes another one, is found.
+        void Shown(GodotObject o, string name)
+        {
+            Dictionary<string, string>? before = null;
+            Op($"state {name}", () => { before = State(o); return null; });
+            Op($"show {name}", () => Show(o));
+            if (before != null) Op($"unchanged {name}", () => Difference(before, State(o)));
+        }
+
         string? Show(object instance)
         {
             var result = _engine.Present(instance);
             return result.Ok ? null : AgentFormat.Render(result, OutputFormat.Table);
         }
+
+        /// <summary>What showing an object must not change: its stored properties (an object by its id) and how many children it has.</summary>
+        static Dictionary<string, string> State(GodotObject o)
+        {
+            var state = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var info in o.GetPropertyList())
+            {
+                if ((info["usage"].AsInt64() & (long)PropertyUsageFlags.Storage) == 0) continue;
+                var name = info["name"].AsString();
+                // Reading these makes a font's cache, which is the side effect looked for (the cache is in the list of properties).
+                if (o is FontFile && name is "font_name" or "style_name" or "font_style" or "font_weight" or "font_stretch") continue;
+                state[name] = o.Get(name).ToString();
+            }
+            if (o is Node node) state["(children)"] = node.GetChildCount(includeInternal: true).ToString();
+            if (o is Node3D or CanvasItem or Resource) state["(connections)"] = o.GetIncomingConnections().Count.ToString();
+            return state;
+        }
+
+        static string? Difference(Dictionary<string, string> before, Dictionary<string, string> after)
+        {
+            var changed = after.Keys.Union(before.Keys).Where(k => before.GetValueOrDefault(k) != after.GetValueOrDefault(k)).ToList();
+            return changed.Count == 0 ? null : "changed by being shown: " + string.Join(", ", changed.Select(k => $"{k} {Cut(before.GetValueOrDefault(k))} -> {Cut(after.GetValueOrDefault(k))}"));
+        }
+
+        static string Cut(string? text) => text == null ? "none" : text.Length > 60 ? text[..60] + "…" : text;
 
         string? Recurse(GodotObject o)
         {

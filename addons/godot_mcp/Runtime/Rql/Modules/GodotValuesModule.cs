@@ -36,6 +36,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
 
             ctx.AddAdapter(new Object_Adapter())
                .AddAdapter(new Godot_GuardedMembers_Adapter())
+               .AddAdapter(new Godot_FontFile_Adapter())
                .AddAdapter(new Clr_Delegate_Adapter());
 
             // Values
