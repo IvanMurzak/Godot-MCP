@@ -245,7 +245,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 : native;
             if (concrete == null || !ClassDB.ClassExists(concrete)) { why = native + ": not instantiable"; return null; }
             if (concrete != native) why = native + " as " + concrete;
-            var made = ClassDB.Instantiate(concrete).AsGodotObject();
+            using var holder = ClassDB.Instantiate(concrete); // disposed here: the finalizer thread must not drop the last reference of an editor object
+            var made = holder.AsGodotObject();
             if (made == null) { why = native + ": not instantiated"; return null; }
             if (type.IsInstanceOfType(made)) return made;
             var other = made.GetType().Name;
@@ -264,6 +265,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             (new("EditorPlugin$"), "a second plugin of the editor"),
             (new("^OpenXRRenderModel"), "needs a running OpenXR"),
             (new("^WebRTC"), "needs the WebRTC extension"),
+#if !GODOT4_5_OR_GREATER
+            (new("^ThemeDB$"), "an editor of Godot 4.3 crashes when it ends once C# has read ThemeDB.FallbackStylebox (no RQL needed)"),
+#endif
         };
 
         static string NativeName(Type type) => type.GetCustomAttribute<GodotClassNameAttribute>(inherit: false)?.Name ?? type.Name; // a class without one has GodotObject's otherwise

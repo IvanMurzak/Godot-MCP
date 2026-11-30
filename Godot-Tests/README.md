@@ -99,7 +99,8 @@ python scripts/goldens.py     --godot <mono console binary> --project <copy>    
 
 The sweep takes every public type of GodotSharp (and GodotSharpEditor) through RQL in child processes: read, write (editor), show,
 describe, recurse, free, use as argument and result. A crash, hang, exception, engine error line or leaked orphan node fails it;
-`fixtures/crash-sweep-known.json` lists the findings that are the engine's own, with the reason.
+`fixtures/crash-sweep-known.json` lists the findings that are the engine's own, with the reason. On Godot 4.3 an editor sweep now and then
+ends with a crash while the editor quits (`shutdown: exit 0xc0000005`, after the last operation; cause not found, not seen on 4.5).
 `GODOT_MCP_SWEEP_PLANT_CRASH` / `_HANG` = the name of an operation prove that it finds one. The goldens
 (`fixtures/goldens/`, Godot 4.5.1) are tools/list, the type texts and every answer, for the proof that a refactor changes no byte an agent sees.
 

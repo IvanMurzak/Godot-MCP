@@ -9633,8 +9633,8 @@ matrix Variant Bool: tuple
   GiveAsync {} -> Success: {Item1:true,Item2:true}
 matrix Variant Bool: struct in a struct
   Take {"value": "{First: {First: true, Second: true}, Second: {First: true}}"} -> Success: ok
-  Give {} -> Success: {First:{First:true,Second:true},Second:{First:true,Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:true,Second:true},Second:{First:true,Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:true,Second:true},Second:{First:true,Second:null}}
+  GiveAsync {} -> Success: {First:{First:true,Second:true},Second:{First:true,Second:null}}
 matrix Variant Bool: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: true}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:true}}}
@@ -9784,8 +9784,8 @@ matrix Variant Int: tuple
   GiveAsync {} -> Success: {Item1:42,Item2:42}
 matrix Variant Int: struct in a struct
   Take {"value": "{First: {First: 42, Second: 42}, Second: {First: 42}}"} -> Success: ok
-  Give {} -> Success: {First:{First:42,Second:42},Second:{First:42,Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:42,Second:42},Second:{First:42,Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:42,Second:42},Second:{First:42,Second:null}}
+  GiveAsync {} -> Success: {First:{First:42,Second:42},Second:{First:42,Second:null}}
 matrix Variant Int: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: 42}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:42}}}
@@ -9935,8 +9935,8 @@ matrix Variant Float: tuple
   GiveAsync {} -> Success: {Item1:1.5,Item2:1.5}
 matrix Variant Float: struct in a struct
   Take {"value": "{First: {First: 1.5, Second: 1.5}, Second: {First: 1.5}}"} -> Success: ok
-  Give {} -> Success: {First:{First:1.5,Second:1.5},Second:{First:1.5,Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:1.5,Second:1.5},Second:{First:1.5,Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:1.5,Second:1.5},Second:{First:1.5,Second:null}}
+  GiveAsync {} -> Success: {First:{First:1.5,Second:1.5},Second:{First:1.5,Second:null}}
 matrix Variant Float: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: 1.5}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:1.5}}}
@@ -10086,8 +10086,8 @@ matrix Variant String: tuple
   GiveAsync {} -> Success: {Item1:"some text",Item2:"some text"}
 matrix Variant String: struct in a struct
   Take {"value": "{First: {First: \u0022some text\u0022, Second: \u0022some text\u0022}, Second: {First: \u0022some text\u0022}}"} -> Success: ok
-  Give {} -> Success: {First:{First:"some text",Second:"some text"},Second:{First:"some text",Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:"some text",Second:"some text"},Second:{First:"some text",Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:"some text",Second:"some text"},Second:{First:"some text",Second:null}}
+  GiveAsync {} -> Success: {First:{First:"some text",Second:"some text"},Second:{First:"some text",Second:null}}
 matrix Variant String: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: \u0022some text\u0022}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:"some text"}}}
@@ -10237,8 +10237,8 @@ matrix Variant Array: tuple
   GiveAsync {} -> Success: {Item1:[1.5,two],Item2:[1.5,two]}
 matrix Variant Array: struct in a struct
   Take {"value": "{First: {First: [1.5, \u0022two\u0022], Second: [1.5, \u0022two\u0022]}, Second: {First: [1.5, \u0022two\u0022]}}"} -> Success: ok
-  Give {} -> Success: {First:{First:[1.5,two],Second:[1.5,two]},Second:{First:[1.5,two],Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:[1.5,two],Second:[1.5,two]},Second:{First:[1.5,two],Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:[1.5,two],Second:[1.5,two]},Second:{First:[1.5,two],Second:null}}
+  GiveAsync {} -> Success: {First:{First:[1.5,two],Second:[1.5,two]},Second:{First:[1.5,two],Second:null}}
 matrix Variant Array: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: [1.5, \u0022two\u0022]}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:[1.5,two]}}}
@@ -10388,8 +10388,8 @@ matrix Variant Dictionary: tuple
   GiveAsync {} -> Success: {Item1:{a:one},Item2:{a:one}}
 matrix Variant Dictionary: struct in a struct
   Take {"value": "{First: {First: {a: \u0022one\u0022}, Second: {a: \u0022one\u0022}}, Second: {First: {a: \u0022one\u0022}}}"} -> Success: ok
-  Give {} -> Success: {First:{First:{a:one},Second:{a:one}},Second:{First:{a:one},Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:{a:one},Second:{a:one}},Second:{First:{a:one},Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:{a:one},Second:{a:one}},Second:{First:{a:one},Second:null}}
+  GiveAsync {} -> Success: {First:{First:{a:one},Second:{a:one}},Second:{First:{a:one},Second:null}}
 matrix Variant Dictionary: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: {a: \u0022one\u0022}}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:{a:one}}}}
@@ -10538,8 +10538,8 @@ matrix Variant Vector2: tuple
   GiveAsync {} -> Success: {Item1:"(1, 2.5)",Item2:"(1, 2.5)"}
 matrix Variant Vector2: struct in a struct
   Take {"value": "{First: {First: {variantType: \u0022Vector2\u0022, value: [1, 2.5]}, Second: {variantType: \u0022Vector2\u0022, value: [1, 2.5]}}, Second: {First: {variantType: \u0022Vector2\u0022, value: [1, 2.5]}}}"} -> Success: ok
-  Give {} -> Success: {First:{First:"(1, 2.5)",Second:"(1, 2.5)"},Second:{First:"(1, 2.5)",Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:"(1, 2.5)",Second:"(1, 2.5)"},Second:{First:"(1, 2.5)",Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:"(1, 2.5)",Second:"(1, 2.5)"},Second:{First:"(1, 2.5)",Second:null}}
+  GiveAsync {} -> Success: {First:{First:"(1, 2.5)",Second:"(1, 2.5)"},Second:{First:"(1, 2.5)",Second:null}}
 matrix Variant Vector2: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: {variantType: \u0022Vector2\u0022, value: [1, 2.5]}}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:"(1, 2.5)"}}}
@@ -10688,8 +10688,8 @@ matrix Variant Vector3I: tuple
   GiveAsync {} -> Success: {Item1:"(1, 2, 3)",Item2:"(1, 2, 3)"}
 matrix Variant Vector3I: struct in a struct
   Take {"value": "{First: {First: {variantType: \u0022Vector3I\u0022, value: [1, 2, 3]}, Second: {variantType: \u0022Vector3I\u0022, value: [1, 2, 3]}}, Second: {First: {variantType: \u0022Vector3I\u0022, value: [1, 2, 3]}}}"} -> Success: ok
-  Give {} -> Success: {First:{First:"(1, 2, 3)",Second:"(1, 2, 3)"},Second:{First:"(1, 2, 3)",Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:"(1, 2, 3)",Second:"(1, 2, 3)"},Second:{First:"(1, 2, 3)",Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:"(1, 2, 3)",Second:"(1, 2, 3)"},Second:{First:"(1, 2, 3)",Second:null}}
+  GiveAsync {} -> Success: {First:{First:"(1, 2, 3)",Second:"(1, 2, 3)"},Second:{First:"(1, 2, 3)",Second:null}}
 matrix Variant Vector3I: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: {variantType: \u0022Vector3I\u0022, value: [1, 2, 3]}}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:"(1, 2, 3)"}}}
@@ -10838,8 +10838,8 @@ matrix Variant Color: tuple
   GiveAsync {} -> Success: {Item1:"(1, 0, 0, 1)",Item2:"(1, 0, 0, 1)"}
 matrix Variant Color: struct in a struct
   Take {"value": "{First: {First: {variantType: \u0022Color\u0022, value: [1, 0, 0, 1]}, Second: {variantType: \u0022Color\u0022, value: [1, 0, 0, 1]}}, Second: {First: {variantType: \u0022Color\u0022, value: [1, 0, 0, 1]}}}"} -> Success: ok
-  Give {} -> Success: {First:{First:"(1, 0, 0, 1)",Second:"(1, 0, 0, 1)"},Second:{First:"(1, 0, 0, 1)",Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:"(1, 0, 0, 1)",Second:"(1, 0, 0, 1)"},Second:{First:"(1, 0, 0, 1)",Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:"(1, 0, 0, 1)",Second:"(1, 0, 0, 1)"},Second:{First:"(1, 0, 0, 1)",Second:null}}
+  GiveAsync {} -> Success: {First:{First:"(1, 0, 0, 1)",Second:"(1, 0, 0, 1)"},Second:{First:"(1, 0, 0, 1)",Second:null}}
 matrix Variant Color: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: {variantType: \u0022Color\u0022, value: [1, 0, 0, 1]}}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:"(1, 0, 0, 1)"}}}
@@ -10988,8 +10988,8 @@ matrix Variant Transform3D: tuple
   GiveAsync {} -> Success: {Item1:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)",Item2:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)"}
 matrix Variant Transform3D: struct in a struct
   Take {"value": "{First: {First: {variantType: \u0022Transform3D\u0022, value: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}, Second: {variantType: \u0022Transform3D\u0022, value: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}}, Second: {First: {variantType: \u0022Transform3D\u0022, value: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}}}"} -> Success: ok
-  Give {} -> Success: {First:{First:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)",Second:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)"},Second:{First:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)",Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)",Second:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)"},Second:{First:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)",Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)",Second:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)"},Second:{First:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)",Second:null}}
+  GiveAsync {} -> Success: {First:{First:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)",Second:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)"},Second:{First:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)",Second:null}}
 matrix Variant Transform3D: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: {variantType: \u0022Transform3D\u0022, value: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:"(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)"}}}
@@ -11138,8 +11138,8 @@ matrix Variant NodePath: tuple
   GiveAsync {} -> Success: {Item1:Level/Player,Item2:Level/Player}
 matrix Variant NodePath: struct in a struct
   Take {"value": "{First: {First: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}, Second: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}, Second: {First: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}}"} -> Success: ok
-  Give {} -> Success: {First:{First:Level/Player,Second:Level/Player},Second:{First:Level/Player,Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:Level/Player,Second:Level/Player},Second:{First:Level/Player,Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:Level/Player,Second:Level/Player},Second:{First:Level/Player,Second:null}}
+  GiveAsync {} -> Success: {First:{First:Level/Player,Second:Level/Player},Second:{First:Level/Player,Second:null}}
 matrix Variant NodePath: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:Level/Player}}}
@@ -11288,8 +11288,8 @@ matrix Variant StringName: tuple
   GiveAsync {} -> Success: {Item1:my_name,Item2:my_name}
 matrix Variant StringName: struct in a struct
   Take {"value": "{First: {First: {variantType: \u0022StringName\u0022, value: \u0022my_name\u0022}, Second: {variantType: \u0022StringName\u0022, value: \u0022my_name\u0022}}, Second: {First: {variantType: \u0022StringName\u0022, value: \u0022my_name\u0022}}}"} -> Success: ok
-  Give {} -> Success: {First:{First:my_name,Second:my_name},Second:{First:my_name,Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:my_name,Second:my_name},Second:{First:my_name,Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:my_name,Second:my_name},Second:{First:my_name,Second:null}}
+  GiveAsync {} -> Success: {First:{First:my_name,Second:my_name},Second:{First:my_name,Second:null}}
 matrix Variant StringName: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: {variantType: \u0022StringName\u0022, value: \u0022my_name\u0022}}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:my_name}}}
@@ -11438,8 +11438,8 @@ matrix Variant PackedInt32Array: tuple
   GiveAsync {} -> Success: {Item1:[1,2],Item2:[1,2]}
 matrix Variant PackedInt32Array: struct in a struct
   Take {"value": "{First: {First: {variantType: \u0022PackedInt32Array\u0022, value: [1, 2]}, Second: {variantType: \u0022PackedInt32Array\u0022, value: [1, 2]}}, Second: {First: {variantType: \u0022PackedInt32Array\u0022, value: [1, 2]}}}"} -> Success: ok
-  Give {} -> Success: {First:{First:[1,2],Second:[1,2]},Second:{First:[1,2],Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:[1,2],Second:[1,2]},Second:{First:[1,2],Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:[1,2],Second:[1,2]},Second:{First:[1,2],Second:null}}
+  GiveAsync {} -> Success: {First:{First:[1,2],Second:[1,2]},Second:{First:[1,2],Second:null}}
 matrix Variant PackedInt32Array: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: {variantType: \u0022PackedInt32Array\u0022, value: [1, 2]}}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:[1,2]}}}
@@ -11588,8 +11588,8 @@ matrix Variant PackedVector3Array: tuple
   GiveAsync {} -> Success: {Item1:["(1, 2, 3)"],Item2:["(1, 2, 3)"]}
 matrix Variant PackedVector3Array: struct in a struct
   Take {"value": "{First: {First: {variantType: \u0022PackedVector3Array\u0022, value: [[1, 2, 3]]}, Second: {variantType: \u0022PackedVector3Array\u0022, value: [[1, 2, 3]]}}, Second: {First: {variantType: \u0022PackedVector3Array\u0022, value: [[1, 2, 3]]}}}"} -> Success: ok
-  Give {} -> Success: {First:{First:["(1, 2, 3)"],Second:["(1, 2, 3)"]},Second:{First:["(1, 2, 3)"],Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:["(1, 2, 3)"],Second:["(1, 2, 3)"]},Second:{First:["(1, 2, 3)"],Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:["(1, 2, 3)"],Second:["(1, 2, 3)"]},Second:{First:["(1, 2, 3)"],Second:null}}
+  GiveAsync {} -> Success: {First:{First:["(1, 2, 3)"],Second:["(1, 2, 3)"]},Second:{First:["(1, 2, 3)"],Second:null}}
 matrix Variant PackedVector3Array: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: {variantType: \u0022PackedVector3Array\u0022, value: [[1, 2, 3]]}}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:["(1, 2, 3)"]}}}
@@ -11738,8 +11738,8 @@ matrix Variant PackedVector4Array: tuple
   GiveAsync {} -> Success: {Item1:["(1, 2, 3, 4)"],Item2:["(1, 2, 3, 4)"]}
 matrix Variant PackedVector4Array: struct in a struct
   Take {"value": "{First: {First: {variantType: \u0022PackedVector4Array\u0022, value: [[1, 2, 3, 4]]}, Second: {variantType: \u0022PackedVector4Array\u0022, value: [[1, 2, 3, 4]]}}, Second: {First: {variantType: \u0022PackedVector4Array\u0022, value: [[1, 2, 3, 4]]}}}"} -> Success: ok
-  Give {} -> Success: {First:{First:["(1, 2, 3, 4)"],Second:["(1, 2, 3, 4)"]},Second:{First:["(1, 2, 3, 4)"],Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:["(1, 2, 3, 4)"],Second:["(1, 2, 3, 4)"]},Second:{First:["(1, 2, 3, 4)"],Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:["(1, 2, 3, 4)"],Second:["(1, 2, 3, 4)"]},Second:{First:["(1, 2, 3, 4)"],Second:null}}
+  GiveAsync {} -> Success: {First:{First:["(1, 2, 3, 4)"],Second:["(1, 2, 3, 4)"]},Second:{First:["(1, 2, 3, 4)"],Second:null}}
 matrix Variant PackedVector4Array: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: {variantType: \u0022PackedVector4Array\u0022, value: [[1, 2, 3, 4]]}}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:["(1, 2, 3, 4)"]}}}
@@ -11888,8 +11888,8 @@ matrix Variant PackedColorArray: tuple
   GiveAsync {} -> Success: {Item1:["(1, 0, 0, 1)"],Item2:["(1, 0, 0, 1)"]}
 matrix Variant PackedColorArray: struct in a struct
   Take {"value": "{First: {First: {variantType: \u0022PackedColorArray\u0022, value: [[1, 0, 0, 1]]}, Second: {variantType: \u0022PackedColorArray\u0022, value: [[1, 0, 0, 1]]}}, Second: {First: {variantType: \u0022PackedColorArray\u0022, value: [[1, 0, 0, 1]]}}}"} -> Success: ok
-  Give {} -> Success: {First:{First:["(1, 0, 0, 1)"],Second:["(1, 0, 0, 1)"]},Second:{First:["(1, 0, 0, 1)"],Second:{VariantType:Nil,Obj:null}}}
-  GiveAsync {} -> Success: {First:{First:["(1, 0, 0, 1)"],Second:["(1, 0, 0, 1)"]},Second:{First:["(1, 0, 0, 1)"],Second:{VariantType:Nil,Obj:null}}}
+  Give {} -> Success: {First:{First:["(1, 0, 0, 1)"],Second:["(1, 0, 0, 1)"]},Second:{First:["(1, 0, 0, 1)"],Second:null}}
+  GiveAsync {} -> Success: {First:{First:["(1, 0, 0, 1)"],Second:["(1, 0, 0, 1)"]},Second:{First:["(1, 0, 0, 1)"],Second:null}}
 matrix Variant PackedColorArray: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: {variantType: \u0022PackedColorArray\u0022, value: [[1, 0, 0, 1]]}}}}"} -> Success: ok
   Give {} -> Success: {Value:{Value:{Value:["(1, 0, 0, 1)"]}}}
@@ -12286,21 +12286,28 @@ exotic ExoticIndexer gives no indexer
 exotic ExoticLazy a getter with a side effect is not read
   Give {} -> Success: {Reads:0,Good:1}
 exotic ExoticMarked gives what it may
-  Give {} -> Success: {Good:1,Locked:3,NotInJson:6,Named:7}
-exotic ExoticMarked takes {Good: 5, NotInJson: 8, Named: 9}
-  Take {"value": "{Good: 5, NotInJson: 8, Named: 9}"} -> Success: ok
+  Give {} -> Success: {Good:1,Locked:3,Named:7}
+exotic ExoticMarked takes {Old: 6}
+  Take {"value": "{Old: 6}"} -> Success: ok
+exotic ExoticMarked is offered without what is left out
+exotic ExoticMarked takes {Good: 5, Named: 9}
+  Take {"value": "{Good: 5, Named: 9}"} -> Success: ok
 exotic ExoticMarked refuses {Ignored: 5}
-  Take {"value": "{Ignored: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': no member 'Ignored' on ExoticMarked. Expected ExoticMarked {Good int, NotInJson int, Named int}
+  Take {"value": "{Ignored: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': no member 'Ignored' on ExoticMarked. Expected ExoticMarked {Good int, Named int}
 exotic ExoticMarked refuses {Locked: 5}
-  Take {"value": "{Locked: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': member 'Locked' of ExoticMarked is read-only. Expected ExoticMarked {Good int, NotInJson int, Named int}
+  Take {"value": "{Locked: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': member 'Locked' of ExoticMarked is read-only. Expected ExoticMarked {Good int, Named int}
 exotic ExoticMarked refuses {Transient: 5}
-  Take {"value": "{Transient: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': no member 'Transient' on ExoticMarked. Expected ExoticMarked {Good int, NotInJson int, Named int}
-exotic ExoticMarked refuses {Old: 5}
-  Take {"value": "{Old: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': no member 'Old' on ExoticMarked. Expected ExoticMarked {Good int, NotInJson int, Named int}
+  Take {"value": "{Transient: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': no member 'Transient' on ExoticMarked. Expected ExoticMarked {Good int, Named int}
+exotic ExoticMarked refuses {NotInJson: 5}
+  Take {"value": "{NotInJson: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': member 'NotInJson' of ExoticMarked is marked [JsonIgnore]: a literal cannot set it. Expected ExoticMarked {Good int, Named int}
 exotic ExoticConverted takes 5m
-  Take {"value": "5m"} -> Error: Parameter validation failed for tool 'Take': 'value': expected ExoticConverted. Expected ExoticConverted {Minutes int}
+  Take {"value": "5m"} -> Success: ok
+exotic ExoticConverted refuses {Minutes: 5}
+  Take {"value": "{Minutes: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': ExoticTextConverter (JSON converter of ExoticConverted) does not read it: InvalidOperationException: Cannot get the value of a token type 'StartObject' as a string. Expected ExoticConverted {}
 exotic ExoticConverted gives through its converter
-  Give {} -> Success: {Minutes:5}
+  Give {} -> Success: 5m
+exotic EngineTypeBox<ExoticConverted> gives through its converter in a class
+  Give {} -> Success: {Value:5m}
 exotic ExoticRecord takes {A: 1, At: [2, 3], Note: "n"}
   Take {"value": "{A: 1, At: [2, 3], Note: \u0022n\u0022}"} -> Success: ok
 exotic ExoticRecord round trip
@@ -12374,11 +12381,11 @@ exotic object gives a freed node as an object
 exotic Variant gives a freed node
   Give {} -> Success: null
 exotic Array gives a freed node in a Godot array
-  Give {} -> Success: 1 result\n{VariantType:Object,Obj:null}
+  Give {} -> Success: 1 result\nnull
 exotic Dictionary gives a freed node in a Godot dictionary
   Give {} -> Success: {a:null}
 exotic EngineTypeBox<Variant> gives a freed node in a class
-  Give {} -> Success: {Value:{VariantType:Object,Obj:null}}
+  Give {} -> Success: {Value:null}
 exotic Node refuses a freed node's reference
   Take {"value": "ref(\u0022Node3D#n\u0022)"} -> Error: Parameter validation failed for tool 'Take': 'value': reference 'Node3D#n' does not resolve to a live object. Expected Node — Godot object: id, class; give one as ref("Node3D#n"), godot.find("Name"), a node path "Level/Player" or a resource path "res://…"
 exotic Node2D queued for deletion
@@ -12391,6 +12398,19 @@ exotic Dictionary gives a dictionary in itself twice
   Give {} -> Success: {a:…,b:…}
 exotic Variant gives a dictionary in itself twice
   Give {} -> Success: {a:…,b:…}
+exotic Variant gives a part of shared arrays
+  Give {} -> Success: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1,1],[1,1]],[[1,1],[1,1]]],[[[1,1],[1,1]],[[1,1],[1,1]]]],[[[[1,1],[1,1]],[[1,1],[1,1]]],[[[1,1],[1,1]],[[1,1],[1,1]]]]],[[[[[1,1],[1,1]],[[1,1],[1,1]… (200025 characters, 343F545C6F31CD62)
+exotic Variant gives a part of shared dictionaries
+  Give {} -> Success: {a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:1,b:1},b:{a:1,b:1}},b:{a:{a:1,b:1},b:{a:1,b:1}}},b:{a:{a:{a:1,b:1},b:{a:1,b:1}},b:{a:{a:1,… (400117 characters, 8C1A40ED1C69B13E)
+exotic Variant gives a part of a long chain
+  Give {} -> Success: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[…]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+exotic AnimationPlayer: a paused one keeps its position
+  Take {"value": "ref(\u0022AnimationPlayer#n\u0022).CurrentAnimationPosition"} -> Success: ok
+exotic Variant refuses {variantType: "Signal", value: "ready"}
+  Take {"value": "{variantType: \u0022Signal\u0022, value: \u0022ready\u0022}"} -> Error: Parameter validation failed for tool 'Take': 'value': 'value': expected Signal. Expected Variant — Variant: any value (number — a whole number on its own is an int —, text, bool, vector, color, object, list, map); another type by name: {variantType: "Vector3", value: [1, 2, 3]}
+exotic Variant refuses {variantType: "Signal", value: 5}
+  Take {"value": "{variantType: \u0022Signal\u0022, value: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': 'value': expected Signal. Expected Variant — Variant: any value (number — a whole number on its own is an int —, text, bool, vector, color, object, list, map); another type by name: {variantType: "Vector3", value: [1, 2, 3]}
+exotic Node3D.Quaternion takes no zero quaternion
 exotic Dictionary<string, Vector3> gives typed
   Give {} -> Success: {a:"(1, 2, 3)"}
 exotic Dictionary gives values
@@ -12410,9 +12430,9 @@ exotic Variant takes {variantType: "Callable", other: 1}
 exotic Variant gives nothing
   Give {} -> Success: null
 exotic EngineTypeBox<Variant> gives nothing in a class
-  Give {} -> Success: {Value:{VariantType:Nil,Obj:null}}
+  Give {} -> Success: {Value:null}
 exotic Array gives nothing in an array
-  Give {} -> Success: 1 result\n{VariantType:Nil,Obj:null}
+  Give {} -> Success: 1 result\nnull
 exotic Variant gives nothing in an array in it
   Give {} -> Success: [null]
 exotic Variant gives a rid

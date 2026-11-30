@@ -31,7 +31,6 @@ import threading
 import time
 
 ERROR = re.compile(r"^(?:USER |SCRIPT )?(?:ERROR|WARNING): (.*)")
-FINALIZER = "Godot.GodotObject.Finalize()"  # in the C# backtrace below an error line (Godot 4.5+)
 NUMBERS = re.compile(r"(?<=[#@])\d+|\d{6,}")
 OWN_LOG = re.compile(r"\[(McpPlugin|Godot-MCP)\]")  # the addon's connection, which has no server here
 MAX_RESTARTS = 200
@@ -126,10 +125,6 @@ class Shard:
                 self.notes.append(line[6:])
             elif line.startswith("@end "):
                 ended = True
-            elif FINALIZER in line:  # of the error lines just above it (several threads print: an operation's name may be between)
-                for i in range(len(self.findings) - 1, max(-1, len(self.findings) - 4), -1):
-                    if self.findings[i][1].startswith("engine: Caller thread") and not self.findings[i][1].endswith("[finalizer]"):
-                        self.findings[i] = (self.findings[i][0], self.findings[i][1] + " [finalizer]")
             elif current and not ended and (error := ERROR.match(line)) and not OWN_LOG.match(error[1]):
                 found = (op or "after " + current, "engine: " + NUMBERS.sub("#", error[1]))
                 if plain:
