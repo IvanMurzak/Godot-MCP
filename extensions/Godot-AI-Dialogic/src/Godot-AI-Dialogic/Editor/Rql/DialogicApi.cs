@@ -101,10 +101,11 @@ namespace com.IvanMurzak.Godot.MCP.Dialogic
                 var made = DirAccess.MakeDirRecursiveAbsolute(dir);
                 if (made != Error.Ok) throw new InvalidOperationException($"could not create the folder '{dir}': {made}");
             }
+            // Saving and taking over the path touch the resource cached under it. A C# wrapper of that which a GC has found dead, but
+            // which is not finalized yet, makes Godot print "Handle is not initialized".
+            GC.WaitForPendingFinalizers();
             var error = ResourceSaver.Save(resource, resPath);
             if (error != Error.Ok) throw new InvalidOperationException($"could not save '{resPath}': {error}");
-            // Godot replaces the resource cached under the path; a C# wrapper of it that a GC has just found dead, but not finalized yet,
-            // makes it print "Handle is not initialized" (a GC right before the next line did so in almost every call).
             GC.WaitForPendingFinalizers();
             resource.TakeOverPath(resPath);
             EditorInterface.Singleton.GetResourceFilesystem()?.UpdateFile(resPath);
