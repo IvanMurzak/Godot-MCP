@@ -25,9 +25,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
     internal static class GodotContainers
     {
         // Godot collections are encoded on the main thread only.
-        private static readonly List<Variant> Outer = new();
+        private static readonly List<(Variant Container, int Count)> Outer = new();
 
-        public static JsonNode Encode(global::Godot.Collections.Array array, int maxItems, EncodeContext context) => Guarded(array, () =>
+        public static JsonNode Encode(global::Godot.Collections.Array array, int maxItems, EncodeContext context) => Guarded(array, array.Count, () =>
         {
             var json = new JsonArray();
             var shown = Math.Min(array.Count, maxItems);
@@ -36,15 +36,16 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             return json;
         });
 
-        public static JsonNode Encode(global::Godot.Collections.Dictionary map, int maxItems, EncodeContext context) => Guarded(map, () =>
+        public static JsonNode Encode(global::Godot.Collections.Dictionary map, int maxItems, EncodeContext context) => Guarded(map, map.Count, () =>
         {
             var json = new JsonObject();
             var shown = 0;
             foreach (var entry in map)
             {
                 if (shown == maxItems) break;
-                if (!json.TryAdd(entry.Key.ToString(), null)) continue;
-                json[entry.Key.ToString()] = context.EncodeValue(GodotVariants.ToClr(entry.Value));
+                var key = entry.Key.ToString();
+                if (json.ContainsKey(key)) continue;
+                json[key] = context.EncodeValue(GodotVariants.ToClr(entry.Value));
                 shown++;
             }
             if (map.Count > shown) json["…"] = "+" + More(map.Count - shown);
@@ -53,11 +54,12 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
 
         private static string More(int count) => count.ToString(CultureInfo.InvariantCulture);
 
-        private static JsonNode Guarded(Variant container, Func<JsonNode> encode)
+        private static JsonNode Guarded(Variant container, int count, Func<JsonNode> encode)
         {
+            if (count == 0) return encode(); // an empty one holds nothing
             foreach (var outer in Outer)
-                if (GodotExpressions.IsSame(outer, container)) return JsonValue.Create("…");
-            Outer.Add(container);
+                if (outer.Count == count && GodotExpressions.IsSame(outer.Container, container)) return JsonValue.Create("…"); // the count first: is_same is a Godot Expression
+            Outer.Add((container, count));
             try { return encode(); }
             finally { Outer.RemoveAt(Outer.Count - 1); }
         }

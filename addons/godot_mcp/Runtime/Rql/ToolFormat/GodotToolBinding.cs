@@ -54,6 +54,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             // "12-3" is the name or the text, not the id or the number 9 (RQL has that rule for object).
             if ((type == typeof(global::Godot.Variant) || type == typeof(NodeRef) || type == typeof(ResourceRef)) && GodotRqlHost.IsArithmetic(value))
                 return TryConvert(method, parameter, GodotRqlHost.Quoted(value), out converted);
+            if (Host.IsTupleText(type, value)) return TryConvert(method, parameter, GodotRqlHost.Quoted(value), out converted);
             if (type == typeof(global::Godot.Variant))
             {
                 // Null, and the text "null", is a value of it (Nil).

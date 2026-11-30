@@ -110,7 +110,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
                    + (typeof(global::Godot.Resource).IsAssignableFrom(type) ? " or a resource path \"res://…\"" : "");
 
         // Any type but a map and JSON, whose own key it may be.
-        protected override bool AcceptsRefObject(Type type) => type != typeof(JsonElement) && !typeof(JsonNode).IsAssignableFrom(type)
+        protected override bool AcceptsRefObject(Type type) => IsPlainValue(type) || type != typeof(JsonElement) && !typeof(JsonNode).IsAssignableFrom(type)
             && !typeof(IDictionary).IsAssignableFrom(type) && !type.GetInterfaces().Append(type).Any(IsMap);
 
         private static bool IsMap(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() is var definition
@@ -126,6 +126,11 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         protected override bool IsPlainJson(JsonElement json) => base.IsPlainJson(json) || PlainData.IsMatch(Text(json));
 
         private static readonly Regex PlainData = new Regex(@"^\s*([(\[][-+0-9.,eE\s()\[\]]*|#[0-9a-fA-F]+)$", RegexOptions.CultureInvariant);
+
+        /// <summary>Whether text for a Godot struct is a tuple or a hex color: never an expression, which RQL would parse (and fail to) several times first.</summary>
+        internal bool IsTupleText(Type type, JsonElement json) => json.ValueKind == JsonValueKind.String && IsPlainValue(type) && TupleText.IsMatch(Text(json));
+
+        private static readonly Regex TupleText = new Regex(@"^\s*(\(\s*[-+]?[0-9.][-+0-9.eE]*\s*,|#[0-9a-fA-F]+\s*$)", RegexOptions.CultureInvariant);
 
         protected override bool AcceptsNumberAsText(Type type) => true;
 
