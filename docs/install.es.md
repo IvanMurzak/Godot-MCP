@@ -59,6 +59,8 @@ Godot compila todos los archivos `.cs` del proyecto en un único ensamblado, as�
 
 Ejecuta `dotnet restore` y luego compila. No hace falta copiar DLL: en tiempo de ejecución del editor, el resolvedor de ensamblados del addon las encuentra en la carpeta global de paquetes NuGet a través del `*.deps.json` de la compilación.
 
+Un proyecto creado con un addon anterior: [Desde ReflectorNet](migration-reflectornet.es.md).
+
 <a id="3-enable-the-plugin"></a>
 ## 3. Activar el plugin
 

@@ -59,6 +59,8 @@ Godot はプロジェクト内のすべての `.cs` ファイルをひとつの�
 
 `dotnet restore` を実行してからビルドします。DLL をコピーする必要はありません: エディター実行時に、アドオンのアセンブリリゾルバーがビルドの `*.deps.json` を通じて NuGet のグローバルパッケージフォルダーから見つけます。
 
+以前のアドオンで作成したプロジェクト：[ReflectorNet からの移行](migration-reflectornet.ja.md)。
+
 <a id="3-enable-the-plugin"></a>
 ## 3. プラグインを有効化する
 

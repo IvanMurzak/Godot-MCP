@@ -59,6 +59,8 @@ Godot प्रोजेक्ट की हर `.cs` file को एक assembl
 
 `dotnet restore` चलाएँ, फिर build करें। कोई DLL copy करने की ज़रूरत नहीं: editor runtime पर addon का assembly resolver उन्हें build की `*.deps.json` के ज़रिए NuGet global-packages फ़ोल्डर में ढूँढ लेता है।
 
+पुराने addon से बना project: [ReflectorNet से migration](migration-reflectornet.hi.md)।
+
 <a id="3-enable-the-plugin"></a>
 ## 3. Plugin enable करें
 

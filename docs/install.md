@@ -56,6 +56,8 @@ Godot compiles every `.cs` file in the project into one assembly, so the project
 
 Run `dotnet restore`, then build. No DLLs need copying: at editor runtime the addon's assembly resolver finds them in the NuGet global-packages folder through the build's `*.deps.json`.
 
+A project made with an older addon: [From ReflectorNet](migration-reflectornet.md).
+
 ## 3. Enable the plugin
 
 **Project → Project Settings → Plugins → Godot-MCP → Enable.** The Output panel prints:

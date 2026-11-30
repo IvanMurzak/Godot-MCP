@@ -65,6 +65,8 @@
 
 ‏`dotnet restore` را اجرا کنید، سپس بیلد بگیرید. نیازی به کپی کردن DLL نیست: در زمان اجرای ویرایشگر، resolver اسمبلیِ پلاگین آن‌ها را از طریق `*.deps.json` بیلد در پوشه‌ی global-packages در NuGet پیدا می‌کند.
 
+پروژه‌ای که با نسخه‌ی قدیمی‌تر افزونه ساخته شده: [مهاجرت از ReflectorNet](migration-reflectornet.fa.md).
+
 <a id="3-enable-the-plugin"></a>
 ## ۳. فعال کردن پلاگین
 

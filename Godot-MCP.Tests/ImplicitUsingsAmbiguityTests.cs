@@ -91,7 +91,7 @@ global using global::System.Threading.Tasks;
         }
 
         // The BCL plus every assembly beside the test (GodotSharp, McpPlugin, RQL, Code-Exec, …).
-        static IEnumerable<MetadataReference> References()
+        internal static IEnumerable<MetadataReference> References()
         {
             var platform = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? string.Empty)
                 .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);

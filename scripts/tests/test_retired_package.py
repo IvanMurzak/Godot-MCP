@@ -22,8 +22,9 @@ ALLOWED = (
     re.compile(r"\.github/scripts/chain_feed\.py"),  # vendored: the release train still builds the forwarding package
     re.compile(r"\.github/workflows/[\w.-]+"),  # change with an owner-approved CI change
 )
-# Files that may name the migration page, and nothing else.
+# The page's file name may stand anywhere; these may also link to it with its title.
 LINKS_ONLY = re.compile(r"docs/(install|custom-tools)(\.[A-Za-z-]+)?\.md")
+PAGE = re.compile(r"migration-reflectornet(\.[A-Za-z-]+)?(\.md)?\b")
 LINK = re.compile(r"\[[^\]]*\]\(migration-reflectornet[\w.-]*\.md(#[^)]*)?\)")
 
 
@@ -40,7 +41,7 @@ def naming(path: str, text: str) -> list[str]:
             rest = NAMESPACE.sub("", rest)
         if links_only:
             rest = LINK.sub("", rest)
-        if NAME.search(rest):
+        if NAME.search(PAGE.sub("", rest)):
             found.append(f"{path}:{number}: {line.strip()[:160]}")
     return found
 
@@ -65,6 +66,7 @@ class RetiredPackage(unittest.TestCase):
         for path, line in (("a.cs", "using com.IvanMurzak.ReflectorNet;"), ("a.cs", "com.IvanMurzak.ReflectorNet.Utils.MainThread.Instance"),
                            ("docs/runtime.md", "using com.IvanMurzak.ReflectorNet.Utils;     // MainThread"),
                            ("docs/migration-reflectornet.ja.md", "com.IvanMurzak.ReflectorNet 5.7.0"),
+                           ("a.cs", 'Pages = { "custom-tools", "migration-reflectornet" }'),
                            ("docs/install.es.md", "ver [Migrar desde ReflectorNet](migration-reflectornet.es.md)")):
             self.assertEqual([], naming(path, line), path)
         for path, line in (("a.csproj", '<PackageReference Include="com.IvanMurzak.ReflectorNet" Version="5.7.0" />'),
