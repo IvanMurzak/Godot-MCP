@@ -54,7 +54,7 @@ and scripts, capture screenshots, and more.
 
 It is the Godot counterpart of Unity-MCP: a C# editor addon that exposes Godot Editor operations as AI
 Tools and connects them to an MCP server through the hosted cloud backend at ai-game.dev, or your own
-self-hosted server. The MCP / reflection stack is shared with Unity-MCP and consumed from nuget.org as
+self-hosted server. The MCP / query stack is shared with Unity-MCP and consumed from nuget.org as
 NuGet package references (not forked).
 
 25 built-in tools across 10 families: ping, rql, script, game, screenshot, console, reflection, runtime-errors, session, and skills.

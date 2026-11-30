@@ -43,6 +43,31 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         public override void Write(Utf8JsonWriter writer, SharedLayerWeight value, JsonSerializerOptions options) => writer.WriteStringValue(value.Grams + "g");
     }
 
+    public enum SharedLayerMode { Fast, Slow }
+
+    public sealed class SharedLayerData
+    {
+        public SharedLayerMode Mode;
+        public System.Collections.Generic.List<Vector3> Points = new();
+        public System.Collections.Generic.Dictionary<string, int> Names = new();
+    }
+
+    public sealed class SharedLayerOld
+    {
+        public int New = 1;
+        [Obsolete("old")] public int Former => throw new InvalidOperationException("read");
+    }
+
+    [JsonConverter(typeof(SharedLayerDateConverter))]
+    public sealed class SharedLayerDate { public string Text = ""; }
+
+    public sealed class SharedLayerDateConverter : JsonConverter<SharedLayerDate>
+    {
+        public override SharedLayerDate Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            new SharedLayerDate { Text = reader.TokenType == JsonTokenType.Number ? "number " + reader.GetDouble() : "text " + reader.GetString() };
+        public override void Write(Utf8JsonWriter writer, SharedLayerDate value, JsonSerializerOptions options) => writer.WriteStringValue(value.Text);
+    }
+
     /// <summary>What Godot took over from the shared layer (McpPlugin.Rql) and how Godot's types behave in it, over both accessor modes.</summary>
     [Collection(RqlToolBindingCollection.Name)] // serial: warnings and the binding are process-wide
     public sealed class SharedLayerDecisionsTests
@@ -55,10 +80,16 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         public static SharedLayerDerived Derived(SharedLayerDerived d) => d;
         public static SharedLayerWeight Weight(SharedLayerWeight w) => new SharedLayerWeight { Grams = w.Grams * 2 };
 
-        private static McpToolManager Tools(AccessorMode accessors, bool binding = true, JsonConverter? converter = null)
+        public static int Number(int n, System.Collections.Generic.List<int>? more = null) => n + (more?.Count ?? 0);
+        public static SharedLayerData Data(SharedLayerMode mode) => new SharedLayerData { Mode = mode, Points = { Vector3.One } };
+        public static System.Collections.Generic.Dictionary<string, string> Map(System.Collections.Generic.Dictionary<string, string> map) => map;
+        public static SharedLayerOld Old() => new SharedLayerOld();
+        public static SharedLayerDate Date(SharedLayerDate d) => d;
+
+        private static McpToolManager Tools(AccessorMode accessors, bool binding = true, JsonConverter? converter = null, Action<Action>? mainThread = null)
         {
             var engine = GodotRqlRuntime.CreateEngine(accessors);
-            var rql = new GodotToolBinding(new GodotRqlHost(() => engine, mainThread: null));
+            var rql = new GodotToolBinding(new GodotRqlHost(() => engine, mainThread));
             var reflector = rql.Host.CreateReflector();
             if (converter != null) reflector.JsonSerializer.AddConverter(converter);
             var tools = new McpToolManager(Microsoft.Extensions.Logging.Abstractions.NullLogger<McpToolManager>.Instance, reflector, new ToolRunnerCollection(reflector, null));
@@ -79,6 +110,10 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [InlineData("Json", "{\"e\": \"text\"}", "\"text\"")]
         [InlineData("Node", "{\"n\": {\"a\": [1, true]}}", "{\"a\":[1,true]}")]
         [InlineData("Node", "{\"n\": null}", "none")]
+        [InlineData("Json", "{\"e\": {\"$ref\": \"Node3D#12\", \"b\": 1}}", "{\"$ref\": \"Node3D#12\", \"b\": 1}")] // a map's or JSON's own key
+        [InlineData("Map", "{\"map\": {\"$ref\": \"Node3D#12\", \"b\": \"c\"}}", "{$ref:Node3D#12,b:c}")]
+        [InlineData("Date", "{\"d\": \"2020-01-02\"}", "text 2020-01-02")] // not the number 2017
+        [InlineData("Old", "{}", "{New:1}")] // an [Obsolete] member is read only when named
         [InlineData("Base", "{\"b\": \"x\"}", "written:read:x")]
         [InlineData("Derived", "{\"d\": {\"Name\": \"x\", \"Extra\": 2}}", "written:x")] // a base's [JsonConverter] does not read a derived class, and writes it (RQL's ADR-0017)
         public void Answers(string tool, string json, string expected)
@@ -97,6 +132,24 @@ namespace com.IvanMurzak.Godot.MCP.Tests
                     Assert.Equal(expected, text);
                 }
             }
+        }
+
+        /// <summary>No adapter of Godot's claims plain values, so such a tool works while the main thread hangs (McpPlugin.Rql).</summary>
+        [Theory]
+        [InlineData("Number", "{\"n\": 3, \"more\": [1, 2]}", "5")]
+        [InlineData("Data", "{\"mode\": 1}", "{Mode:Slow,Points:[\"(1, 1, 1)\"],Names:{}}")]
+        public void PlainValuesNeedNoMainThread(string tool, string json, string expected)
+        {
+            var hops = 0;
+            var tools = Tools(AccessorMode.Compiled, mainThread: action => { hops++; action(); });
+            hops = 0;
+            var (status, text) = EngineTypeCases.CallAsync(tools, tool, json).GetAwaiter().GetResult();
+            Assert.True(status == ResponseStatus.Success, text);
+            Assert.Equal(expected, text);
+            Assert.Equal(0, hops);
+            // … and what may ask the engine does.
+            EngineTypeCases.CallAsync(tools, "Required", "{\"v\": \"ref(1)\"}").GetAwaiter().GetResult();
+            Assert.True(hops > 0);
         }
 
         /// <summary>System.Text.Json refuses to read half a surrogate pair: it is no literal (EvaluateVariant is the editor harness's).</summary>

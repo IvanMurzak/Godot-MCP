@@ -6,7 +6,7 @@ package `com.IvanMurzak.ReflectorNet` अब बंद है। addon को �
 
 ## project को update करें
 
-`godot-cli update ./MyGodotProject` (या `install-plugin`) चलाएँ। यह package को `.csproj` से हटाता है, `com.IvanMurzak.McpPlugin.Rql` जोड़ता है और बताता है कि क्या किया। हाथ से ([सारे packages](install.hi.md)):
+`npx godot-cli@latest update ./MyGodotProject` (या `install-plugin`) चलाएँ। यह package को `.csproj` से हटाता है, `com.IvanMurzak.McpPlugin.Rql` जोड़ता है और बताता है कि क्या किया। godot-cli 0.44.0 या उससे पुराना नया addon लाता है पर पुराना package छोड़ देता है: ऊपर का command एक बार फिर चलाएँ। हाथ से ([सारे packages](install.hi.md)):
 
 ```xml
 <!-- remove -->

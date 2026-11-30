@@ -5,7 +5,7 @@ import subprocess
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-NAME = re.compile(r"reflectornet", re.IGNORECASE)
+NAME = re.compile(r"reflector[-_ ]?net", re.IGNORECASE)
 # Code uses the namespaces, which stayed: `using com.IvanMurzak.ReflectorNet;`, `com.IvanMurzak.ReflectorNet.Utils.MainThread`.
 NAMESPACE = re.compile(r"(?<![\w.])com\.IvanMurzak\.ReflectorNet(?:;|\.(?:Utils|Model|Json|Reflector)\b)")
 CODE = {".cs", ".md", ".txt", ".jsonl"}  # recorded tool texts hold the namespace of the code they show

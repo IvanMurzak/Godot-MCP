@@ -8,7 +8,7 @@
 
 ## تحديث المشروع
 
-شغّل `godot-cli update ./MyGodotProject` (أو `install-plugin`). يزيل الحزمة من `.csproj`، ويضيف `com.IvanMurzak.McpPlugin.Rql`، ويذكر ما فعله. يدويًا ([كل الحزم](install.ar.md)):
+شغّل `npx godot-cli@latest update ./MyGodotProject` (أو `install-plugin`). يزيل الحزمة من `.csproj`، ويضيف `com.IvanMurzak.McpPlugin.Rql`، ويذكر ما فعله. أما godot-cli 0.44.0 أو أقدم فيجلب الإضافة الجديدة لكنه يترك الحزمة القديمة: شغّل الأمر أعلاه مرة أخرى. يدويًا ([كل الحزم](install.ar.md)):
 
 </div>
 

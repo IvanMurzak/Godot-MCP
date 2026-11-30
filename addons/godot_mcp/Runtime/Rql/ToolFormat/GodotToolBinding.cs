@@ -32,7 +32,11 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         internal static void Use(Func<RqlEngine> engine, Action<Action>? mainThread) => Instance = new GodotToolBinding(new GodotRqlHost(engine, mainThread));
 
         /// <summary>The editor has no engine any more (plugin teardown); nothing is kept of it.</summary>
-        internal static void Drop() => Instance = NotInstalled();
+        internal static void Drop()
+        {
+            Instance.Host.Close();
+            Instance = NotInstalled();
+        }
 
         private static GodotToolBinding NotInstalled() =>
             new GodotToolBinding(new GodotRqlHost(() => throw new InvalidOperationException("RQL engine is not installed"), null));

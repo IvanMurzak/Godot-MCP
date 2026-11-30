@@ -9,6 +9,9 @@
 */
 #nullable enable
 using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -36,11 +39,16 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         /// <param name="mainThread">Runs a callback on Godot's main thread and waits (inline when called there); null = inline (tests).</param>
         public GodotRqlHost(Func<RqlEngine> engine, Action<Action>? mainThread)
         {
-            EngineProvider = engine;
+            _engine = engine;
             _mainThread = mainThread;
         }
 
-        public Func<RqlEngine> EngineProvider { get; }
+        private volatile Func<RqlEngine> _engine;
+
+        public RqlEngine GetEngine() => _engine();
+
+        /// <summary>The engine is gone (plugin teardown): a late call of a tool must not make a new one.</summary>
+        internal void Close() => _engine = static () => throw new InvalidOperationException("RQL engine is not installed");
 
         /// <summary>A plugin's reflector: it invokes the methods, and the Godot values in its JSON are this host's.</summary>
         public Reflector CreateReflector()
@@ -52,7 +60,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             return reflector;
         }
 
-        protected override RqlEngine Engine => EngineProvider();
+        protected override RqlEngine Engine => _engine();
 
         protected override void RunOnMainThread(Action action)
         {
@@ -89,7 +97,12 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             : text + (typeof(global::Godot.Node).IsAssignableFrom(type) ? ", godot.find(\"Name\") or a node path \"Root/Child\"" : "")
                    + (typeof(global::Godot.Resource).IsAssignableFrom(type) ? " or a resource path \"res://…\"" : "");
 
-        protected override bool AcceptsRefObject(Type type) => true;
+        // Any type but a map and JSON, whose own key it may be.
+        protected override bool AcceptsRefObject(Type type) => type != typeof(JsonElement) && !typeof(JsonNode).IsAssignableFrom(type)
+            && !typeof(IDictionary).IsAssignableFrom(type) && !type.GetInterfaces().Append(type).Any(IsMap);
+
+        private static bool IsMap(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() is var definition
+            && (definition == typeof(IDictionary<,>) || definition == typeof(IReadOnlyDictionary<,>));
 
         protected override string RefByNameHint(string name) => "";
 

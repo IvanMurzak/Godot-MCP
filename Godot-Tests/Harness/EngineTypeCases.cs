@@ -165,7 +165,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             if (live) await Check("sweep", async () =>
             {
                 var rql = (GodotToolBinding)tools.ToolBinding!;
-                return await CrashSweep.SampleAsync(Target!, rql, rql.Host.EngineProvider()) is { Count: > 0 } found ? string.Join("; ", found) : null;
+                return await CrashSweep.SampleAsync(Target!, rql, rql.Host.GetEngine()) is { Count: > 0 } found ? string.Join("; ", found) : null;
             });
             if (live) await Check("references", () => ReferencesFailureAsync(tools));
             await Check("results", () => ResultsFailureAsync(tools));

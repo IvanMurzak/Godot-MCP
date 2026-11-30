@@ -65,11 +65,25 @@ describe('removeRetiredPackageReferences', () => {
   it.each([
     ['the version that only forwards types', `<PackageReference Include="${RETIRED}" Version="6.0.0" />`],
     ['a later one', `<PackageReference Include="${RETIRED}" Version="[6.1.2]" />`],
+    ['a VersionOverride of it', `<PackageReference Include="${RETIRED}" VersionOverride="6.0.0" />`],
+    ['a <Version> with a Condition', `<PackageReference Include="${RETIRED}"><Version Condition="true">6.0.0</Version></PackageReference>`],
     ['a comment', `<!-- <PackageReference Include="${RETIRED}" Version="5.7.0" /> -->`],
     ['another package of a similar name', `<PackageReference Include="${RETIRED}.Extras" Version="5.7.0" />`],
   ])('keeps %s', (_name, element) => {
     const before = csproj(element, OTHER);
     expect(removeRetiredPackageReferences(before)).toEqual({ text: before, changed: false, changes: [] });
+  });
+
+  it('removes McpPlugin.Rql when the installed (older) addon has none, not from another project', () => {
+    const before = csproj('<PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="9.0.0" />', OTHER);
+    const older = [{ id: RETIRED, version: '5.7.0' }, { id: 'com.IvanMurzak.McpPlugin', version: '8.26.1' }];
+    expect(removeRetiredPackageReferences(before, older)).toEqual({
+      text: csproj(OTHER),
+      changed: true,
+      changes: [{ id: 'com.IvanMurzak.McpPlugin.Rql', action: 'removed', version: '9.0.0' }],
+    });
+    expect(removeRetiredPackageReferences(before).changed).toBe(false);
+    expect(removeRetiredPackageReferences(before, [{ id: 'Other', version: '1.0.0' }]).changed).toBe(false);
   });
 
   it('keeps what the installed (older) addon needs', () => {
@@ -141,6 +155,35 @@ describe('installPlugin — retired packages', () => {
     const warning = (await install()).warnings.find((w) => w.includes('CS0433'));
     expect(warning).toContain('com.IvanMurzak.Godot.MCP.Animation 1.1.2');
     expect(warning).not.toContain('com.IvanMurzak.Godot.MCP.CSG');
+  });
+
+  it('names a pinned extension also when the project took the package only through it', async () => {
+    fs.writeFileSync(csprojFile, csproj('<PackageReference Include="com.IvanMurzak.Godot.MCP.Animation" Version="1.1.2" />'));
+    expect((await install()).warnings.filter((w) => w.includes('CS0433'))).toHaveLength(1);
+    expect((await install()).warnings.filter((w) => w.includes('CS0433'))).toEqual([]);
+  });
+
+  it('back to an older addon: McpPlugin.Rql goes, and is named', async () => {
+    fs.writeFileSync(csprojFile, csproj(OTHER));
+    await install();
+    const older = [{ id: RETIRED, version: '5.7.0' }, { id: 'com.IvanMurzak.McpPlugin', version: '8.26.1' }];
+    const result = await install(older);
+    const text = fs.readFileSync(csprojFile, 'utf-8');
+    expect(text).not.toContain('McpPlugin.Rql');
+    expect(text).toContain(RETIRED);
+    expect(result.warnings.filter((w) => w.startsWith('Removed'))).toEqual([
+      `Removed com.IvanMurzak.McpPlugin.Rql ${ADDON_PACKAGE_REFERENCES[1].version} from Game.csproj: the installed addon is older than it and cannot be restored with it.`,
+    ]);
+  });
+
+  it('two references: each named, the hint once, no gap for a missing version', async () => {
+    fs.writeFileSync(csprojFile, before0440(`<PackageReference Include="${RETIRED}" />`, '<PackageReference Include="com.IvanMurzak.Godot.MCP.Animation" Version="1.1.2" />'));
+    const warnings = (await install()).warnings;
+    expect(warnings.filter((w) => w.startsWith('Removed')).map((w) => w.split(':')[0])).toEqual([
+      `Removed ${RETIRED} 5.7.0 from Game.csproj`,
+      `Removed ${RETIRED} from Game.csproj`,
+    ]);
+    expect(warnings.filter((w) => w.includes('CS0433'))).toHaveLength(1);
   });
 
   it('an older addon keeps the package it needs', async () => {

@@ -92,20 +92,33 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
                 var json = JsonElement.ParseValue(ref copy);
                 if (!GodotRqlHost.IsVariantLiteral(json)) return base.Read(ref reader, type, options);
                 reader = copy;
-                return Host.EvaluateVariant(json.GetString()!, out var value, out var refusal) ? value : throw new JsonException(refusal);
+                return Evaluate(json);
             }
+
+            public override object? ReadAsPropertyName(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+            {
+                var json = JsonSerializer.SerializeToElement(reader.GetString());
+                return GodotRqlHost.IsVariantLiteral(json) ? Evaluate(json) : base.ReadAsPropertyName(ref reader, type, options);
+            }
+
+            private object? Evaluate(JsonElement literal) =>
+                Host.EvaluateVariant(literal.GetString()!, out var value, out var refusal) ? value : throw new JsonException(refusal);
 
             public override void Write(Utf8JsonWriter writer, object? value, JsonSerializerOptions options)
             {
-                if (value is global::Godot.Variant variant && GodotVariants.HasValue(variant))
-                {
-                    Rql.Write(writer, value, options);
-                    return;
-                }
-                writer.WriteStartObject();
-                writer.WriteString("variantType", "Nil");
-                writer.WriteEndObject();
+                if (IsNil(value)) writer.WriteRawValue(Nil);
+                else Rql.Write(writer, value, options);
             }
+
+            public override void WriteAsPropertyName(Utf8JsonWriter writer, object? value, JsonSerializerOptions options)
+            {
+                if (IsNil(value)) writer.WritePropertyName(Nil);
+                else base.WriteAsPropertyName(writer, value, options);
+            }
+
+            private const string Nil = @"{""variantType"":""Nil""}";
+
+            private static bool IsNil(object? value) => value is not global::Godot.Variant variant || !GodotVariants.HasValue(variant);
         }
 
         private sealed class EngineObject : Value
@@ -119,7 +132,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
                     var presented = engine.Present(value, expand: 0);
                     if (!presented.Ok) throw new JsonException(AgentFormat.Render(presented, OutputFormat.Table));
                     var shown = presented.HasValue ? presented.Value : presented.Items?.FirstOrDefault();
-                    return shown is JsonObject members && !members.ContainsKey("$ref") ? new JsonObject { ["$ref"] = engine.RefOf(value) } : shown;
+                    return shown is JsonObject members && !members.ContainsKey("$ref") && GodotRqlHost.IsGodotSharp(value.GetType()) ? new JsonObject { ["$ref"] = engine.RefOf(value) } : shown;
                 });
                 if (json == null) writer.WriteNullValue(); // a freed object
                 else json.WriteTo(writer, options);

@@ -7,7 +7,7 @@ import { isNewerVersion } from '@baizor/gamedev-cli-core';
 import { findGodotProcess } from '../utils/godot-process.js';
 import { fetchLatestVersion } from '../utils/update-check.js';
 import { runDotnet } from './build.js';
-import { ADDON_REL_DIR, findConsumerCsproj, installPlugin } from './install-plugin.js';
+import { ADDON_REL_DIR, findConsumerCsproj, installPlugin, removeRetiredPackages } from './install-plugin.js';
 import { emitProgress } from './progress.js';
 import { requireGodotProject } from './validation.js';
 import type { ProgressCallback } from './types.js';
@@ -20,7 +20,8 @@ import type { ProgressCallback } from './types.js';
 export type ProjectUpdateStatus = 'outdated' | 'current' | 'local' | 'unknown' | 'floating' | 'pinned';
 
 export interface ProjectUpdateItem {
-  kind: 'plugin' | 'extension';
+  /** `package`: a retired package the addon no longer needs, `to` null. */
+  kind: 'plugin' | 'extension' | 'package';
   name: string;
   packageId?: string;
   from: string;
@@ -136,10 +137,15 @@ export async function updateProject(opts: UpdateProjectOptions): Promise<UpdateP
     // installPlugin reports its own csproj warnings; these would only repeat them.
     const csprojPath = findConsumerCsproj(projectPath, []);
     const extensions = opts.noExtensions || csprojPath === null ? [] : planExtensions(csprojPath);
-    const items = [...(addon ? [addon] : []), ...extensions];
+    // An outdated addon's install does it; a current one may have been installed by a godot-cli that did not.
+    const retired = addon?.status === 'current' ? removeRetiredPackages(projectPath, opts.dryRun === true) : { changes: [], warnings: [] };
+    const packages = retired.changes.map(({ id, version }): ProjectUpdateItem => ({ kind: 'package', name: id, packageId: id, from: version, to: null, status: 'outdated' }));
+    const items = [...(addon ? [addon] : []), ...packages, ...extensions];
     const updated: ProjectUpdateItem[] = [];
 
     if (!opts.dryRun) {
+      updated.push(...packages);
+      warnings.push(...retired.warnings);
       // Latest extensions can need a newer McpPlugin than an old addon pins (NU1605): do not move them past it.
       let addonBlocksExtensions = addon?.status === 'unknown';
 

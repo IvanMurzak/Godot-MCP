@@ -6,7 +6,7 @@
 
 ## プロジェクトを更新する
 
-`godot-cli update ./MyGodotProject`（または `install-plugin`）を実行します。`.csproj` からパッケージを削除し、`com.IvanMurzak.McpPlugin.Rql` を追加して、行った内容を表示します。手動の場合（[全パッケージ](install.ja.md)）：
+`npx godot-cli@latest update ./MyGodotProject`（または `install-plugin`）を実行します。`.csproj` からパッケージを削除し、`com.IvanMurzak.McpPlugin.Rql` を追加して、行った内容を表示します。godot-cli 0.44.0 以前は新しいアドオンを入れても旧パッケージを残すので、上のコマンドをもう一度実行してください。手動の場合（[全パッケージ](install.ja.md)）：
 
 ```xml
 <!-- remove -->

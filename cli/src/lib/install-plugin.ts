@@ -5,12 +5,13 @@ import {
   projectGodotPath as resolveProjectGodotPath,
   togglePluginInText,
 } from '../utils/project-godot.js';
-import { RETIRED_PACKAGES } from '../utils/addon-deps.js';
+import { COMPANION_PACKAGES, RETIRED_PACKAGES } from '../utils/addon-deps.js';
 import {
   addAddonPackageReferences,
   addAddonEmbeddedResources,
   ensureEnableDynamicLoading,
   removeRetiredPackageReferences,
+  type CsprojPatchChange,
 } from '../utils/csproj-deps.js';
 import { EXTENSIONS_CATALOG } from '../utils/extensions-catalog.js';
 import { FLOAT_VERSION, parsePackageReferences } from '../utils/extension-install.js';
@@ -343,23 +344,17 @@ function patchConsumerCsproj(
     });
   }
 
-  for (const removed of retired.changes) {
-    const { movedInto } = RETIRED_PACKAGES.find((r) => r.package.toLowerCase() === removed.id.toLowerCase())!;
+  warnings.push(...removedPackageWarnings(retired.changes, csprojPath));
+  // The first addon without the retired packages: an extension package of the time before depends on them, so they would
+  // come back transitively.
+  const crossed = retired.changes.length > 0 || pkgPatched.changes.some((c) => c.action === 'added' && COMPANION_PACKAGES.some((p) => p.package === c.id));
+  const pinned = crossed ? pinnedExtensions(pkgPatched.text) : [];
+  const gone = RETIRED_PACKAGES.filter((r) => !deps.refs.some((ref) => ref.id === r.package)).map((r) => r.package).join(', ');
+  if (pinned.length > 0 && gone !== '') {
     warnings.push(
-      `Removed ${removed.id} ${removed.version} from ${path.basename(csprojPath)}: its types are part of ${movedInto} now ` +
-        '(same namespaces, your `using` lines stay).',
+      `Pinned extensions can still bring ${gone} (compile errors CS0433: a type exists in both): ${pinned.join(', ')}. ` +
+        'Set their Version to "*", or to a version released after this addon.',
     );
-  }
-  if (retired.changes.length > 0) {
-    // An extension package of that time depends on it, so it would come back transitively.
-    const ids = [...new Set(retired.changes.map((c) => c.id))].join(', ');
-    const pinned = pinnedExtensions(pkgPatched.text);
-    if (pinned.length > 0) {
-      warnings.push(
-        `Pinned extensions can still bring ${ids} (compile errors CS0433: a type exists in both): ${pinned.join(', ')}. ` +
-          'Set their Version to "*", or to a version released after this addon.',
-      );
-    }
   }
 
   return {
@@ -377,6 +372,29 @@ function patchConsumerCsproj(
       logicalName: c.logicalName,
     })),
   };
+}
+
+/** What `removeRetiredPackageReferences` took out, for the user. */
+function removedPackageWarnings(changes: readonly CsprojPatchChange[], csprojPath: string): string[] {
+  return changes.map(({ id, version }) => {
+    const retired = RETIRED_PACKAGES.find((r) => r.package.toLowerCase() === id.toLowerCase());
+    return `Removed ${id}${version && ` ${version}`} from ${path.basename(csprojPath)}: ` + (retired
+      ? `its types are part of ${retired.movedInto} now (same namespaces, your \`using\` lines stay).`
+      : 'the installed addon is older than it and cannot be restored with it.');
+  });
+}
+
+/**
+ * Take the retired packages out of a project whose addon has no use for them, without reinstalling the addon: `update` of an
+ * older godot-cli brings the new addon but knows nothing of them. Nothing for an addon that does not say what it needs.
+ */
+export function removeRetiredPackages(projectPath: string, dryRun: boolean): { changes: CsprojPatchChange[]; warnings: string[] } {
+  const csprojPath = findConsumerCsproj(projectPath, []);
+  const deps = resolveAddonNugetDeps(path.join(projectPath, ADDON_REL_DIR));
+  if (csprojPath === null || deps.origin !== 'addon-manifest') return { changes: [], warnings: [] };
+  const { text, changed, changes } = removeRetiredPackageReferences(fs.readFileSync(csprojPath, 'utf-8'), deps.refs);
+  if (changed && !dryRun) fs.writeFileSync(csprojPath, text);
+  return { changes, warnings: dryRun ? [] : removedPackageWarnings(changes, csprojPath) };
 }
 
 /** The extension packages a csproj takes at a concrete version, as `id version`. */

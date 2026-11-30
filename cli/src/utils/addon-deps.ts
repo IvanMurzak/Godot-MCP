@@ -107,6 +107,14 @@ export const RETIRED_PACKAGES: readonly RetiredPackage[] = [
 ];
 
 /**
+ * Packages that came after an older addon and only work with the `of` version they were made with: left behind by
+ * `install-plugin --version <older>`, the project cannot be restored (NU1605). Removed when the installed addon has no use for them.
+ */
+export const COMPANION_PACKAGES: readonly { package: string; of: string }[] = [
+  { package: 'com.IvanMurzak.McpPlugin.Rql', of: 'com.IvanMurzak.McpPlugin' },
+];
+
+/**
  * The exact `<EmbeddedResource>`s the consumer's project `.csproj` needs, single-sourced
  * from the addon's `Godot-MCP.csproj`. The extension catalog is read at editor runtime by
  * the pure-managed `GodotExtensionRegistry` via `GetManifestResourceStream` (no `res://` /

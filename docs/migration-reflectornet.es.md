@@ -6,7 +6,7 @@ El paquete `com.IvanMurzak.ReflectorNet` está retirado. Lo que el addon necesit
 
 ## Actualizar el proyecto
 
-Ejecuta `godot-cli update ./MyGodotProject` (o `install-plugin`). Quita el paquete del `.csproj`, añade `com.IvanMurzak.McpPlugin.Rql` y dice qué ha hecho. A mano ([todos los paquetes](install.es.md)):
+Ejecuta `npx godot-cli@latest update ./MyGodotProject` (o `install-plugin`). Quita el paquete del `.csproj`, añade `com.IvanMurzak.McpPlugin.Rql` y dice qué ha hecho. Un godot-cli 0.44.0 o anterior trae el addon nuevo pero deja el paquete antiguo: ejecuta otra vez la orden de arriba. A mano ([todos los paquetes](install.es.md)):
 
 ```xml
 <!-- remove -->

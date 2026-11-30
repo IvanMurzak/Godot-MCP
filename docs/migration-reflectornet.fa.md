@@ -8,7 +8,7 @@
 
 ## به‌روزرسانی پروژه
 
-دستور `godot-cli update ./MyGodotProject` (یا `install-plugin`) را اجرا کنید. بسته را از `.csproj` حذف می‌کند، `com.IvanMurzak.McpPlugin.Rql` را می‌افزاید و می‌گوید چه کرده است. به صورت دستی ([همه‌ی بسته‌ها](install.fa.md)):
+دستور `npx godot-cli@latest update ./MyGodotProject` (یا `install-plugin`) را اجرا کنید. بسته را از `.csproj` حذف می‌کند، `com.IvanMurzak.McpPlugin.Rql` را می‌افزاید و می‌گوید چه کرده است. godot-cli نسخه‌ی 0.44.0 یا قدیمی‌تر افزونه‌ی جدید را می‌آورد اما بسته‌ی قدیمی را باقی می‌گذارد: دستور بالا را یک بار دیگر اجرا کنید. به صورت دستی ([همه‌ی بسته‌ها](install.fa.md)):
 
 </div>
 

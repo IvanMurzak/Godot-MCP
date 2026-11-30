@@ -7,7 +7,8 @@ All notable changes to `godot-cli` are documented in this file.
 - **ReflectorNet is retired.** `install-plugin` and `update` remove `com.IvanMurzak.ReflectorNet` from the project's `.csproj`
   (its types are part of `com.IvanMurzak.McpPlugin` now, under the same namespaces; a project with both has every type twice
   and fails with `CS0433`) and add `com.IvanMurzak.McpPlugin.Rql`. They say what they removed, and name the extension packages
-  pinned to a version that may still bring it. Kept: a reference an older addon (`--version`) needs, and 6.0.0 or later, which
+  pinned to a version that may still bring it. `update` does so too when the addon is already current (an older godot-cli
+  updated it). Going back to an older addon (`--version`) removes McpPlugin.Rql, which its McpPlugin cannot be restored with. Kept: a reference an older addon (`--version`) needs, and 6.0.0 or later, which
   only forwards the types. See [Migrating from ReflectorNet](../docs/migration-reflectornet.md).
 - **`install-plugin` writes `com.IvanMurzak.Rql` without the editor-only `Condition`.** RQL is now the value layer of
   in-game tools too, so exported games need it. A re-run removes the editor-only `Condition` an older install wrote on
