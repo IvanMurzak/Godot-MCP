@@ -69,7 +69,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
         }
 
         /// <summary>The advice ending the refusal of a SignalAwaiter literal.</summary>
-        internal const string SignalAwaiterAdvice = "its constructor connects to the signal, so only C# code creates one";
+        private const string SignalAwaiterAdvice = "its constructor connects to the signal, so only C# code creates one";
 
         /// <summary>
         /// RQL builds a class without a parameterless constructor through another one (ADR-0015), while a mutation is only
