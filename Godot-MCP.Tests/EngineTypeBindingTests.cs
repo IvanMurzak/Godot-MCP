@@ -186,6 +186,15 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             foreach (var tool in listed)
                 Assert.DoesNotContain("$defs", tool.InputSchema.GetRawText());
             Assert.Contains("Vector3: write as [x, y, z]", listed.Single(t => t.Name == nameof(EngineTypeTools.TakeVector3)).Description);
+            foreach (var (tool, type) in new[]
+            {
+                (nameof(EngineTypeTools.TakePositionalRecord), "EngineTypePositionalRecord {Position Vector3, Tint Color}"),
+                (nameof(EngineTypeTools.TakeCtorOnly), "EngineTypeCtorOnly {Position Vector3}"),
+                (nameof(EngineTypeTools.TakeReadonlyStruct), "EngineTypeReadonlyStruct {Position Vector3}"),
+                (nameof(EngineTypeTools.TakeReadonlyMember), "EngineTypeReadonlyMember {Name string}"),
+                (nameof(EngineTypeTools.TakeSeveralConstructors), "EngineTypeSeveralConstructors {position Vector3} or {name string, count int}"),
+            })
+                Assert.Contains(type + "\n", listed.Single(t => t.Name == tool).Description + "\n");
             // Two types named Vector3 in one tool: each is named so that the agent can tell them apart.
             var both = listed.Single(t => t.Name == nameof(EngineTypeTools.TakeBothVector3)).InputSchema.GetProperty("properties");
             Assert.NotEqual(both.GetProperty("engine").GetProperty("description").GetString(), both.GetProperty("own").GetProperty("description").GetString());

@@ -51,9 +51,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         // Cases that do not hold today, by the start of their name, with the reason (the test is ignored with it).
         static readonly (string name, string reason)[] KnownIssues =
         {
-            ("CtorOnly ", "RQL cannot build a type without a parameterless constructor (a clear error); the JSON layer of players / games before 0.44.0 could"),
-            ("PositionalRecord ", "RQL cannot build a type without a parameterless constructor (a clear error); the JSON layer of players / games before 0.44.0 could"),
-            ("ReadonlyStruct ", "RQL cannot assign a get-only member (a clear error); before 0.44.0 it was silently the default in players / games"),
             ("Vector3 wrong: omitted", "ReflectorNet fills an omitted required struct parameter with its default; the binding is not asked (older than 0.44.0)"),
             ("Vector3 wrong: missing member", "RQL leaves the members an object literal does not name at their default (older than 0.44.0)"),
             ("Vector3 wrong: empty object", "RQL leaves the members an object literal does not name at their default (older than 0.44.0)"),
@@ -472,6 +469,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Forms("PositionalRecord", () => new object[] { a, new Color(1, 0, 0) }, "{\"Position\": {\"X\": 1, \"Y\": 2, \"Z\": 3}, \"Tint\": {\"R\": 1, \"G\": 0, \"B\": 0, \"A\": 1}}");
             Forms("CtorOnly", () => a, "{\"Position\": {\"X\": 1, \"Y\": 2, \"Z\": 3}}");
             Forms("ReadonlyStruct", () => a, "{\"Position\": {\"X\": 1, \"Y\": 2, \"Z\": 3}}");
+            Forms("SeveralConstructors", () => a, "{\"position\": [1, 2, 3]}", "{position: \"(1, 2, 3)\"}");
+            Forms("SeveralConstructors", () => "n3", "{\"name\": \"n\"}");
+            Forms("SeveralConstructors", () => "n5", "{\"name\": \"n\", \"count\": 5}");
             Forms("ReadonlyMember", () => new object[] { "n", new Vector3(7, 8, 9) }, "{\"Name\": \"n\"}");
             Forms("Span", () => new object[] { 1f, 2f, a }, "{\"Min\": 1, \"Max\": 2, \"At\": [1, 2, 3]}", "{min: 1, max: 2, at: \"(1, 2, 3)\"}");
             Forms("OwnVector3", () => new object[] { 1d, 2d, 3d }, "{\"x\": 1, \"y\": 2, \"z\": 3}", "{x: 1, y: 2, z: 3}");
@@ -519,6 +519,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Refuses("Holder", "null member", "{\"Position\": null}", "Position");
             Refuses("Holder", "unknown member", "{\"Positon\": [1, 2, 3]}", "Positon");
             Refuses("ReadonlyMember", "read-only member", "{\"Fixed\": [1, 2, 3]}", "Fixed", "read-only");
+            Refuses("CtorOnly", "unknown key", "{\"Positon\": [1, 2, 3]}", "Positon", "EngineTypeCtorOnly");
+            Refuses("SeveralConstructors", "keys of two constructors", "{\"position\": [1, 2, 3], \"name\": \"n\"}", "EngineTypeSeveralConstructors");
             Refuses("Nullable", "text", Text("up"), "Vector3");
         }
     }

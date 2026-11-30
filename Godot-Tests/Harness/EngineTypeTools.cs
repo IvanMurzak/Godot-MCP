@@ -85,6 +85,13 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         public Vector3 Position { get; }
     }
 
+    public class EngineTypeSeveralConstructors
+    {
+        public EngineTypeSeveralConstructors(Vector3 position) { What = position; }
+        public EngineTypeSeveralConstructors(string name, int count = 3) { What = name + count; }
+        public object What { get; }
+    }
+
     /// <summary>A class with one read-only member beside a writable one.</summary>
     public class EngineTypeReadonlyMember
     {
@@ -174,6 +181,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         public static string TakePositionalRecord(EngineTypePositionalRecord value) => Got(new object[] { value.Position, value.Tint });
         public static string TakeCtorOnly(EngineTypeCtorOnly value) => Got(value.Position);
         public static string TakeReadonlyStruct(EngineTypeReadonlyStruct value) => Got(value.Position);
+        public static string TakeSeveralConstructors(EngineTypeSeveralConstructors value) => Got(value.What);
         public static string TakeReadonlyMember(EngineTypeReadonlyMember value) => Got(new object[] { value.Name, value.Fixed });
         public static string TakeSpan(EngineTypeSpan value) => Got(new object[] { value.Min, value.Max, value.At });
         public static string TakeOwnVector3(OtherNamespace.Vector3 value) => Got(new object[] { value.x, value.y, value.z });
