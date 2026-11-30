@@ -33,6 +33,11 @@ namespace com.IvanMurzak.Godot.MCP.Tests
     [JsonConverter(typeof(SharedLayerTextConverter))]
     public class SharedLayerBase { public string Name = ""; }
 
+    public sealed class SharedLayerThrowingVariant : RqlTypeAdapter<Variant>
+    {
+        public override AdapterOutcome TryCoerce(object? value, Type target, RqlKernel kernel, out object? result, out string? reason) => throw new NotSupportedException("boom");
+    }
+
     public class SharedLayerDerived : SharedLayerBase { public int Extra; }
 
     public sealed class SharedLayerWeight { public int Grams; }
@@ -191,6 +196,16 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [InlineData("\"\\ud83d x\"")]
         [InlineData("\"{\\ud83d}\"")]
         public void HalfASurrogatePairIsNoVariantLiteral(string json) => Assert.False(GodotRqlHost.IsVariantLiteral(JsonDocument.Parse(json).RootElement));
+
+        /// <summary>What an adapter throws for a Variant's literal is an error, not a reason to take the literal as a text (which it did silently).</summary>
+        [Fact]
+        public void WhatTheHostsCodeThrowsIsNoVariantText()
+        {
+            var engine = new RqlEngine();
+            engine.AddAdapter(new SharedLayerThrowingVariant());
+            var host = new GodotRqlHost(() => engine, mainThread: null);
+            Assert.Equal("boom", Assert.Throws<NotSupportedException>(() => host.EvaluateVariant("[1]", out _, out _)).Message);
+        }
 
         /// <summary>docs/migration: a converter registered on the reflector is for McpPlugin's own JSON (prompts, resources), not for tools.</summary>
         [Theory]
