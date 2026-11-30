@@ -77,7 +77,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                     Say("@type " + types[i].FullName);
                     // Outside an operation: the sweep's own fault, not a crash of the last one.
                     try { await Sweep(types[i]); }
-                    catch (Exception ex) { Say($"@fail type {types[i].FullName}: the sweep threw {ex.GetType().Name}: {ex.Message.Replace('\n', ' ').Replace('\r', ' ')}"); }
+                    catch (Exception ex) { Say($"@fail type {types[i].FullName}: the sweep threw {ex.GetType().Name}: {OneLine(ex.Message)}"); }
                     Say("@done " + types[i].FullName);
                     if (i / shards % 20 == 0)
                     {
@@ -87,7 +87,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 }
                 Say($"@end types={types.Count} ops={_ops}");
             }
-            catch (Exception ex) { Say("@fail harness: " + ex.ToString().Replace('\n', ' ').Replace('\r', ' ')); }
+            catch (Exception ex) { Say("@fail harness: " + OneLine(ex.ToString())); }
             GetTree().Quit();
         }
 
@@ -170,7 +170,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             string? failure;
             try { failure = body(); }
             catch (Exception ex) { failure = "threw " + ex.GetType().Name + ": " + ex.Message; }
-            if (failure != null) Say("@fail " + name + ": " + failure.Replace('\n', ' ').Replace('\r', ' '));
+            if (failure != null) Say("@fail " + name + ": " + OneLine(failure));
             return true;
         }
 
@@ -324,16 +324,13 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         }
 
 #if TOOLS
-        string _written = "";
-
         string? Write(GodotObject o, MemberAccessor accessor, string literal)
         {
             var member = accessor.Name;
-            _written = member;
             var result = RqlGodot.Mutate($"ref({JsonSerializer.Serialize(_engine.RefOf(o))}) | set {member} = {literal}");
             Say((result.Ok ? "@wrote " : "@refused ") + member + " " + string.Join("; ", result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Code)));
             // The same without RQL: what the engine prints then is its own answer to the value.
-            Say($"@plain write {_written}");
+            Say($"@plain write {member}");
             if (result.Ok && _engine.TryEvaluateValue(literal, accessor.Type, out var value, out _) && GodotObject.IsInstanceValid(o))
                 try { accessor.SetValue(o, value); }
                 catch (Exception) { }
@@ -491,6 +488,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             }
         }
 
+        static string OneLine(string text) => text.Replace('\n', ' ').Replace('\r', ' ');
+
         static string Short(string text) => System.Text.RegularExpressions.Regex.Replace(text.Length > 60 ? text[..60] + "…" : text, "#\\d+", "#n");
 
         async Task Call(string op, McpToolManager tools, string tool, string? value)
@@ -507,8 +506,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 var response = (await call).Value!;
                 var text = string.Join(" ", response.Content.Select(c => c.Text));
                 if (response.Status == ResponseStatus.Error && value != null && !text.Contains("'value'", StringComparison.Ordinal) && text.Length > 0)
-                    Say($"@fail {op}: the error does not name the parameter: {text.Replace('\n', ' ').Replace('\r', ' ')}");
-                if (response.Status == ResponseStatus.Error && value == null) Say($"@fail {op}: {text.Replace('\n', ' ').Replace('\r', ' ')}");
+                    Say($"@fail {op}: the error does not name the parameter: {OneLine(text)}");
+                if (response.Status == ResponseStatus.Error && value == null) Say($"@fail {op}: {OneLine(text)}");
             }
             catch (Exception ex) { Say($"@fail {op}: threw {ex.GetType().Name}: {ex.Message}"); }
         }

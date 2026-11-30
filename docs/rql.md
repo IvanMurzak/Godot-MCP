@@ -173,7 +173,7 @@ plain JSON schemas and results) is gone, and an old config's `toolFormat` key is
 
 - `addons/godot_mcp/Runtime/Rql/` (un-gated, ships in games; same namespaces): `Modules/GodotValuesModule.cs` (the value
   adapters below, shared by the editor and the in-game engine), `Adapters/Struct`, `Adapters/Value`, `Adapters/Tool`,
-  `ToolFormat/` (`RqlToolBinding`, McpPlugin `IToolBinding`), `GodotVariants.cs`, `GodotTypes.cs`, `GodotRqlRuntime.cs`
+  `ToolFormat/` (`GodotRqlHost`, `GodotToolBinding`, `GodotJsonConverter`), `GodotVariants.cs`, `GodotTypes.cs`, `GodotRqlRuntime.cs`
   (the in-game engine and binding: value adapters, `Godot_RuntimeObject_Adapter`, `godot.find` over the running scene
   tree; `AccessorMode.Reflection` where the runtime cannot JIT).
 - `addons/godot_mcp/Editor/Rql/` (namespace `com.IvanMurzak.Godot.MCP.Editor.Rql`):

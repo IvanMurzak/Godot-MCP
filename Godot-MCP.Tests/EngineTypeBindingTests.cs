@@ -78,7 +78,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             }
         }
 
-        public static IEnumerable<object[]> ExoticCases => EngineTypeExotic.All.Where(c => !c.Live && c.KnownIssue == null).Select(c => new object[] { c.Name });
+        public static IEnumerable<object[]> ExoticCases => EngineTypeExotic.All.Where(c => !c.Live).Select(c => new object[] { c.Name });
 
         [Theory]
         [MemberData(nameof(ExoticCases))]

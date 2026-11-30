@@ -33,8 +33,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
             //   • TypeUtils type-name caches hold resolved addon `Type` objects (a Type roots its assembly's ALC);
             //   • TypeMemberUtils field/property caches hold addon `FieldInfo`/`PropertyInfo` (a member roots its
             //     DeclaringType's ALC).
-            // Either is a non-collectible→collectible strong static reference = a godot#78513 root (the "Build/
-            // tool-registration FAILS while CreateDefaultReflector alone PASSES" bisection signature). McpPlugin
+            // Either is a non-collectible→collectible strong static reference = a godot#78513 root. McpPlugin
             // exposes the clears; the addon just has to call them on teardown (mirrors the MainThread.Instance
             // and STJ clears above). Pure-managed statics → safe on any thread; the reloaded assembly repopulates
             // lazily on next use.

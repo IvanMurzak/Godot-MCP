@@ -496,8 +496,8 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                 // scan-ignore rules without a hardcoded extension list — the Godot equivalent of the M8
                 // "extension-contributed converters" mechanism. Discovery honors the .IgnoreAssemblies(...)
                 // prune above (heavy assemblies are never type-enumerated) and runs strictly before the
-                // heavy attribute scan inside Build(). The addon itself registers one converter, which
-                // hands Godot values to RQL (GodotRqlHost; a module's own converter wins). Mirrors Unity-MCP's UnityMcpPlugin.Build.cs ordering.
+                // heavy attribute scan inside Build(). The addon itself registers two converters, which
+                // hand Godot values to RQL (GodotRqlHost; a module's own converter wins). Mirrors Unity-MCP's UnityMcpPlugin.Build.cs ordering.
                 .WithReflectorModulesFromAssembly(assemblies);
 
             try

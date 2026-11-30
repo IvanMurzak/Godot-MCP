@@ -415,10 +415,10 @@
   </ItemGroup>
 
   <!-- RQL data layer (Editor/Rql) — the pure-managed parts only: the agent guide (every example must parse),
-       the tool binding's compact-text / type-name formatting and argument binding (RqlToolBinding over a plain
+       the tool binding (GodotToolBinding over a plain
        RqlEngine), the numeric-struct adapters (Godot's Vector*/Color/Quaternion/Basis/Transform*/Rect2*/Aabb/Plane/Projection
        and Rid are pure C# structs), the layer-name / shader-default / Callable-text parsing, the NodeRef tool-argument adapter,
-       the static-cache release used on hot reload, the target limit, the host-name hooks' pure parts (known members, enum
+       the target limit, the host-name hooks' pure parts (known members, enum
        aliases) and the mutation hooks' pure parts (set-stage undo buffering, owner
        selection). The
        engine over the live editor (RqlGodot, the GodotObject / Node / Resource adapters, the editor source) is

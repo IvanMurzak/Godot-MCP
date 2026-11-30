@@ -17,16 +17,14 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Common.Model;
-using com.IvanMurzak.ReflectorNet;
 using Godot;
-using Microsoft.Extensions.Logging.Abstractions;
 using Rql.Execution;
 
 namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
 {
     /// <summary>A value as a tool argument or result, with the exact outcome.</summary>
     /// <param name="Run">What is wrong; null = it holds.</param>
-    public sealed record EngineTypeExoticCase(string Name, bool Live, string? KnownIssue, Func<IToolBinding, Task<string?>> Run);
+    public sealed record EngineTypeExoticCase(string Name, bool Live, Func<IToolBinding, Task<string?>> Run);
 
     public enum ExoticColor { Red, Green }
     [Flags] public enum ExoticFlags { None = 0, Read = 1, Write = 2, Run = 4 }
@@ -94,8 +92,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
     /// </summary>
     public static partial class EngineTypeExotic
     {
-        const string Library = "RQL: ";
-
         static readonly List<EngineTypeExoticCase> _all = new();
 
         public static IReadOnlyList<EngineTypeExoticCase> All => _all;
@@ -105,38 +101,40 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         static McpToolManager Tools<T>(IToolBinding binding) =>
             EngineTypeCases.ToolsOf(binding, ((Func<T, string>)EngineTypeSlot<T>.Take).Method, ((Func<T>)EngineTypeSlot<T>.Give).Method);
 
-        static void Add(string name, Func<IToolBinding, Task<string?>> run, string? known = null, bool live = false) => _all.Add(new EngineTypeExoticCase(name, live, known, run));
+        static void Add(string name, Func<IToolBinding, Task<string?>> run, bool live = false) => _all.Add(new EngineTypeExoticCase(name, live, run));
 
         /// <summary>The argument reaches the method as a value whose <paramref name="of"/> is <paramref name="expected"/>.</summary>
-        static void Takes<T>(string text, Func<T, object?> of, object? expected, string? known = null, bool live = false) => Add($"{Friendly<T>()} takes {text}", async binding =>
+        static void Takes<T>(string text, Func<T, object?> of, object? expected, bool live = false) => Add($"{Friendly<T>()} takes {text}", async binding =>
         {
             var (status, answer) = await EngineTypeCases.CallAsync(Tools<T>(binding), "Take", Json(text));
             if (status != ResponseStatus.Success) return "refused: " + answer;
             var got = of((T)EngineTypeTools.Received!);
             return EngineTypeCases.Same(expected, got) ? null : $"expected {EngineTypeCases.Show(expected)}, got {EngineTypeCases.Show(got)}";
-        }, known, live);
+        }, live);
 
         /// <summary>The argument is refused: the error names the parameter and holds every part.</summary>
-        static void Refuses<T>(string text, params string[] parts) => Add($"{Friendly<T>()} refuses {text}", async binding =>
+        static void Refuses<T>(string text, params string[] parts) => Refuses<T>(false, text, parts);
+
+        static void Refuses<T>(bool live, string text, params string[] parts) => Add($"{Friendly<T>()} refuses {text}", async binding =>
         {
             var (status, answer) = await EngineTypeCases.CallAsync(Tools<T>(binding), "Take", Json(text));
             return status != ResponseStatus.Error ? "accepted as " + EngineTypeCases.Show(EngineTypeTools.Received)
                 : EngineTypeCases.RefusalFailure(answer, parts.Prepend("'value'").ToArray());
-        });
+        }, live);
 
         /// <summary>The value is shown as exactly <paramref name="text"/>.</summary>
-        static void Gives<T>(string what, Func<T> value, string text, string? known = null, bool live = false, string? editor = null) => Add($"{Friendly<T>()} gives {what}", async binding =>
+        static void Gives<T>(string what, Func<T> value, string text, bool live = false, string? editor = null) => Add($"{Friendly<T>()} gives {what}", async binding =>
         {
-            var expected = editor != null && Engine.IsEditorHint() ? editor ?? text : text;
+            var expected = editor != null && Engine.IsEditorHint() ? editor : text;
             EngineTypeSlot<T>.Value = value();
             var (status, answer) = await EngineTypeCases.CallAsync(Tools<T>(binding), "Give", "{}");
             EngineTypeSlot<T>.Value = default!;
             answer = Handles.Replace(answer.Replace("\r\n", "\n"), "$1n");
             return status == ResponseStatus.Success && answer == expected ? null : $"{status}: {answer}";
-        }, known, live);
+        }, live);
 
         /// <summary>The text of the value, given back, is the value.</summary>
-        static void RoundTrips<T>(Func<T> value, string? known = null) => Add($"{Friendly<T>()} round trip", async binding =>
+        static void RoundTrips<T>(Func<T> value) => Add($"{Friendly<T>()} round trip", async binding =>
         {
             var tools = Tools<T>(binding);
             EngineTypeSlot<T>.Value = value();
@@ -145,7 +143,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             (status, var refused) = await EngineTypeCases.CallAsync(tools, "Take", Json(answer));
             if (status != ResponseStatus.Success) return $"{answer} refused: {refused}";
             return EngineTypeCases.Same(value(), EngineTypeTools.Received) ? null : $"{answer}: got {EngineTypeCases.Show(EngineTypeTools.Received)}";
-        }, known);
+        });
 
         // Session handles ("ExoticSelf@12") count up, instance ids ("Node3D#26155681151") differ per run.
         static readonly System.Text.RegularExpressions.Regex Handles = new("([@#])\\d+");

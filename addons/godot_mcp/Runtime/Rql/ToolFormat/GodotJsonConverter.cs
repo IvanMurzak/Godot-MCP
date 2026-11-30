@@ -88,23 +88,23 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             {
                 if (reader.TokenType == JsonTokenType.Null) return default(global::Godot.Variant);
                 if (reader.TokenType != JsonTokenType.String) return base.Read(ref reader, type, options);
-                var copy = reader;
-                var json = JsonElement.ParseValue(ref copy);
-                if (GodotRqlHost.IsArithmetic(json)) return global::Godot.Variant.From(json.GetString()!);
-                if (!GodotRqlHost.IsVariantLiteral(json)) return base.Read(ref reader, type, options);
-                reader = copy;
-                return Evaluate(json);
+                return TryText(JsonElement.ParseValue(ref reader), out var value) ? value : base.Read(ref reader, type, options);
             }
 
             public override object? ReadAsPropertyName(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
             {
-                var json = JsonSerializer.SerializeToElement(reader.GetString());
-                if (GodotRqlHost.IsArithmetic(json)) return global::Godot.Variant.From(json.GetString()!);
-                return GodotRqlHost.IsVariantLiteral(json) ? Evaluate(json) : base.ReadAsPropertyName(ref reader, type, options);
+                return TryText(JsonSerializer.SerializeToElement(reader.GetString()), out var value) ? value : base.ReadAsPropertyName(ref reader, type, options);
             }
 
-            private object? Evaluate(JsonElement literal) =>
-                Host.EvaluateVariant(literal.GetString()!, out var value, out var refusal) ? value : throw new JsonException(refusal);
+            // Text that RQL would calculate is the text; a list or an object literal is one, or refused.
+            private bool TryText(JsonElement json, out object? value)
+            {
+                value = null;
+                if (GodotRqlHost.IsArithmetic(json)) value = global::Godot.Variant.From(json.GetString()!);
+                else if (!GodotRqlHost.IsVariantLiteral(json)) return false;
+                else if (!Host.EvaluateVariant(json.GetString()!, out value, out var refusal)) throw new JsonException(refusal);
+                return true;
+            }
 
             public override void Write(Utf8JsonWriter writer, object? value, JsonSerializerOptions options)
             {

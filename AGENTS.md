@@ -105,7 +105,7 @@ editors keep answering tool calls with an old build).
   fails otherwise. Exception: Code-Exec + Roslyn also ship when a game opts in to in-game `csharp-exec`
   (`GodotMcpCodeExecInGame=true`, wider Condition, `inGameOptIn` in the CLI); their code may use
   `#if TOOLS || GODOT_MCP_CODE_EXEC_IN_GAME`. Details: `docs/ARCHITECTURE.md`. RQL is NOT editor-only: it is the value
-  layer of in-game tools too, so `Runtime/Rql/` (value adapters, `RqlToolBinding`, the in-game engine `GodotRqlRuntime`)
+  layer of in-game tools too, so `Runtime/Rql/` (value adapters, `GodotToolBinding`, the in-game engine `GodotRqlRuntime`)
   is un-gated; editor RQL (sources, writes, undo) stays in `Editor/Rql/` behind `#if TOOLS`.
 - **Server pin.** The consumed server version is `ServerVersion` in
   `addons/godot_mcp/Runtime/Connection/GodotMcpServerView.cs`; that release (all 7 RID zips) must exist

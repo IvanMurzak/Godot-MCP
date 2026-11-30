@@ -157,8 +157,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             foreach (var c in EngineTypeExotic.All)
             {
                 if (c.Live && !live) { skipped++; continue; }
-                if (c.KnownIssue != null) await Known("exotic " + c.Name, () => c.Run(tools.ToolBinding!));
-                else await Check("exotic " + c.Name, () => c.Run(tools.ToolBinding!));
+                await Check("exotic " + c.Name, () => c.Run(tools.ToolBinding!));
             }
             await Check("prompt", () => PromptFailureAsync((GodotToolBinding)tools.ToolBinding!));
             await Check("resource", () => ResourceFailureAsync((GodotToolBinding)tools.ToolBinding!));

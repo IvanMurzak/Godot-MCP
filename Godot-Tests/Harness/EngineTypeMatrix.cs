@@ -488,7 +488,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             return $"types={Rows.Count(r => live || !r.Live)} shapes={names.Select(n => Cell(n).shape).Distinct().Count()} cells={names.Count} "
                 + $"(argument taken {holding.Count(s => s.Refused == null && !s.ResultOnly)}, refused {holding.Count(s => s.Refused != null)}, result {holding.Count}, round trip {holding.Count(s => s.RoundTrip)}, "
                 + $"unsupported {names.Count - holding.Count}) without the binding={names.Count(IsJsonCell)} cases={EngineTypeCases.All.Count(c => live || !c.Live)} "
-                + $"(unsupported {EngineTypeCases.All.Count(c => c.KnownIssue != null)}) exotic={exotic.Count} (unsupported {exotic.Count(c => c.KnownIssue != null)})";
+                + $"(unsupported {EngineTypeCases.All.Count(c => c.KnownIssue != null)}) exotic={exotic.Count}";
         }
 
         /// <summary>The argument types of one cell as tools/list shows them.</summary>

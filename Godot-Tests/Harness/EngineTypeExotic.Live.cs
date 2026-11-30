@@ -210,12 +210,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             return callable;
         }
 
-        static void Refuses<T>(bool live, string text, params string[] parts)
-        {
-            Refuses<T>(text, parts);
-            if (live) _all[^1] = _all[^1] with { Live = true };
-        }
-
         static ulong FreedId()
         {
             var node = new Node3D();
