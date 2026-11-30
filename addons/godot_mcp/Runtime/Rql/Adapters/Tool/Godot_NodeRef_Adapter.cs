@@ -31,28 +31,18 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             result = value as NodeRef;
             reason = null;
             if (result != null) return AdapterOutcome.Ok;
-            object? path = value;
-            var literal = RefArgument.TryMembers(value, NodeRef.NodeRefProperty.Path, out var id, out var literalPath);
-            if (literal)
-            {
-                value = id;
-                path = literalPath;
-            }
-            var outcome = RefArgument.TryId<global::Godot.Node>(value, out var instanceId, out reason);
+            object? id = value, path = value;
+            if (value == null || value is ObjectValue literal && !RefArgument.TryMembers(literal, NodeRef.NodeRefProperty.Path, out id, out path))
+                return AdapterOutcome.NotHandled;
+            var outcome = RefArgument.TryId<global::Godot.Node>(id, out var instanceId, out reason);
             if (outcome == AdapterOutcome.Ok) result = new NodeRef(instanceId);
             if (outcome != AdapterOutcome.NotHandled) return outcome;
-            if (path is string { Length: > 0 } text && (!literal || value == null))
+            if (path is string { Length: > 0 } text && !text.Contains("://", StringComparison.Ordinal))
             {
-                if (text.Contains("://", StringComparison.Ordinal))
-                {
-                    reason = $"'{text}' is a file path, not a node";
-                    return AdapterOutcome.Failed;
-                }
                 result = new NodeRef(text);
                 return AdapterOutcome.Ok;
             }
-            if (!literal) return AdapterOutcome.NotHandled;
-            reason = "give instanceId (the id of a node) or path (its path as text)";
+            reason = path is string { Length: > 0 } file ? $"'{file}' is a file path, not a node" : "give a node, its instance id or its path as text";
             return AdapterOutcome.Failed;
         }
     }

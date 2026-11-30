@@ -32,14 +32,11 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             result = value as ResourceRef;
             reason = null;
             if (result != null) return AdapterOutcome.Ok;
-            object? path = value;
-            if (RefArgument.TryMembers(value, ResourceRef.ResourceRefProperty.ResourcePath, out var id, out var literalPath))
-            {
-                path = literalPath;
-                value = path == null ? id : null; // the path has priority (ResourceRef)
-            }
-            else if (value is ObjectValue) return AdapterOutcome.NotHandled; // RQL names the member it does not know
-            var outcome = RefArgument.TryId<global::Godot.Resource>(value, out var instanceId, out reason);
+            object? id = value, path = value;
+            if (value == null || value is ObjectValue literal && !RefArgument.TryMembers(literal, ResourceRef.ResourceRefProperty.ResourcePath, out id, out path))
+                return AdapterOutcome.NotHandled;
+            if (value is ObjectValue && path != null) id = null; // the path has priority (ResourceRef)
+            var outcome = RefArgument.TryId<global::Godot.Resource>(id, out var instanceId, out reason);
             if (outcome == AdapterOutcome.Ok) result = new ResourceRef(instanceId);
             if (outcome != AdapterOutcome.NotHandled) return outcome;
             if (path is string text && Schemes.Any(s => text.StartsWith(s, StringComparison.Ordinal)))
@@ -47,9 +44,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
                 result = new ResourceRef(text);
                 return AdapterOutcome.Ok;
             }
-            reason = path is string { Length: > 0 } other
-                ? $"'{other}' is not a resource: give a res://, uid:// or user:// path, or ref(\"Resource#<id>\")"
-                : "give a res:// path, or ref(\"Resource#<id>\")";
+            reason = (path is string { Length: > 0 } other ? $"'{other}' is not a resource: " : "") + "give a res://, uid:// or user:// path, or ref(\"Resource#<id>\")";
             return AdapterOutcome.Failed;
         }
     }

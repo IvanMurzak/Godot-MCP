@@ -51,17 +51,17 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
                 case GodotObject o:
                     return Check<T>(GodotObject.IsInstanceValid(o) ? o : null, "the object", ref instanceId, out reason);
                 case string s when TryParseRef(s, out var id) || TryParseId(s, out id):
-                    return Check<T>(ById(id), s, ref instanceId, out reason);
+                    return Check<T>(GodotRqlRuntime.ObjectById(id), s, ref instanceId, out reason);
                 // A number is a double: above 2^53 (every Resource id) its digits are lost.
                 case double d when d >= 1 && d < 9007199254740992d && Math.Floor(d) == d:
-                    return Check<T>(ById((ulong)d), d.ToString("F0", CultureInfo.InvariantCulture), ref instanceId, out reason);
+                    return Check<T>(GodotRqlRuntime.ObjectById((ulong)d), d.ToString("F0", CultureInfo.InvariantCulture), ref instanceId, out reason);
                 case double d:
                     reason = d >= 9007199254740992d
                         ? "this instance id is too large for a number; give it as text, or as ref(\"" + typeof(T).Name + "#<id>\")"
                         : $"{d.ToString(CultureInfo.InvariantCulture)} is not an instance id";
                     return AdapterOutcome.Failed;
                 case long l when l >= 1:
-                    return Check<T>(ById((ulong)l), l.ToString(CultureInfo.InvariantCulture), ref instanceId, out reason);
+                    return Check<T>(GodotRqlRuntime.ObjectById((ulong)l), l.ToString(CultureInfo.InvariantCulture), ref instanceId, out reason);
                 default:
                     return AdapterOutcome.NotHandled;
             }
@@ -69,12 +69,11 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
 
         /// <summary>
         /// The members of a literal <c>{instanceId: …, <paramref name="pathKey"/>: "…"}</c> (either one; null when not given, an
-        /// unset instance id 0 included); false when <paramref name="value"/> is no literal of these members only.
+        /// unset instance id 0 included); false when the literal names another member (RQL's own error says which).
         /// </summary>
-        public static bool TryMembers(object? value, string pathKey, out object? id, out object? path)
+        public static bool TryMembers(ObjectValue literal, string pathKey, out object? id, out object? path)
         {
             id = path = null;
-            if (!(value is ObjectValue literal)) return false;
             foreach (var kv in literal)
             {
                 if (string.Equals(kv.Key, "instanceId", StringComparison.OrdinalIgnoreCase)) id = kv.Value is double d && d == 0 ? null : kv.Value;
@@ -83,8 +82,6 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             }
             return true;
         }
-
-        private static GodotObject? ById(ulong id) => GodotObject.IsInstanceIdValid(id) ? GodotObject.InstanceFromId(id) : null;
 
         private static AdapterOutcome Check<T>(GodotObject? found, string what, ref ulong instanceId, out string? reason) where T : GodotObject
         {
