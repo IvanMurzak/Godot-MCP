@@ -597,10 +597,15 @@ namespace com.IvanMurzak.Godot.MCP.UI
                 (FindChild(name, recursive: true, owned: false) as Label)?.Text;
             string? ButtonText(string name) =>
                 (FindChild(name, recursive: true, owned: false) as Button)?.Text;
-            // A node is "visible" only when present AND its IsVisibleInTree (so a hidden ancestor — e.g. the
-            // whole CloudAuthRow — correctly reports its children as not-visible).
-            bool VisibleInTree(string name) =>
-                FindChild(name, recursive: true, owned: false) is Control c && c.IsVisibleInTree();
+            // A node is "visible" only when present AND no ancestor within the dock is hidden (the whole CloudAuthRow reports its
+            // children as not-visible). Not IsVisibleInTree: the dock is hidden itself while its tab is not the selected one.
+            bool VisibleInTree(string name)
+            {
+                if (FindChild(name, recursive: true, owned: false) is not Control c) return false;
+                for (Node? node = c; node != null && node != this; node = node.GetParent())
+                    if (node is CanvasItem { Visible: false }) return false;
+                return true;
+            }
 
             var hostField = FindChild("HostField", recursive: true, owned: false) as LineEdit;
             var cloudTokenField = FindChild("CloudTokenField", recursive: true, owned: false) as LineEdit;
