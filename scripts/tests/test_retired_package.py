@@ -8,12 +8,11 @@ ROOT = Path(__file__).resolve().parents[2]
 NAME = re.compile(r"reflectornet", re.IGNORECASE)
 # Code uses the namespaces, which stayed: `using com.IvanMurzak.ReflectorNet;`, `com.IvanMurzak.ReflectorNet.Utils.MainThread`.
 NAMESPACE = re.compile(r"(?<![\w.])com\.IvanMurzak\.ReflectorNet(?:;|\.(?:Utils|Model|Json|Reflector)\b)")
-CODE = {".cs", ".md"}
+CODE = {".cs", ".md", ".txt", ".jsonl"}  # recorded tool texts hold the namespace of the code they show
 
 # Migration notes, history, what removes it from a project, and what is not this repo's to change.
 ALLOWED = (
     re.compile(r"docs/migration-reflectornet(\.[A-Za-z-]+)?\.md"),
-    re.compile(r"docs/(install|custom-tools)(\.[A-Za-z-]+)?\.md"),  # their links to that page (the links only, see below)
     re.compile(r"cli/CHANGELOG\.md"),
     re.compile(r"cli/src/utils/addon-deps\.ts"),  # RETIRED_PACKAGES
     re.compile(r"cli/tests/retired-packages\.test\.ts"),
@@ -36,9 +35,6 @@ def naming(path: str, text: str) -> list[str]:
     found = []
     for number, line in enumerate(text.splitlines(), 1):
         rest = NAMESPACE.sub("", line) if Path(path).suffix in CODE else line
-        # Recorded tool texts and JSON hold the namespace of the code they show.
-        if Path(path).suffix in {".txt", ".jsonl"}:
-            rest = NAMESPACE.sub("", rest)
         if links_only:
             rest = LINK.sub("", rest)
         if NAME.search(PAGE.sub("", rest)):

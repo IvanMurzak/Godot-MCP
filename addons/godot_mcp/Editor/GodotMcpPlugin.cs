@@ -230,7 +230,7 @@ namespace com.IvanMurzak.Godot.MCP
             try
             {
                 _reloadGate = ReloadGateDriver.Install();
-                _reloadGate.Gate.Drained = ClearReflectionCaches;
+                _reloadGate.Gate.Drained = GodotMcpReflectionCaches.Clear;
                 _buildTracker = new ProjectBuildTracker(_reloadGate.DllPath);
                 ProjectBuildTracker.Current = _buildTracker;
             }
@@ -673,7 +673,7 @@ namespace com.IvanMurzak.Godot.MCP
             // Drop the RQL engine and everything made from it (RQL's own caches give up the types of a context that unloads).
             try { UninstallRql(); } catch (System.Exception ex) { TryLogTeardownError("rql reset", ex); }
 
-            ClearReflectionCaches();
+            GodotMcpReflectionCaches.Clear();
 
             // Release the static reload hook so a torn-down instance is not reachable from the resolver and
             // can be collected. Only clear if WE are the current owner (a newer _EnterTree may already have
@@ -687,36 +687,6 @@ namespace com.IvanMurzak.Godot.MCP
                 }
             }
             catch { /* swallow during unload */ }
-        }
-
-        /// <summary>
-        /// Clear the process-wide caches (System.Text.Json, McpPlugin) that hold this collectible assembly's types.
-        /// Run by <see cref="Teardown"/>, and again by the reload gate when a tool call that outlived the teardown returns
-        /// (it serialized its result after the first clear). Pure-managed statics, safe on any thread; never throws.
-        /// </summary>
-        static void ClearReflectionCaches()
-        {
-            // Flush System.Text.Json's process-wide reflection caches — BOTH families (member-accessor AND every
-            // options' type-info cache); either alone keeps the ALC pinned (godot#78513), so do NOT narrow this to
-            // an accessor-only clear. Rationale: GodotMcpStjReflectionCache.
-            try { GodotMcpStjReflectionCache.Clear(); } catch { /* swallow during unload */ }
-
-            // Drop McpPlugin's process-wide static reflection caches. They live in the NON-collectible Default
-            // ALC (the resolver loads McpPlugin there) but, during tool registration / parameter-schema build /
-            // serialization, get populated with entries that reference THIS collectible addon assembly's types:
-            //   • TypeUtils type-name caches hold resolved addon `Type` objects (a Type roots its assembly's ALC);
-            //   • TypeMemberUtils field/property caches hold addon `FieldInfo`/`PropertyInfo` (a member roots its
-            //     DeclaringType's ALC).
-            // Either is a non-collectible→collectible strong static reference = a godot#78513 root (the "Build/
-            // tool-registration FAILS while CreateDefaultReflector alone PASSES" bisection signature). McpPlugin
-            // exposes the clears; the addon just has to call them on teardown (mirrors the MainThread.Instance
-            // and STJ clears above). Pure-managed statics → safe on any thread; the reloaded assembly repopulates
-            // lazily on next use.
-            try { com.IvanMurzak.ReflectorNet.Utils.TypeMemberUtils.ClearAllCaches(); } catch { /* swallow during unload */ }
-            try { com.IvanMurzak.ReflectorNet.Utils.TypeUtils.ClearTypeCache(); } catch { /* swallow during unload */ }
-            try { com.IvanMurzak.ReflectorNet.Utils.TypeUtils.ClearAssemblyTypeCache(); } catch { /* swallow during unload */ }
-            try { com.IvanMurzak.ReflectorNet.Utils.TypeUtils.ClearExactAssemblyTypeCache(); } catch { /* swallow during unload */ }
-            try { com.IvanMurzak.ReflectorNet.Utils.TypeUtils.ClearEnumerableItemTypeCache(); } catch { /* swallow during unload */ }
         }
 
         /// <summary>

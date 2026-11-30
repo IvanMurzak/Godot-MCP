@@ -349,11 +349,14 @@ function patchConsumerCsproj(
       `Removed ${removed.id} ${removed.version} from ${path.basename(csprojPath)}: its types are part of ${movedInto} now ` +
         '(same namespaces, your `using` lines stay).',
     );
+  }
+  if (retired.changes.length > 0) {
     // An extension package of that time depends on it, so it would come back transitively.
+    const ids = [...new Set(retired.changes.map((c) => c.id))].join(', ');
     const pinned = pinnedExtensions(pkgPatched.text);
     if (pinned.length > 0) {
       warnings.push(
-        `Pinned extensions can still bring ${removed.id} (compile errors CS0433: a type exists in both): ${pinned.join(', ')}. ` +
+        `Pinned extensions can still bring ${ids} (compile errors CS0433: a type exists in both): ${pinned.join(', ')}. ` +
           'Set their Version to "*", or to a version released after this addon.',
       );
     }

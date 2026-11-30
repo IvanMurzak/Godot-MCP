@@ -173,7 +173,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         {
             var engine = GodotRqlRuntime.CreateEngine(AccessorMode.Reflection);
             var hops = 0;
-            var options = new GodotRqlHost(() => engine, f => { hops++; return f(); }).CreateReflector().JsonSerializerOptions;
+            var options = new GodotRqlHost(() => engine, action => { hops++; action(); }).CreateReflector().JsonSerializerOptions;
             var list = new List<Vector3> { new(1, 2, 3), new(4, 5, 6) };
             Assert.Equal(list, JsonSerializer.SerializeToNode(list, options).Deserialize<List<Vector3>>(options));
             Assert.Equal(list, JsonSerializer.Deserialize<List<Vector3>>("[[1,2,3],{\"x\":4,\"y\":5,\"z\":6}]", options));

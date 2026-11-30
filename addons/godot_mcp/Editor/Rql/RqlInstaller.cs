@@ -37,7 +37,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         public static Action<IMcpPlugin, GodotMcpConfig> Install(Func<global::Godot.EditorUndoRedoManager?> undoRedo)
         {
             RqlGodot.UndoRedo = undoRedo;
-            GodotToolBinding.Use(() => RqlGodot.Engine, f => MainThread.Instance.Run(f));
+            GodotToolBinding.Use(() => RqlGodot.Engine, action => MainThread.Instance.Run(action));
             return Configure;
         }
 

@@ -19,8 +19,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
 {
     /// <summary>
     /// A Godot array or dictionary as RQL encodes a list or map, one that (indirectly) holds itself as "…". RQL tells an open
-    /// collection by its CLR reference, but every read of a nested Godot collection makes a new wrapper. RQL bounds what an adapter
-    /// writes in depth and number.
+    /// collection by its CLR reference, but every read of a nested Godot collection makes a new wrapper, so <c>Outer</c> compares
+    /// the Godot values. Depth and number are RQL's to bound.
     /// </summary>
     internal static class GodotContainers
     {

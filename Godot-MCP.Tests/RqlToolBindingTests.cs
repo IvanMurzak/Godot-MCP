@@ -189,7 +189,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             Assert.Same(GodotToolBinding.Instance, _tools.ToolBinding);
             Assert.Equal(ToolTextEscaping.Ascii, GodotToolBinding.Instance.Escaping);
             Assert.DoesNotContain("$defs", Listed(Echo).InputSchema.GetRawText());
-            GodotToolBinding.Instance.Escaping = ToolTextEscaping.Minimal;
         }
 
         [Theory]

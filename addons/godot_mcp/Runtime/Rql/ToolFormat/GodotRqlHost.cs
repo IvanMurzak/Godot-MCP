@@ -30,18 +30,17 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
     {
         // The plugin's reflector, whose options the [JsonConverter]s of types and members get; null until there is one.
         private volatile Reflector? _reflector;
+        private readonly Action<Action>? _mainThread;
 
         /// <param name="engine">The editor's engine, a game's, or a test's.</param>
         /// <param name="mainThread">Runs a callback on Godot's main thread and waits (inline when called there); null = inline (tests).</param>
-        public GodotRqlHost(Func<RqlEngine> engine, Func<Func<object?>, object?>? mainThread)
+        public GodotRqlHost(Func<RqlEngine> engine, Action<Action>? mainThread)
         {
             EngineProvider = engine;
-            MainThreadRunner = mainThread;
+            _mainThread = mainThread;
         }
 
         public Func<RqlEngine> EngineProvider { get; }
-
-        public Func<Func<object?>, object?>? MainThreadRunner { get; }
 
         /// <summary>A plugin's reflector: it invokes the methods, and the Godot values in its JSON are this host's.</summary>
         public Reflector CreateReflector()
@@ -57,8 +56,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
 
         protected override void RunOnMainThread(Action action)
         {
-            if (MainThreadRunner == null) action();
-            else MainThreadRunner(() => { action(); return null; });
+            if (_mainThread == null) action();
+            else _mainThread(action);
         }
 
         internal T OnMainThread<T>(Func<RqlEngine, T> f)
@@ -80,7 +79,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         protected override bool IsPlainValue(Type type) => type.IsValueType && !type.IsEnum && IsGodotSharp(type)
             && type != typeof(global::Godot.Variant) && type != typeof(global::Godot.Callable) && type != typeof(global::Godot.Signal);
 
-        private static bool IsGodotSharp(Type type) => type.Assembly == typeof(global::Godot.GodotObject).Assembly;
+        internal static bool IsGodotSharp(Type type) => type.Assembly == typeof(global::Godot.GodotObject).Assembly;
 
         protected override string RefExample => "Node3D#12";
 

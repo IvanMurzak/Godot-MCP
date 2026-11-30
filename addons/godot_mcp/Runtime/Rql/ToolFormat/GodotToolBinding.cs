@@ -29,7 +29,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         public static GodotToolBinding Instance { get; private set; } = NotInstalled();
 
         /// <summary>A new editor binding: <c>RqlInstaller</c>, when the plugin starts.</summary>
-        internal static void Use(Func<RqlEngine> engine, Func<Func<object?>, object?>? mainThread) => Instance = new GodotToolBinding(new GodotRqlHost(engine, mainThread));
+        internal static void Use(Func<RqlEngine> engine, Action<Action>? mainThread) => Instance = new GodotToolBinding(new GodotRqlHost(engine, mainThread));
 
         /// <summary>The editor has no engine any more (plugin teardown); nothing is kept of it.</summary>
         internal static void Drop() => Instance = NotInstalled();

@@ -35,6 +35,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
             _ => v.Obj,
         };
 
+        /// <summary>Whether <see cref="ToClr"/> is not null, without reading a value that cannot be.</summary>
+        public static bool HasValue(Variant v) => v.VariantType != Variant.Type.Nil && (v.VariantType != Variant.Type.Object || ToClr(v) != null);
+
         /// <summary>
         /// A Godot array as RQL lists it: the held values instead of Variant structs (whose only members are VariantType and Obj),
         /// so <c>get props["items"] | select props["name"]</c> reaches the elements (read-only: assign the whole list to change it).

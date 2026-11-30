@@ -61,7 +61,7 @@ handshake + tool dispatch, and in-game runtime-error capture:
   (path = `GODOT_MCP_HARNESS_RESULT`), and quits with a pass/fail exit code.
 - `Harness/EngineType*.cs` — tools with Godot-type parameters and results (every type × shape, wrong values), called through
   the in-game binding here, through the editor's by `scripts/smoke_csharp_exec.py` and engine-free in xUnit, and again
-  without the binding (`GodotJsonConverter`), plus prompt arguments and every `NodeRef` / `ResourceRef` form; known gaps are
+  without the binding (the converters of `GodotRqlHost.CreateReflector`), plus prompt arguments and every `NodeRef` / `ResourceRef` form; known gaps are
   listed as `KnownIssues`.
 - `Harness/EngineTypeExotic*.cs` — what the matrix has no row for: odd user types, freed and queued nodes, cycles, Variant kinds, a
   game's own `IRqlModule` (`EngineTypeGameModule.cs`). A known issue that holds fails the run, so the lists cannot go stale;

@@ -83,6 +83,7 @@
     <Compile Include="..\addons\godot_mcp\Runtime\Connection\GodotMcpConfigStore.cs" Link="Source\GodotMcpConfigStore.cs" />
     <Compile Include="..\addons\godot_mcp\Runtime\Connection\GodotMcpConfigJsonContext.cs" Link="Source\GodotMcpConfigJsonContext.cs" />
     <Compile Include="..\addons\godot_mcp\Runtime\Connection\GodotMcpStjReflectionCache.cs" Link="Source\GodotMcpStjReflectionCache.cs" />
+    <Compile Include="..\addons\godot_mcp\Runtime\Connection\GodotMcpReflectionCaches.cs" Link="Source\GodotMcpReflectionCaches.cs" />
     <!-- Log-level config + gate + logger/provider — all pure-managed (no Godot native types, no #if TOOLS):
          the GodotMcpLogLevel enum + GodotMcpLogGate (Microsoft LogLevel → GodotMcpLogLevel mapping/gating),
          and the GodotMcpLogger/GodotMcpLoggerProvider that route the reused framework's logging to an

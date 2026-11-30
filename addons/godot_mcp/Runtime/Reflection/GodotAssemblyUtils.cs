@@ -23,7 +23,7 @@ namespace com.IvanMurzak.Godot.MCP.Reflection
     /// issue #86, for <c>IReflectorModule</c> discovery
     /// (<c>.WithReflectorModulesFromAssembly(...)</c>) — so any loaded assembly (including future
     /// Godot-MCP extensions, unknown ahead of time) can contribute JSON converters /
-    /// serialization-blacklist entries / scan-ignore rules with NO hardcoded extension list.
+    /// scan-ignore rules with NO hardcoded extension list.
     ///
     /// <para>
     /// <b>Why <see cref="AppDomain.GetAssemblies"/> and NOT <see cref="AssemblyLoadContext.Default"/>

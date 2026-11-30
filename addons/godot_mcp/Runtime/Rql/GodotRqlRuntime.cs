@@ -77,9 +77,11 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         /// <c>_Ready</c>, before the deferred dispatcher has entered the tree, so queueing it there would wait forever.
         /// </summary>
         public static GodotToolBinding CreateBinding(RqlEngine engine) =>
-            new GodotToolBinding(new GodotRqlHost(() => engine, f => OS.GetThreadCallerId() == OS.GetMainThreadId()
-                ? f()
-                : com.IvanMurzak.ReflectorNet.Utils.MainThread.Instance.Run(f)));
+            new GodotToolBinding(new GodotRqlHost(() => engine, action =>
+            {
+                if (OS.GetThreadCallerId() == OS.GetMainThreadId()) action();
+                else com.IvanMurzak.ReflectorNet.Utils.MainThread.Instance.Run(action);
+            }));
 
         /// <summary>Install a fresh binding as the data layer of every tool on <paramref name="tools"/>; returns it.</summary>
         public static GodotToolBinding Install(IToolManager? tools, ToolTextEscaping escaping)

@@ -82,7 +82,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             }
             finally
             {
-                GodotToolBinding.Drop();
                 context.Unload();
             }
         }

@@ -14,7 +14,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using com.IvanMurzak.Godot.MCP.Connection;
-using com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat;
 using com.IvanMurzak.Godot.MCP.Reflection;
 using com.IvanMurzak.Godot.MCP.Tools;
 using Godot;
@@ -44,12 +43,11 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         public static RqlEngine Engine => _engine ??= Create();
 
         /// <summary>
-        /// Drop the engine and everything cached from it (tool signatures, mutation state). Called on plugin teardown.
+        /// Drop the engine and everything cached from it (mutation state). Called on plugin teardown.
         /// </summary>
         public static void Reset()
         {
             _engine = null;
-            GodotToolBinding.Instance.Reset();
             ResetState();
         }
 

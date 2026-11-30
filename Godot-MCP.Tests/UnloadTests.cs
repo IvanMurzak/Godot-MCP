@@ -125,13 +125,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             }
             finally
             {
-                // What GodotMcpPlugin.ClearReflectionCaches does.
-                GodotMcpStjReflectionCache.Clear();
-                com.IvanMurzak.ReflectorNet.Utils.TypeMemberUtils.ClearAllCaches();
-                com.IvanMurzak.ReflectorNet.Utils.TypeUtils.ClearTypeCache();
-                com.IvanMurzak.ReflectorNet.Utils.TypeUtils.ClearAssemblyTypeCache();
-                com.IvanMurzak.ReflectorNet.Utils.TypeUtils.ClearExactAssemblyTypeCache();
-                com.IvanMurzak.ReflectorNet.Utils.TypeUtils.ClearEnumerableItemTypeCache();
+                GodotMcpReflectionCaches.Clear(); // as the plugin's teardown does
             }
         }
     }

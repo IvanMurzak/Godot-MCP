@@ -16,7 +16,6 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using com.IvanMurzak.McpPlugin.Rql;
 using com.IvanMurzak.ReflectorNet.Json;
-using Rql;
 using Rql.Execution;
 
 namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
@@ -41,7 +40,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         }
 
         public override bool CanConvert(Type type) => type == typeof(global::Godot.Variant)
-            || (typeof(global::Godot.GodotObject).IsAssignableFrom(type) && type.Assembly == typeof(global::Godot.GodotObject).Assembly);
+            || (typeof(global::Godot.GodotObject).IsAssignableFrom(type) && GodotRqlHost.IsGodotSharp(type));
 
         public override JsonConverter CreateConverter(Type type, JsonSerializerOptions options)
         {
@@ -51,16 +50,19 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
                 case { } converter: return converter;
             }
             var rql = (JsonConverter<object?>)_rql.CreateConverter(type, new JsonSerializerOptions());
-            return type == typeof(global::Godot.Variant) ? new VariantValue(_host, rql) : new EngineObject(type, _host, rql);
+            return type == typeof(global::Godot.Variant) ? new VariantValue(_host, rql) : new EngineObject(_host, rql);
         }
 
         /// <summary>RQL's converter of the type: its schema, keys and reading.</summary>
         private abstract class Value : JsonConverter<object?>, IJsonSchemaConverter
         {
+            private readonly IJsonSchemaConverter _schema;
+
             protected Value(GodotRqlHost host, JsonConverter<object?> rql)
             {
                 Host = host;
                 Rql = rql;
+                _schema = (IJsonSchemaConverter)rql;
             }
 
             protected GodotRqlHost Host { get; }
@@ -72,10 +74,10 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             public override object? ReadAsPropertyName(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => Rql.ReadAsPropertyName(ref reader, type, options);
             public override void WriteAsPropertyName(Utf8JsonWriter writer, object? value, JsonSerializerOptions options) => Rql.WriteAsPropertyName(writer, value!, options);
 
-            public string Id => ((IJsonSchemaConverter)Rql).Id;
-            public JsonNode GetSchema() => ((IJsonSchemaConverter)Rql).GetSchema();
-            public JsonNode GetSchemaRef() => ((IJsonSchemaConverter)Rql).GetSchemaRef();
-            public IEnumerable<Type> GetDefinedTypes() => ((IJsonSchemaConverter)Rql).GetDefinedTypes();
+            public string Id => _schema.Id;
+            public JsonNode GetSchema() => _schema.GetSchema();
+            public JsonNode GetSchemaRef() => _schema.GetSchemaRef();
+            public IEnumerable<Type> GetDefinedTypes() => _schema.GetDefinedTypes();
         }
 
         private sealed class VariantValue : Value
@@ -95,7 +97,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
 
             public override void Write(Utf8JsonWriter writer, object? value, JsonSerializerOptions options)
             {
-                if (value is global::Godot.Variant variant && GodotVariants.ToClr(variant) != null)
+                if (value is global::Godot.Variant variant && GodotVariants.HasValue(variant))
                 {
                     Rql.Write(writer, value, options);
                     return;
@@ -108,11 +110,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
 
         private sealed class EngineObject : Value
         {
-            private readonly Type _type;
-
-            public EngineObject(Type type, GodotRqlHost host, JsonConverter<object?> rql) : base(host, rql) { _type = type; }
-
-            public override bool CanConvert(Type type) => type == _type;
+            public EngineObject(GodotRqlHost host, JsonConverter<object?> rql) : base(host, rql) { }
 
             public override void Write(Utf8JsonWriter writer, object? value, JsonSerializerOptions options)
             {
