@@ -233,18 +233,19 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 return lazy.Reads == 0 && status == ResponseStatus.Success ? null : $"{lazy.Reads} reads: {status}: {text}";
             });
 
-            Gives("what it may", () => new ExoticMarked(), "{Good:1,Locked:3,NotInJson:6,Named:7}");
-            Takes<ExoticMarked>("{Transient: 5, Old: 6}", v => new[] { v.Transient, v.OldValue }, new[] { 5, 6 });
+            Gives("what it may", () => new ExoticMarked(), "{Good:1,Locked:3,Named:7}");
+            Takes<ExoticMarked>("{Old: 6}", v => v.OldValue, 6);
             Add("ExoticMarked is offered without what is left out", async binding =>
             {
                 var listed = (await Tools<ExoticMarked>(binding).RunListTool(new RequestListTool())).Value!.Single(t => t.Name == "Take").Description!;
-                return listed.Contains("{Good int, NotInJson int, Named int}", StringComparison.Ordinal) ? null : listed;
+                return listed.Contains("{Good int, Named int}", StringComparison.Ordinal) ? null : listed;
             });
-            Takes<ExoticMarked>("{Good: 5, NotInJson: 8, Named: 9}", v => new[] { v.Good, v.NotInJson, v.Named }, new[] { 5, 8, 9 });
-            foreach (var hidden in new[] { "Ignored", "Locked" }) Refuses<ExoticMarked>("{" + hidden + ": 5}", $"'{hidden}'");
-            const string converter = Library + "[JsonConverter] of a game's type is not used (DEV-331)";
-            Takes<ExoticConverted>("5m", v => v.Minutes, 5, known: converter);
-            Gives("through its converter", () => new ExoticConverted { Minutes = 5 }, "5m", known: converter);
+            Takes<ExoticMarked>("{Good: 5, Named: 9}", v => new[] { v.Good, v.Named }, new[] { 5, 9 });
+            foreach (var hidden in new[] { "Ignored", "Locked", "Transient", "NotInJson" }) Refuses<ExoticMarked>("{" + hidden + ": 5}", $"'{hidden}'");
+            Takes<ExoticConverted>("5m", v => v.Minutes, 5);
+            Refuses<ExoticConverted>("{Minutes: 5}", "ExoticTextConverter");
+            Gives("through its converter", () => new ExoticConverted { Minutes = 5 }, "5m");
+            Gives("through its converter in a class", () => new EngineTypeBox<ExoticConverted> { Value = new ExoticConverted { Minutes = 5 } }, "{Value:5m}");
 
             Takes<ExoticRecord>("{A: 1, At: [2, 3], Note: \"n\"}", v => v, new ExoticRecord(1, new Vector2(2, 3)) { Note = "n" });
             RoundTrips(() => new ExoticRecord(1, new Vector2(2, 3)) { Note = "n" });

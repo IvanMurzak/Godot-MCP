@@ -27,6 +27,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
         public override string Description => "Variant: any value (number — a whole number on its own is an int —, text, bool, vector, color, object, list, map); " +
             "another type by name: {variantType: \"Vector3\", value: [1, 2, 3]}";
 
+        /// <summary>Nil and a freed object are null (never read: before Godot 4.5 that makes a wrapper around freed memory, and the game crashes when it ends).</summary>
+        protected override bool? Alive(Variant value) => GodotVariants.ToClr(value) != null;
+
         protected override JsonNode? Encode(Variant value, EncodeContext context) => context.EncodeValue(GodotVariants.ToClr(value));
 
         public override AdapterOutcome TryCoerce(object? value, Type target, RqlKernel kernel, out object? result, out string? reason)

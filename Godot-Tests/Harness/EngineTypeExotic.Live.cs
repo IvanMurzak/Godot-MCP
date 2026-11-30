@@ -38,7 +38,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             return variant;
         }
 
-        const string NullOfAnAdapter = Library + "an Encode adapter cannot answer null: a Nil Variant inside a value is written as the struct";
 
         static void Live()
         {
@@ -48,9 +47,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Gives("a freed node in a map", () => new Dictionary<string, Node> { ["a"] = Freed() }, "{a:null}", live: true);
             Gives<object>("a freed node as an object", Freed, "null", live: true);
             Gives("a freed node", FreedVariant, "null", live: true);
-            Gives("a freed node in a Godot array", () => new global::Godot.Collections.Array { FreedVariant() }, "1 result\nnull", known: NullOfAnAdapter, live: true);
+            Gives("a freed node in a Godot array", () => new global::Godot.Collections.Array { FreedVariant() }, "1 result\nnull", live: true);
             Gives("a freed node in a Godot dictionary", () => new global::Godot.Collections.Dictionary { ["a"] = FreedVariant() }, "{a:null}", live: true);
-            Gives("a freed node in a class", () => new EngineTypeBox<Variant> { Value = FreedVariant() }, "{Value:null}", known: NullOfAnAdapter, live: true);
+            Gives("a freed node in a class", () => new EngineTypeBox<Variant> { Value = FreedVariant() }, "{Value:null}", live: true);
             Add("Node refuses a freed node's reference", async binding =>
             {
                 var (status, text) = await EngineTypeCases.CallAsync(Tools<Node>(binding), "Take", Json($"ref(\"Node3D#{FreedId()}\")"));
@@ -126,8 +125,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Refuses<Variant>(true, "{variantType: \"Rid\", value: 5}", "RID");
             Takes<Variant>("{variantType: \"Callable\", other: 1}", v => v.VariantType, Variant.Type.Dictionary, live: true);
             Gives<Variant>("nothing", () => default, "null", live: true);
-            Gives("nothing in a class", () => new EngineTypeBox<Variant>(), "{Value:null}", known: NullOfAnAdapter, live: true);
-            Gives("nothing in an array", () => new global::Godot.Collections.Array { default }, "1 result\nnull", known: NullOfAnAdapter, live: true);
+            Gives("nothing in a class", () => new EngineTypeBox<Variant>(), "{Value:null}", live: true);
+            Gives("nothing in an array", () => new global::Godot.Collections.Array { default }, "1 result\nnull", live: true);
             Gives<Variant>("nothing in an array in it", () => new global::Godot.Collections.Array { default }, "[null]", live: true);
             Gives<Variant>("a rid", () => new Rid(), "RID(0)", live: true);
             Gives<Variant>("a signal", () => new Signal(EngineTypeCases.Target!, "ready"), "{Owner:Node3D#n(EngineTypeTarget),Name:ready}", live: true);
