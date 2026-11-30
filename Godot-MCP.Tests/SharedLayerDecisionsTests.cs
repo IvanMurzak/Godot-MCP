@@ -152,6 +152,29 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             Assert.True(hops > 0);
         }
 
+        /// <summary>The editor plugin makes its reflector (prompts, resources) before its engine is installed, and again when it reconnects.</summary>
+        [Fact]
+        public void AReflectorMadeBeforeTheEngineIsInstalledUsesIt()
+        {
+            GodotToolBinding.Drop();
+            try
+            {
+                var options = GodotToolBinding.Instance.Host.CreateReflector().JsonSerializerOptions;
+                Assert.Contains("not installed", Assert.ThrowsAny<Exception>(() => JsonSerializer.Deserialize<Vector3>("\"ref(1)\"", options)).Message, StringComparison.Ordinal);
+                for (var start = 0; start < 2; start++)
+                {
+                    var engine = GodotRqlRuntime.CreateEngine();
+                    GodotToolBinding.Use(() => engine, mainThread: null);
+                    Assert.Equal(new Vector3(1, 2, 3), JsonSerializer.Deserialize<Vector3>("\"(1, 2, 3)\"", options));
+                    Assert.Same(options, engine.JsonOptions?.Invoke());
+                    options = GodotToolBinding.Instance.Host.CreateReflector().JsonSerializerOptions; // the next start
+                }
+                GodotToolBinding.Drop();
+                Assert.ThrowsAny<Exception>(() => JsonSerializer.Deserialize<Vector3>("\"ref(1)\"", options)); // torn down
+            }
+            finally { GodotToolBinding.Drop(); }
+        }
+
         /// <summary>System.Text.Json refuses to read half a surrogate pair: it is no literal (EvaluateVariant is the editor harness's).</summary>
         [Theory]
         [InlineData("\"\\ud83d x\"")]

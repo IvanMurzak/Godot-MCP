@@ -33,7 +33,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
     {
         // The plugin's reflector, whose options the [JsonConverter]s of types and members get; null until there is one.
         private volatile Reflector? _reflector;
-        private readonly Action<Action>? _mainThread;
+        private volatile Action<Action>? _mainThread;
 
         /// <param name="engine">The editor's engine, a game's, or a test's.</param>
         /// <param name="mainThread">Runs a callback on Godot's main thread and waits (inline when called there); null = inline (tests).</param>
@@ -48,7 +48,15 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         public RqlEngine GetEngine() => _engine();
 
         /// <summary>The engine is gone (plugin teardown): a late call of a tool must not make a new one.</summary>
-        internal void Close() => _engine = static () => throw new InvalidOperationException("RQL engine is not installed");
+        internal void Close() => _engine = NoEngine;
+
+        internal static RqlEngine NoEngine() => throw new InvalidOperationException("RQL engine is not installed");
+
+        internal void Open(Func<RqlEngine> engine, Action<Action>? mainThread)
+        {
+            _mainThread = mainThread;
+            _engine = engine;
+        }
 
         /// <summary>A plugin's reflector: it invokes the methods, and the Godot values in its JSON are this host's.</summary>
         public Reflector CreateReflector()

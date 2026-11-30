@@ -28,8 +28,11 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         /// <summary>The editor's binding (over the editor engine); a game builds its own (<see cref="GodotRqlRuntime"/>).</summary>
         public static GodotToolBinding Instance { get; private set; } = NotInstalled();
 
-        /// <summary>A new editor binding: <c>RqlInstaller</c>, when the plugin starts.</summary>
-        internal static void Use(Func<RqlEngine> engine, Action<Action>? mainThread) => Instance = new GodotToolBinding(new GodotRqlHost(engine, mainThread));
+        /// <summary>
+        /// The editor has an engine: <c>RqlInstaller</c>, when the plugin starts. The same instance, since the plugin's reflector was
+        /// made from its host before.
+        /// </summary>
+        internal static void Use(Func<RqlEngine> engine, Action<Action>? mainThread) => Instance.Host.Open(engine, mainThread);
 
         /// <summary>The editor has no engine any more (plugin teardown); nothing is kept of it.</summary>
         internal static void Drop()
@@ -38,8 +41,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             Instance = NotInstalled();
         }
 
-        private static GodotToolBinding NotInstalled() =>
-            new GodotToolBinding(new GodotRqlHost(() => throw new InvalidOperationException("RQL engine is not installed"), null));
+        private static GodotToolBinding NotInstalled() => new GodotToolBinding(new GodotRqlHost(GodotRqlHost.NoEngine, null));
 
         public GodotToolBinding(GodotRqlHost host) : base(host) { Host = host; }
 
