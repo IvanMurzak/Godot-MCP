@@ -414,8 +414,8 @@ function findPackageReferenceItemGroupClose(text: string): number {
 }
 
 /**
- * Return the index of the `</ItemGroup>` that closes the FIRST `<ItemGroup>` whose
- * body matches `childTagRe`, or -1 when none exists. Used to group an added element
+ * Return the index of the line of the `</ItemGroup>` (or of the tag, when something precedes it on its line) that closes the
+ * FIRST `<ItemGroup>` whose body matches `childTagRe`, or -1 when none exists. Used to group an added element
  * with the consumer's existing items of the same kind. `childTagRe` MUST NOT be a
  * global regex (a stateful `lastIndex` would corrupt the `.test` below).
  */
@@ -426,7 +426,8 @@ function findItemGroupCloseContaining(text: string, childTagRe: RegExp): number 
     if (childTagRe.test(m[1])) {
       // The close tag starts at the end of the match minus its length.
       const closeTag = '</ItemGroup>';
-      return m.index + m[0].length - closeTag.length;
+      const close = m.index + m[0].length - closeTag.length;
+      return close - /[ \t]*$/.exec(text.slice(0, close))![0].length;
     }
   }
   return -1;

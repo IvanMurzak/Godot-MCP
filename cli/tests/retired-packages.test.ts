@@ -117,6 +117,9 @@ describe('installPlugin — retired packages', () => {
     const text = fs.readFileSync(csprojFile, 'utf-8');
     expect(text).not.toContain(RETIRED);
     for (const ref of ADDON_PACKAGE_REFERENCES) expect(text).toContain(`Include="${ref.id}" Version="${ref.version}"`);
+    // What it adds lines up with what is there.
+    expect(text).toContain('\n    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql"');
+    expect(text).not.toMatch(/^<\/ItemGroup>/m);
     expect(result.csproj.changed).toBe(true);
     expect(result.csproj.packages).toContainEqual({ id: RETIRED, action: 'removed', version: '5.7.0' });
     expect(result.warnings.filter((w) => w.includes(RETIRED))).toEqual([
