@@ -31,12 +31,14 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             result = value as NodeRef;
             reason = null;
             if (result != null) return AdapterOutcome.Ok;
-            object? id = value, path = value;
-            if (value == null || value is ObjectValue literal && !RefArgument.TryMembers(literal, NodeRef.NodeRefProperty.Path, out id, out path))
+            // "Enemy#2" and "42" are node names too, unless an object has that id.
+            object? id = value is string name && !RefArgument.IsLiveId(name) ? null : value, path = value;
+            if (value == null || target != typeof(NodeRef) || value is ObjectValue literal && !RefArgument.TryMembers(literal, NodeRef.NodeRefProperty.Path, out id, out path))
                 return AdapterOutcome.NotHandled;
             var outcome = RefArgument.TryId<global::Godot.Node>(id, out var instanceId, out reason);
             if (outcome == AdapterOutcome.Ok) result = new NodeRef(instanceId);
             if (outcome != AdapterOutcome.NotHandled) return outcome;
+            if (value is ObjectValue && id != null) path = null; // an id that is none is an error, the path does not replace it
             if (path is string { Length: > 0 } text && !text.Contains("://", StringComparison.Ordinal))
             {
                 result = new NodeRef(text);

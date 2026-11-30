@@ -500,17 +500,17 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                 // hands Godot values to RQL (GodotJsonConverter; a module's own converter wins). Mirrors Unity-MCP's UnityMcpPlugin.Build.cs ordering.
                 .WithReflectorModulesFromAssembly(assemblies);
 
-            _plugin = builder.Build(reflector);
-            // DEV-314: old tool ids as hidden aliases, before the editor configuration wraps the tools. Remove in 0.45.0.
-            Tools.DeprecatedToolAliases.Register(_plugin.McpManager?.ToolManager, reflector);
-
-            // The editor's configuration of the built plugin (the RQL tool data layer, the editor tool surface), run
-            // BEFORE the feature states are reapplied and the skills generated so both see the final tool list.
-            if (_configurePlugin is { } configurePlugin)
+            try
             {
-                try { configurePlugin(_plugin, _config); }
-                catch (Exception ex) { FailStart(ex); return; }
+                _plugin = builder.Build(reflector);
+                // DEV-314: old tool ids as hidden aliases, before the editor configuration wraps the tools. Remove in 0.45.0.
+                Tools.DeprecatedToolAliases.Register(_plugin.McpManager?.ToolManager, reflector);
+
+                // The editor's configuration of the built plugin (the RQL tool data layer, the editor tool surface), run
+                // BEFORE the feature states are reapplied and the skills generated so both see the final tool list.
+                _configurePlugin?.Invoke(_plugin, _config);
             }
+            catch (Exception ex) { FailStart(ex); return; }
             StartFailed = false;
 
             // Reapply the persisted per-feature visibility map now that the managers exist (the tool/prompt/
@@ -548,7 +548,8 @@ namespace com.IvanMurzak.Godot.MCP.Connection
         /// </summary>
         void FailStart(Exception ex)
         {
-            GodotMcpLog.Error($"[Godot-MCP] configuring the MCP plugin failed, not connecting: {ex.GetType().Name}: {ex.Message}");
+            var cause = ex.GetBaseException();
+            GodotMcpLog.Error($"[Godot-MCP] configuring the MCP plugin failed, not connecting: {cause.GetType().Name}: {cause.Message}");
             DisposePlugin();
             StartFailed = true;
             _statusTracker.Reset();

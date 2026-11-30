@@ -307,7 +307,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
 
         /// <summary>
         /// One cell without the tool binding (<see cref="GodotJsonConverter"/>); null = it holds: the returned value is JSON that
-        /// the method takes back, or the reference of an object (which it takes as <c>ref("…")</c>).
+        /// the method takes back, objects as references.
         /// </summary>
         public static async Task<string?> JsonFailureAsync(RqlToolBinding rql, string name)
         {
@@ -327,8 +327,11 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             if (row.ObjectId != null && json.Contains('{'))
             {
                 if (json.Length > 300) return "result: more than references: " + json;
-                if (!shape.RoundTrip) return null;
-                json = shape.Json!;
+                if (!json.Contains("$ref", StringComparison.Ordinal)) // a project class in a game shows its own members
+                {
+                    if (!shape.RoundTrip) return null;
+                    json = shape.Json!;
+                }
             }
             var (status, text) = await EngineTypeCases.CallAsync(tools, shape.Take.Name, "{\"value\": " + json + "}");
             if (status != ResponseStatus.Success) return $"{json} refused: {text}";

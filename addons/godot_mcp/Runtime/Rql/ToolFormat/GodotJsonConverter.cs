@@ -23,8 +23,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
 {
     /// <summary>
     /// Godot values in the JSON of a plugin's <see cref="Reflector"/>, converted by RQL (<see cref="RqlToolBinding"/>): what the
-    /// tool binding does not convert (prompts, system tools, a tool without the binding) takes and gives the same forms as a
-    /// bound tool. It claims Godot types only (GodotSharp's, enums excluded, and every class derived from GodotObject); anything
+    /// tool binding does not convert (prompts, system tools, a tool without the binding) takes a bound tool's forms and gives values as RQL results show
+    /// them. It claims Godot types only (GodotSharp's, enums excluded, and every class derived from GodotObject); anything
     /// else, lists and classes that hold Godot values included, stays with ReflectorNet's JSON and reaches this per value.
     /// Registering it costs nothing: a type is looked at when it is first converted.
     /// </summary>
@@ -43,11 +43,12 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         }
 
         public override bool CanConvert(Type type) =>
-            typeof(global::Godot.GodotObject).IsAssignableFrom(type)
-            || (type.Assembly == typeof(global::Godot.GodotObject).Assembly && !type.IsEnum && !type.IsArray);
+            (typeof(global::Godot.GodotObject).IsAssignableFrom(type)
+                || (type.Assembly == typeof(global::Godot.GodotObject).Assembly && !type.IsEnum && !type.IsArray))
+            && !type.IsDefined(typeof(JsonConverterAttribute), inherit: false); // a game's class with its own converter
 
         public override JsonConverter CreateConverter(Type type, JsonSerializerOptions options) =>
-            // A converter an extension or a game added for its own type (IReflectorModule) wins.
+            // A JSON converter an extension or a game added (IReflectorModule) wins.
             options.Converters.FirstOrDefault(c => !ReferenceEquals(c, this) && c.CanConvert(type)) switch
             {
                 JsonConverterFactory factory => factory.CreateConverter(type, options)!,

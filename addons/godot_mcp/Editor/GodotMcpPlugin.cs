@@ -335,7 +335,7 @@ namespace com.IvanMurzak.Godot.MCP
         {
             // RQL data layer: the connection hands every plugin it builds to RqlInstaller's configuration (tool surface +
             // RQL binding). Installed there, not once at boot, so a failing install (e.g. the RQL assembly does not load) is a
-            // failing configuration: GodotMcpConnection.Start reports it, does not connect, and tries again on Connect.
+            // failing configuration: GodotMcpConnection.Start reports it and does not connect; Connect runs it again.
             // Then every tool passes the reload gate (wrapped last, so the RQL binding sees the plain tools).
             var reloadGate = _reloadGate;
             System.Action<com.IvanMurzak.McpPlugin.IMcpPlugin, GodotMcpConfig> configurePlugin = (plugin, config) =>

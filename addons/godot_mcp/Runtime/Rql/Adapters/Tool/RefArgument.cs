@@ -35,6 +35,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             return m.Success && TryParseId(m.Groups["id"].Value, out instanceId);
         }
 
+        /// <summary>Whether <paramref name="text"/> (<c>Class#id</c> or digits) names a live object; other text may be a name or a path.</summary>
+        public static bool IsLiveId(string text) => (TryParseRef(text, out var id) || TryParseId(text, out id)) && GodotRqlRuntime.ObjectById(id) != null;
+
         private static bool TryParseId(string text, out ulong instanceId) =>
             ulong.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out instanceId) && instanceId != 0;
 
@@ -69,7 +72,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
 
         /// <summary>
         /// The members of a literal <c>{instanceId: …, <paramref name="pathKey"/>: "…"}</c> (either one; null when not given, an
-        /// unset instance id 0 included); false when the literal names another member (RQL's own error says which).
+        /// instance id 0 or an empty path included); false when the literal names another member (RQL's own error says which).
         /// </summary>
         public static bool TryMembers(ObjectValue literal, string pathKey, out object? id, out object? path)
         {
@@ -77,7 +80,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             foreach (var kv in literal)
             {
                 if (string.Equals(kv.Key, "instanceId", StringComparison.OrdinalIgnoreCase)) id = kv.Value is double d && d == 0 ? null : kv.Value;
-                else if (string.Equals(kv.Key, pathKey, StringComparison.OrdinalIgnoreCase)) path = kv.Value;
+                else if (string.Equals(kv.Key, pathKey, StringComparison.OrdinalIgnoreCase)) path = kv.Value is string { Length: 0 } ? null : kv.Value;
                 else return false;
             }
             return true;

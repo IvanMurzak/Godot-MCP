@@ -6,10 +6,12 @@ per operation, the same one Unity-MCP 1.0 uses. RQL is also the value layer of e
 game (`GodotMcpRuntime`): tool schemas, arguments and results. McpPlugin's tool plumbing is unchanged; ReflectorNet
 only invokes the tool methods (McpPlugin's `MethodWrapper`). Godot values outside a bound tool (prompt arguments, system
 tools, a tool without the binding) are RQL's too: `Runtime/Rql/ToolFormat/GodotJsonConverter.cs`, the one converter in the
-JSON of the plugin's `Reflector`, gives them to the same engine. It takes every form a bound tool takes and writes a
-value as its RQL text (`"(1, 2, 3)"`) and an object as its reference (`{"$ref": "Node3D#12", "name": …}`), never its members.
-Two paths do not ask it: a prompt's result that is no `ResponseGetPrompt` (McpPlugin sends its `ToString()`) and a
-resource's URI parameter (ReflectorNet takes text for a `string` parameter only).
+JSON of the plugin's `Reflector`, gives them to the same engine. It takes the forms a bound tool takes and writes a
+value as its RQL text (`"(1, 2, 3)"`) and an object as a query result shows it (`{"$ref": "Node3D#12", "name": …}`; in a
+game a project class with its own members). Lists and classes around them stay JSON. Not its business: a prompt's result
+that is no `ResponseGetPrompt` (McpPlugin sends its `ToString()`), a resource's URI parameter (ReflectorNet takes text for a
+`string` parameter only), `NodeRef` / `ResourceRef` (plain JSON there), and an object literal it refuses
+(`{"foo": 1}` for a Vector3), which ReflectorNet then reads as an empty `SerializedMember`: zeros or null, no error.
 
 Game developers can use RQL freely, commercial games included. Its [PolyForm Shield License 1.0.0](https://polyformproject.org/licenses/shield/1.0.0/)
 restricts only companies that build competing AI tools for game development. The addon itself stays Apache-2.0.

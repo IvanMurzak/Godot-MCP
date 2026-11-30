@@ -183,8 +183,8 @@ Editor code that must shape what the connection builds passes a **callback** ins
 `GodotMcpConnection` constructor takes `configurePlugin` (`Action<IMcpPlugin, GodotMcpConfig>`), invoked right after
 each plugin is built. `GodotMcpPlugin` passes one that runs `Editor/Rql/RqlInstaller.Install` and what it returns (install the RQL tool
 data layer, remove the editor-replaced runtime tools), so `Runtime/` never names an editor type. When it throws, the
-connection logs the error, does not connect (`StartFailed`; the dock says "Godot: not started, see Output") and tries
-again on Connect: an editor whose tools lack RQL never serves them.
+connection logs the error, does not connect (`StartFailed`; the dock says "Godot: not started, see Output") and
+runs it again on Connect: an editor whose tools lack RQL never serves them.
 
 ### CI boundary guard
 

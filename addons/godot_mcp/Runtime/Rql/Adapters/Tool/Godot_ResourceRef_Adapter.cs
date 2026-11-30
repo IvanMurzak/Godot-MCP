@@ -33,13 +33,14 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             reason = null;
             if (result != null) return AdapterOutcome.Ok;
             object? id = value, path = value;
-            if (value == null || value is ObjectValue literal && !RefArgument.TryMembers(literal, ResourceRef.ResourceRefProperty.ResourcePath, out id, out path))
+            if (value == null || target != typeof(ResourceRef) || value is ObjectValue literal && !RefArgument.TryMembers(literal, ResourceRef.ResourceRefProperty.ResourcePath, out id, out path))
                 return AdapterOutcome.NotHandled;
             if (value is ObjectValue && path != null) id = null; // the path has priority (ResourceRef)
             var outcome = RefArgument.TryId<global::Godot.Resource>(id, out var instanceId, out reason);
             if (outcome == AdapterOutcome.Ok) result = new ResourceRef(instanceId);
             if (outcome != AdapterOutcome.NotHandled) return outcome;
-            if (path is string text && Schemes.Any(s => text.StartsWith(s, StringComparison.Ordinal)))
+            // {resourcePath: …} says that it is a path (a relative one is the loader's to resolve); bare text must show it.
+            if (path is string text && (value is ObjectValue || Schemes.Any(s => text.StartsWith(s, StringComparison.Ordinal))))
             {
                 result = new ResourceRef(text);
                 return AdapterOutcome.Ok;

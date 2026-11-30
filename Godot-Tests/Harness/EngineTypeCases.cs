@@ -253,6 +253,11 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             await Refuses("TakeResourceRef", material.ToString(), "too large");
             await Refuses("TakeResourceRef", $"{{\"instanceId\": {material}}}", "too large");
             await Refuses("TakeResourceRef", Text("Level/Player"), "is not a resource");
+            await Takes("TakeResourceRef", "{\"resourcePath\": \"materials/wood.tres\"}", "path:materials/wood.tres");
+            await Takes("TakeResourceRef", $"{{\"resourcePath\": \"\", \"instanceId\": \"{material}\"}}", "id:" + material);
+            await Takes("TakeNodeRef", $"{{\"$ref\": \"Node3D#{node}\", \"name\": \"{TargetName}\"}}", "id:" + node);
+            await Takes("TakeNodeRef", Text("Enemy#2"), "path:Enemy#2"); // a node name, unless an object has that id
+            await Refuses("TakeNodeRef", "{\"instanceId\": true, \"path\": \"Level/Player\"}", "instance id");
             GC.KeepAlive(resource);
             return wrong.Count == 0 ? null : string.Join("; ", wrong);
         }

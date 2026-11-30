@@ -145,8 +145,31 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             {
                 var (status, message) = await EngineTypeCases.CallAsync(tools, "TakeNodeRef", "{\"value\": " + JsonSerializer.Serialize(text) + "}");
                 Assert.True(status == ResponseStatus.Error, message);
+                Assert.Contains("does not resolve", message);
             }
         }
+
+        [Fact]
+        public void ValuesOfAListDoNotWaitForTheMainThread()
+        {
+            var engine = GodotRqlRuntime.CreateEngine(AccessorMode.Reflection);
+            var hops = 0;
+            var options = GodotJsonConverter.CreateReflector(new RqlToolBinding(() => engine, f => { hops++; return f(); })).JsonSerializerOptions;
+            var list = new List<Vector3> { new(1, 2, 3), new(4, 5, 6) };
+            Assert.Equal(list, JsonSerializer.SerializeToNode(list, options).Deserialize<List<Vector3>>(options));
+            Assert.Equal(list, JsonSerializer.Deserialize<List<Vector3>>("[[1,2,3],{\"x\":4,\"y\":5,\"z\":6}]", options));
+            Assert.Equal(new[] { new Color(1, 0, 0) }, JsonSerializer.Deserialize<Color[]>("[\"#ff0000\"]", options));
+            Assert.Equal(0, hops);
+            // Text that may be an expression is evaluated on the main thread.
+            Assert.ThrowsAny<System.Exception>(() => JsonSerializer.Deserialize<Vector3>("\"root.Position\"", options));
+            Assert.True(hops > 0);
+        }
+
+        [JsonConverter(typeof(OwnVector3Converter))]
+        private sealed class OwnConverterClass : global::Godot.Resource { }
+
+        [Fact]
+        public void AClassWithItsOwnConverterIsNotClaimed() => Assert.False(new GodotJsonConverter(new RqlToolBinding()).CanConvert(typeof(OwnConverterClass)));
 
         [Theory]
         [MemberData(nameof(Accessors))]
