@@ -31,6 +31,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
             ctx.ExcludeTypes(t => t == typeof(IntPtr) || t == typeof(UIntPtr) || t.IsPointer || t == typeof(System.Threading.CancellationToken)
                                   || t == typeof(global::Godot.Signal));
 
+            RefuseSignalAwaiterLiterals(ctx.Engine.Mutations);
+
             // Values
             ctx.AddAdapter(new Godot_Variant_Adapter())
                .AddAdapter(new Godot_Array_Adapter())
@@ -64,6 +66,22 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
                .AddAdapter(new Godot_ScriptParameters_Adapter())
                .AddAdapter(new RqlValue_Adapter())
                .AddAdapter(new RqlValues_Adapter());
+        }
+
+        /// <summary>The advice ending the refusal of a SignalAwaiter literal.</summary>
+        internal const string SignalAwaiterAdvice = "its constructor connects to the signal, so only C# code creates one";
+
+        /// <summary>
+        /// RQL builds a class without a parameterless constructor through another one (ADR-0015), while a mutation is only
+        /// planned too. SignalAwaiter is the one such class of GodotSharp whose constructor acts on the engine. A kind the host
+        /// set keeps its say.
+        /// </summary>
+        private static void RefuseSignalAwaiterLiterals(MutationPolicy mutations)
+        {
+            var kind = mutations.LiteralKindOf;
+            var hint = mutations.LiteralRefusalHint;
+            mutations.LiteralKindOf = type => kind?.Invoke(type) ?? (type == typeof(global::Godot.SignalAwaiter) ? LiteralKind.Engine : (LiteralKind?)null);
+            mutations.LiteralRefusalHint = type => type == typeof(global::Godot.SignalAwaiter) ? SignalAwaiterAdvice : hint?.Invoke(type);
         }
     }
 }

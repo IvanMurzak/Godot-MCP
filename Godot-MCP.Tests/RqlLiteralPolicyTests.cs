@@ -10,6 +10,7 @@
 #nullable enable
 using System;
 using com.IvanMurzak.Godot.MCP.Editor.Rql;
+using com.IvanMurzak.Godot.MCP.Editor.Rql.Modules;
 using Godot;
 using Rql.Execution;
 using Xunit;
@@ -64,6 +65,34 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             Assert.Equal(RqlLiteralPolicy.NodeAdvice, engine.Mutations.LiteralRefusalHint!(typeof(Node3D)));
             Assert.Null(engine.Mutations.CanConstructFromLiteral);
             Assert.Null(engine.Mutations.CreateForLiteral);
+        }
+
+        private sealed class Waits
+        {
+            public SignalAwaiter? Awaiter { get; set; }
+            public IAwaiter<Variant[]>? Any { get; set; }
+        }
+
+        [Theory]
+        [InlineData("{Awaiter: {signal: \"ready\"}}")]
+        [InlineData("{Any: {$type: \"Godot.SignalAwaiter\", signal: \"ready\"}}")]
+        public void A_SignalAwaiter_is_not_built_through_its_constructor(string literal)
+        {
+            var engine = GodotRqlRuntime.CreateEngine();
+            Assert.False(engine.TryEvaluateValue(literal, typeof(Waits), out _, out var error));
+            Assert.EndsWith("SignalAwaiter is an engine object and cannot be built from an object literal; its constructor connects to the signal, so only C# code creates one", error);
+        }
+
+        [Fact]
+        public void The_value_module_keeps_the_hosts_literal_policy()
+        {
+            var engine = new RqlEngine();
+            RqlLiteralPolicy.Configure(engine.Mutations);
+            engine.AddModules(new[] { typeof(GodotValuesModule) });
+            Assert.Equal(LiteralKind.Value, engine.Mutations.LiteralKindOf!(typeof(BoxMesh)));
+            Assert.Null(engine.Mutations.LiteralKindOf!(typeof(Node3D)));
+            Assert.Equal(LiteralKind.Engine, engine.Mutations.LiteralKindOf!(typeof(SignalAwaiter)));
+            Assert.Equal(RqlLiteralPolicy.NodeAdvice, engine.Mutations.LiteralRefusalHint!(typeof(Node3D)));
         }
     }
 }
