@@ -192,7 +192,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
                 (nameof(EngineTypeTools.TakeCtorOnly), "EngineTypeCtorOnly {Position Vector3}"),
                 (nameof(EngineTypeTools.TakeReadonlyStruct), "EngineTypeReadonlyStruct {Position Vector3}"),
                 (nameof(EngineTypeTools.TakeReadonlyMember), "EngineTypeReadonlyMember {Name string}"),
-                (nameof(EngineTypeTools.TakeSeveralConstructors), "EngineTypeSeveralConstructors {position Vector3} or {name string, count int}"),
+                (nameof(EngineTypeTools.TakeSeveralConstructors), "EngineTypeSeveralConstructors {position Vector3} or {name string, count int (how many)} or {id int}"),
             })
                 Assert.Contains(type + "\n", listed.Single(t => t.Name == tool).Description + "\n");
             // Two types named Vector3 in one tool: each is named so that the agent can tell them apart.

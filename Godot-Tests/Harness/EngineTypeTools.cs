@@ -88,7 +88,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
     public class EngineTypeSeveralConstructors
     {
         public EngineTypeSeveralConstructors(Vector3 position) { What = position; }
-        public EngineTypeSeveralConstructors(string name, int count = 3) { What = name + count; }
+        public EngineTypeSeveralConstructors(string name, [System.ComponentModel.Description("how many")] int count = 3) { What = name + count; }
+        public EngineTypeSeveralConstructors(int id) { What = id; }
+        public EngineTypeSeveralConstructors(long id) { What = id; }
         public object What { get; }
     }
 

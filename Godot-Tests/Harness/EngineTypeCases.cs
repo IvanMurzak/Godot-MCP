@@ -519,8 +519,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Refuses("Holder", "null member", "{\"Position\": null}", "Position");
             Refuses("Holder", "unknown member", "{\"Positon\": [1, 2, 3]}", "Positon");
             Refuses("ReadonlyMember", "read-only member", "{\"Fixed\": [1, 2, 3]}", "Fixed", "read-only");
-            Refuses("CtorOnly", "unknown key", "{\"Positon\": [1, 2, 3]}", "Positon", "EngineTypeCtorOnly");
-            Refuses("SeveralConstructors", "keys of two constructors", "{\"position\": [1, 2, 3], \"name\": \"n\"}", "EngineTypeSeveralConstructors");
+            Refuses("CtorOnly", "unknown key", "{\"Positon\": [1, 2, 3]}", "Positon", "Expected EngineTypeCtorOnly {Position Vector3}");
+            Refuses("SeveralConstructors", "keys of two constructors", "{\"position\": [1, 2, 3], \"name\": \"n\"}", "Expected EngineTypeSeveralConstructors {position Vector3} or {name string");
             Refuses("Nullable", "text", Text("up"), "Vector3");
         }
     }
