@@ -54,7 +54,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
             // node with that instance id (any class: a C# script node's $ref names its script class).
             var root = EditorInterface.Singleton.GetEditedSceneRoot();
             var node = root == null ? null : FindByPath(root, nodeRef.Path!);
-            if (node == null && Editor.Rql.Adapters.CallableText.TryParseRef(nodeRef.Path, out var refId)
+            if (node == null && Editor.Rql.Adapters.RefArgument.TryParseRef(nodeRef.Path, out var refId)
                 && GodotObject.IsInstanceIdValid(refId) && GodotObject.InstanceFromId(refId) is Node byRef)
                 return byRef;
             if (root == null)

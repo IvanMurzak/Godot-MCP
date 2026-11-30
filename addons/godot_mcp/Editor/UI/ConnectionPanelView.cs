@@ -95,15 +95,16 @@ namespace com.IvanMurzak.Godot.MCP.UI
 
         /// <summary>
         /// The Godot timeline point's (underlined) label text, which now CARRIES the connection status:
-        /// "Godot" when disconnected, "Godot: connecting..." mid-handshake, "Godot: connected" when connected.
+        /// "Godot" when disconnected, "Godot: connecting..." mid-handshake, "Godot: connected" when connected,
+        /// "Godot: not started, see Output" when the plugin could not be configured and so does not connect.
         /// Replaces the old separate status suffix so the one underlined label conveys both the point name and
         /// its live state.
         /// </summary>
-        public static string GodotLineLabel(ConnectionStatus status) => status switch
+        public static string GodotLineLabel(ConnectionStatus status, bool startFailed = false) => status switch
         {
             ConnectionStatus.Connected => "Godot: connected",
             ConnectionStatus.Connecting => "Godot: connecting...",
-            _ => "Godot"
+            _ => startFailed ? "Godot: not started, see Output" : "Godot"
         };
 
         /// <summary>

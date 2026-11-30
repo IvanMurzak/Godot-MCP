@@ -10,6 +10,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using com.IvanMurzak.Godot.MCP.Data;
 using Godot;
 
 namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness.OtherNamespace
@@ -157,6 +158,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         public static string TakeMixed(string name, Vector3 at, int count, Color tint, bool loud, float scale = 2f, Quaternion? rotation = null) =>
             Got(new object?[] { name, at, count, tint, loud, scale, rotation });
         public static string TakeEnumAndVector(EngineTypeMode mode, Vector3 value) => Got(new object[] { mode, value });
+        public static string TakeNodeRef(NodeRef value) => Got(value.InstanceId != 0 ? "id:" + value.InstanceId : "path:" + value.Path);
+        public static string TakeResourceRef(ResourceRef value) => Got(value.InstanceId != 0 ? "id:" + value.InstanceId : "path:" + value.ResourcePath);
         public static string TakeNodeAndVector(Node target, Vector3 value) => Got(new object[] { target, value });
         public static string TakeNode3DAndVector(Node3D target, Vector3? value) => Got(new object?[] { target, value });
 

@@ -123,8 +123,9 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
                 EnsureMainThreadDispatcher();
 
             // 3) The reflector only invokes the tool methods (McpPlugin's MethodWrapper): RQL is the value layer of every
-            //    in-game tool (step 4d), so it carries no Godot converters.
-            Reflector reflector = new Reflector();
+            //    in-game tool (step 4d) and of the Godot values in the reflector's JSON (prompts, resources).
+            var binding = Editor.Rql.GodotRqlRuntime.CreateBinding(Editor.Rql.GodotRqlRuntime.CreateEngine());
+            Reflector reflector = Editor.Rql.ToolFormat.GodotJsonConverter.CreateReflector(binding);
 
             var version = new McpVersion
             {
@@ -186,7 +187,7 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
             //     results as RQL text. No fallback: a game whose tools could not get it does not build a handle.
             try
             {
-                Editor.Rql.GodotRqlRuntime.Install(plugin.McpManager?.ToolManager, config.ToolTextEscaping);
+                binding.Install(plugin.McpManager?.ToolManager, config.ToolTextEscaping);
             }
             catch
             {

@@ -117,10 +117,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests
                 "{\"spec\": \"{Name: \\\"Orc\\\", Position: [1, 2, 3], Tint: \\\"#ff0000\\\", Target: \\\"Level/Player\\\", Path: [[0, 0], \\\"(4, 5)\\\"]}\"}");
             Assert.True(r.Status == ResponseStatus.Success, text);
             Assert.Equal("Orc at (1, 2, 3) tint ff0000 target path:Level/Player path (0, 0);(4, 5)", text);
-            // An instance id names the node of a NodeRef member too.
-            (r, text) = Call(tools, Describe, "{\"spec\": \"{Name: \\\"Orc\\\", Target: 1234}\"}");
-            Assert.True(r.Status == ResponseStatus.Success, text);
-            Assert.Contains("target id:1234", text);
         }
 
         [Theory]

@@ -14,6 +14,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using System.Threading.Tasks;
+using com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat;
 using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Common.Model;
 using com.IvanMurzak.ReflectorNet;
@@ -83,6 +84,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         public readonly string Type;
         /// <summary>The type needs a running Godot (a node, a native-backed value).</summary>
         public readonly bool Live;
+        /// <summary>The instance id of a Godot object's row (its value is given as <c>ref("…")</c>); null for a value.</summary>
+        public abstract string? ObjectId { get; }
         public abstract IEnumerable<string> ShapeNames { get; }
         public abstract EngineTypeShape Shape(string name);
     }
@@ -131,6 +134,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         }
 
         public override IEnumerable<string> ShapeNames => Shapes.Keys;
+
+        public override string? ObjectId => _literal == null ? (_value() as GodotObject)?.GetInstanceId().ToString() : null;
 
         public override EngineTypeShape Shape(string name)
         {
@@ -299,6 +304,39 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             foreach (var node in Objects.Values.OfType<Node>()) node.QueueFree();
             Objects.Clear();
         }
+
+        /// <summary>
+        /// One cell without the tool binding (<see cref="GodotJsonConverter"/>); null = it holds: the returned value is JSON that
+        /// the method takes back, or the reference of an object (which it takes as <c>ref("…")</c>).
+        /// </summary>
+        public static async Task<string?> JsonFailureAsync(RqlToolBinding rql, string name)
+        {
+            var at = name.IndexOf(": ", StringComparison.Ordinal);
+            var row = Rows.Single(r => r.Type == name[..at]);
+            var shape = row.Shape(name[(at + 2)..]);
+            var reflector = GodotJsonConverter.CreateReflector(rql);
+            var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, new ToolRunnerCollection(reflector, null));
+            foreach (var method in new[] { shape.Take, shape.Give })
+                tools.AddTool(method.Name, RunTool.CreateFromStaticMethod(reflector, null, method.Name, method));
+            shape.Store();
+            var response = (await Task.Run(() => tools.RunCallTool(new RequestCallTool(shape.Give.Name, new Dictionary<string, JsonElement>())))).Value!;
+            if (response.Status != ResponseStatus.Success) return "result: " + string.Join("\n", response.Content.Select(c => c.Text));
+            var json = response.StructuredContent?["result"]?.ToJsonString() ?? "null";
+            var texts = row.ObjectId is { } id && shape.Texts.Length > 0 ? new[] { id } : shape.Texts; // a reference names the object exactly
+            if (texts.FirstOrDefault(t => !json.Contains(t, StringComparison.Ordinal)) is { } missing) return $"result: no {missing} in {json}";
+            if (row.ObjectId != null && json.Contains('{'))
+            {
+                if (json.Length > 300) return "result: more than references: " + json;
+                if (!shape.RoundTrip) return null;
+                json = shape.Json!;
+            }
+            var (status, text) = await EngineTypeCases.CallAsync(tools, shape.Take.Name, "{\"value\": " + json + "}");
+            if (status != ResponseStatus.Success) return $"{json} refused: {text}";
+            return EngineTypeCases.Same(shape.Value, EngineTypeTools.Received) ? null : $"{json}: the method received {EngineTypeCases.Show(EngineTypeTools.Received)}";
+        }
+
+        /// <summary>Whether <see cref="JsonFailureAsync"/> has a say in the cell: a map is no value of a Godot.Collections.Dictionary there either.</summary>
+        public static bool IsJsonCell(string name) => !IsGodotMap(name);
 
         /// <summary>
         /// What is wrong with one cell; null = it holds: the schema says what is required, the argument reaches the method, the

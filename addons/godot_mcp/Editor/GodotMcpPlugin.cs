@@ -334,17 +334,13 @@ namespace com.IvanMurzak.Godot.MCP
         void BootMcp()
         {
             // RQL data layer: the connection hands every plugin it builds to RqlInstaller's configuration (tool surface +
-            // RQL binding). See RqlInstaller.
-            System.Action<com.IvanMurzak.McpPlugin.IMcpPlugin, GodotMcpConfig>? configurePlugin = null;
-            try { configurePlugin = Editor.Rql.RqlInstaller.Install(() => GodotObject.IsInstanceValid(this) ? GetUndoRedo() : null); }
-            catch (System.Exception ex) { LogError($"[Godot-MCP] failed to install the RQL data layer: {ex.Message}"); }
-
+            // RQL binding). Installed there, not once at boot, so a failing install (e.g. the RQL assembly does not load) is a
+            // failing configuration: GodotMcpConnection.Start reports it, does not connect, and tries again on Connect.
             // Then every tool passes the reload gate (wrapped last, so the RQL binding sees the plain tools).
-            var configureRql = configurePlugin;
             var reloadGate = _reloadGate;
-            configurePlugin = (plugin, config) =>
+            System.Action<com.IvanMurzak.McpPlugin.IMcpPlugin, GodotMcpConfig> configurePlugin = (plugin, config) =>
             {
-                try { configureRql?.Invoke(plugin, config); }
+                try { Editor.Rql.RqlInstaller.Install(() => GodotObject.IsInstanceValid(this) ? GetUndoRedo() : null)(plugin, config); }
                 finally { reloadGate?.Configure(plugin); }
             };
 

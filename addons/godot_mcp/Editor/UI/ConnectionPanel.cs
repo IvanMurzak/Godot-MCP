@@ -718,7 +718,7 @@ namespace com.IvanMurzak.Godot.MCP.UI
             var pointState = ConnectionPanelView.PointState(status);
 
             // The underlined "Godot" label carries the status now ("Godot" / "Godot: connecting..." / "Godot: connected").
-            DockStyle.SetUnderlinedSubLabelText(_godotUnderline, ConnectionPanelView.GodotLineLabel(status));
+            DockStyle.SetUnderlinedSubLabelText(_godotUnderline, ConnectionPanelView.GodotLineLabel(status, _connection.StartFailed));
             _connectButton.Text = ConnectionPanelView.ButtonText(status);
             // A single always-enabled toggle: primary (cyan) "Connect" when disconnected; secondary (gray) "Stop"
             // when connected OR connecting.
