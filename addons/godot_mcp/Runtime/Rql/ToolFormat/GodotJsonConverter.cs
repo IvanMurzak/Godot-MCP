@@ -53,18 +53,10 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             {
                 JsonConverterFactory factory => factory.CreateConverter(type, options)!,
                 { } converter => converter,
-                _ => type == typeof(global::Godot.Variant) ? new VariantValue(_rql) : new Value(type, _rql),
+                _ => new Value(type, _rql),
             };
 
-        // Null is a value of a Variant (Nil). The base constructor asks, so a field cannot answer.
-        private sealed class VariantValue : Value
-        {
-            public VariantValue(RqlToolBinding rql) : base(typeof(global::Godot.Variant), rql) { }
-
-            public override bool HandleNull => true;
-        }
-
-        private class Value : JsonConverter<object>, IJsonSchemaConverter
+        private sealed class Value : JsonConverter<object>, IJsonSchemaConverter
         {
             private readonly Type _type;
             private readonly RqlToolBinding _rql;
@@ -81,7 +73,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
 
             public override void Write(Utf8JsonWriter writer, object value, JsonSerializerOptions options)
             {
-                var json = value == null ? null : _rql.ToJson(value);
+                var json = _rql.ToJson(value);
                 if (json == null) writer.WriteNullValue(); // a freed object
                 else json.WriteTo(writer);
             }

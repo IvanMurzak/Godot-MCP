@@ -441,7 +441,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             foreach (var method in new[] { shape.Take, shape.Give })
                 tools.AddTool(method.Name, RunTool.CreateFromStaticMethod(reflector, null, method.Name, method));
             shape.Store();
-            var response = (await Task.Run(() => tools.RunCallTool(new RequestCallTool(shape.Give.Name, new Dictionary<string, JsonElement>())))).Value!;
+            var request = new RequestCallTool(shape.Give.Name, new Dictionary<string, JsonElement>());
+            var response = (await (EngineTypeCases.OnMainThread ? tools.RunCallTool(request) : Task.Run(() => tools.RunCallTool(request)))).Value!;
             if (response.Status != ResponseStatus.Success) return "result: " + string.Join("\n", response.Content.Select(c => c.Text));
             var json = response.StructuredContent?["result"]?.ToJsonString() ?? "null";
             var texts = row.ObjectId is { } id && shape.Texts.Length > 0 ? new[] { id } : shape.Texts; // a reference names the object exactly

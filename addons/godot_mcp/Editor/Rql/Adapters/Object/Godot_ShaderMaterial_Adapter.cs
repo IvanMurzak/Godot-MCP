@@ -163,6 +163,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
         private static Dictionary<string, ShaderUniform> Read(Shader shader)
         {
             var uniforms = new Dictionary<string, ShaderUniform>(StringComparer.Ordinal);
+            if (shader is not VisualShader && string.IsNullOrEmpty(shader.Code)) return uniforms; // Godot prints an error for one that was never compiled
             var codeDefaults = new Lazy<Dictionary<string, double[]>>(() => ShaderUniformDefaults.Parse(shader.Code));
             var group = "";
             foreach (var entry in shader.GetShaderUniformList(getGroups: true))

@@ -452,6 +452,7 @@
        headless editor (scripts/smoke_csharp_exec.py). -->
   <ItemGroup>
     <Compile Include="..\Godot-Tests\Harness\EngineType*.cs" Link="Source\Harness\%(Filename)%(Extension)" />
+    <Compile Include="..\Godot-Tests\Harness\CrashSweep.cs" Link="Source\Harness\%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

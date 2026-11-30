@@ -1,0 +1,6 @@
+{
+ "^editor write (own|default|back) [^:]*: engine: (?!.*(?:common_parent|[Uu]ndo|history|freed|disposed))": "the engine's own answer to an asked value it refuses (the receipt shows the value that holds)",
+ "^\\w+ (read|encode|show|json|give \\w+( \\w+)?|recurse|literal|describe|store \\w+( \\w+)?) Godot\\.GltfNode.*engine: Basis .* must be normalized": "GltfNode with the degenerate transform the sweep wrote: its Rotation getter refuses it",
+ "^\\w+ (create|add|free|after) Godot\\.[^:]*: engine:": "the engine's own message about the bare object (made, put in the tree or freed by the sweep, no RQL in it)",
+ "^editor write (default|back|own) Godot\\.\\w*(Dialog|Palette)\\.[^:]*: engine: Parameter \"common_parent\"": "a dialog the sweep itself put into the edited scene (cause not found): not seen with AddChild, with plain undo actions or with rql-mutate on a dialog a script added"
+}

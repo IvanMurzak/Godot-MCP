@@ -118,21 +118,31 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             foreach (var name in EngineTypeMatrix.Names(live))
             {
                 if (EngineTypeMatrix.KnownIssue(name) != null) { skipped++; continue; }
+                OnMainThread = live && !IsOffThreadShape(name);
                 await Check("matrix " + name, () => EngineTypeMatrix.FailureAsync(tools.ToolBinding!, name));
             }
+            OnMainThread = live;
             foreach (var name in EngineTypeMatrix.Names(live).Where(EngineTypeMatrix.IsJsonCell))
                 await Check("without the binding " + name, () => EngineTypeMatrix.JsonFailureAsync((RqlToolBinding)tools.ToolBinding!, name));
+            OnMainThread = false;
             foreach (var c in EngineTypeExotic.All)
             {
                 if (c.KnownIssue != null || c.Live && !live) { skipped++; continue; }
                 await Check("exotic " + c.Name, () => c.Run(tools.ToolBinding!));
             }
             await Check("prompt", () => PromptFailureAsync((RqlToolBinding)tools.ToolBinding!));
+            if (live) await Check("sweep", async () =>
+            {
+                var rql = (RqlToolBinding)tools.ToolBinding!;
+                return await CrashSweep.SampleAsync(Target!, rql, rql.EngineProvider!()) is { Count: > 0 } found ? string.Join("; ", found) : null;
+            });
             if (live) await Check("references", () => ReferencesFailureAsync(tools));
             await Check("results", () => ResultsFailureAsync(tools));
             await Check("late tools", () => LateToolsFailureAsync(tools));
             return (run, skipped, failures);
         }
+
+        static bool IsOffThreadShape(string cell) => cell.EndsWith(": T", StringComparison.Ordinal) || cell.EndsWith(": in a class", StringComparison.Ordinal);
 
 #if TOOLS
         /// <summary>
@@ -298,12 +308,16 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             return null;
         }
 
+        /// <summary>Make the calls on the calling thread.</summary>
+        internal static bool OnMainThread;
+
         internal static async Task<(ResponseStatus status, string text)> CallAsync(McpToolManager tools, string tool, string json)
         {
             EngineTypeTools.Received = EngineTypeTools.NotCalled;
             var args = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
-            // Off the main thread like an MCP call: the binding marshals its engine work onto the main thread.
-            var call = Task.Run(() => tools.RunCallTool(new RequestCallTool(tool, args)));
+            // Off the main thread like an MCP call: the binding marshals its engine work onto the main thread (a frame per call).
+            // The matrix has thousands of calls: most of it stays on the main thread, where the binding works in place.
+            var call = OnMainThread ? tools.RunCallTool(new RequestCallTool(tool, args)) : Task.Run(() => tools.RunCallTool(new RequestCallTool(tool, args)));
             if (await Task.WhenAny(call, Task.Delay(TimeSpan.FromSeconds(30))) != call) return (ResponseStatus.Error, "did not finish within 30 s");
             var response = (await call).Value!;
             return (response.Status, string.Join("\n", response.Content.Select(c => c.Text)));

@@ -334,7 +334,17 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
                 error = null;
                 return true;
             }
-            if (Engine.TryEvaluateValue(text, type, out result, out error)) return true; // the declared type: "null" is a value of a Vector3?
+            try
+            {
+                if (Engine.TryEvaluateValue(text, type, out result, out error)) return true; // the declared type: "null" is a value of a Vector3?
+            }
+            // A value that a collection or a setter of the engine refuses by throwing: an error of this parameter, as any refusal.
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                result = null;
+                error = (ex as TargetInvocationException)?.InnerException?.Message ?? ex.Message;
+                return false;
+            }
             // A reference that did not resolve is an error, never a name or a path.
             if (!isText || ReferenceCall.IsMatch(text)) return false;
             // Text is a value of a Variant: a list or object literal that is refused must not become one.
@@ -388,8 +398,12 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
 
         private JsonNode? PresentJson(object value)
         {
-            if (IsNull(value)) return null;
+            if (IsNull(value)) return new JsonObject { ["variantType"] = "Nil" }; // null is no JSON of a struct
             var presented = Engine.Present(value, expand: 0); // an object is its reference, also in the editor (whole values write its members)
+            // One that is no node or resource has no name to be summed up by, and its members are written instead.
+            if (value is global::Godot.GodotObject && value.GetType().Assembly == typeof(global::Godot.GodotObject).Assembly
+                && presented.Items is { Count: 1 } one && one[0] is JsonObject members && !members.ContainsKey("$ref"))
+                return new JsonObject { ["$ref"] = Engine.RefOf(value) };
             if (!presented.Ok) throw new JsonException(Show(presented));
             if (presented.HasValue) return presented.Value;
             if (Engine.Types.Info(value.GetType()).Kind != TypeKind.List) return presented.Items?.FirstOrDefault();

@@ -122,13 +122,14 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         });
 
         /// <summary>The value is shown as exactly <paramref name="text"/>.</summary>
-        static void Gives<T>(string what, Func<T> value, string text, string? known = null, bool live = false) => Add($"{Friendly<T>()} gives {what}", async binding =>
+        static void Gives<T>(string what, Func<T> value, string text, string? known = null, bool live = false, string? editor = null) => Add($"{Friendly<T>()} gives {what}", async binding =>
         {
+            var expected = editor != null && Engine.IsEditorHint() ? editor ?? text : text;
             EngineTypeSlot<T>.Value = value();
             var (status, answer) = await EngineTypeCases.CallAsync(Tools<T>(binding), "Give", "{}");
             EngineTypeSlot<T>.Value = default!;
             answer = Handles.Replace(answer.Replace("\r\n", "\n"), "$1n");
-            return status == ResponseStatus.Success && answer == text ? null : $"{status}: {answer}";
+            return status == ResponseStatus.Success && answer == expected ? null : $"{status}: {answer}";
         }, known, live);
 
         /// <summary>The text of the value, given back, is the value.</summary>

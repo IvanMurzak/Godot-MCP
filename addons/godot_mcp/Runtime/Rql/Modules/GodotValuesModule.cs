@@ -35,6 +35,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
             RefuseSignalAwaiterLiterals(ctx.Engine.Mutations);
 
             ctx.AddAdapter(new Object_Adapter())
+               .AddAdapter(new Godot_GuardedMembers_Adapter())
                .AddAdapter(new Clr_Member_Adapter())
                .AddAdapter(new Clr_Assembly_Adapter())
                .AddAdapter(new Clr_Module_Adapter())
@@ -49,7 +50,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
                .AddAdapter(new Godot_ObjectList_Adapter<global::Godot.Node>())
                .AddAdapter(new Godot_StringName_Adapter())
                .AddAdapter(new Godot_NodePath_Adapter())
-               .AddAdapter(new Godot_Rid_Adapter());
+               .AddAdapter(new Godot_Rid_Adapter())
+               .AddAdapter(new Godot_Signal_Adapter());
 
             // Structs
             ctx.AddAdapter(new Godot_Vector2_Adapter())
@@ -89,9 +91,11 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
         {
             var kind = mutations.LiteralKindOf;
             var hint = mutations.LiteralRefusalHint;
-            mutations.LiteralKindOf = type => kind?.Invoke(type) ?? (IsSignalAwaiter(type) ? LiteralKind.Engine : (LiteralKind?)null);
-            mutations.LiteralRefusalHint = type => hint?.Invoke(type) ?? (IsSignalAwaiter(type) ? SignalAwaiterAdvice : null);
+            mutations.LiteralKindOf = type => kind?.Invoke(type) ?? (IsSignalAwaiter(type) || type == typeof(global::Godot.Signal) ? LiteralKind.Engine : (LiteralKind?)null);
+            mutations.LiteralRefusalHint = type => hint?.Invoke(type) ?? (IsSignalAwaiter(type) ? SignalAwaiterAdvice : type == typeof(global::Godot.Signal) ? SignalAdvice : null);
         }
+
+        private const string SignalAdvice = "a signal is named by the node that has it (call Connect(signal, target, method))";
 
         private static bool IsSignalAwaiter(Type type) => typeof(global::Godot.SignalAwaiter).IsAssignableFrom(type);
     }

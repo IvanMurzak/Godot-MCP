@@ -237,7 +237,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
         private static AdapterOutcome CoerceObject(object? value, Type target, RqlKernel kernel, out object? result, out string? reason)
         {
             result = null;
-            reason = null;
+            reason = GodotRqlRuntime.ListProblem(value, target);
+            if (reason != null) return AdapterOutcome.Failed;
             if (value is ObjectValue literal) return TryBuild(literal, target, kernel, out result, out reason);
             if (!(value is string text) || text.Length == 0) return AdapterOutcome.NotHandled;
             var wantsResource = typeof(Resource).IsAssignableFrom(target) || target.IsAssignableFrom(typeof(Resource));

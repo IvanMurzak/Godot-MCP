@@ -93,13 +93,13 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Gives<Variant>("nothing in an array in it", () => new global::Godot.Collections.Array { default }, "[null]", live: true);
             Gives<Variant>("a rid", () => new Rid(), "RID(0)", live: true);
             Gives<Variant>("a signal", () => new Signal(EngineTypeCases.Target!, "ready"), "{Owner:Node3D#n(EngineTypeTarget),Name:ready}", live: true);
-            Gives<Variant>("a callable", () => new Callable(EngineTypeCases.Target!, "queue_free"), "{Target:Node3D#n(EngineTypeTarget),Method:queue_free}", live: true);
+            Gives<Variant>("a callable", () => new Callable(EngineTypeCases.Target!, "queue_free"), "{Target:Node3D#n(EngineTypeTarget),Method:queue_free}", live: true, editor: "EngineTypeTarget::queue_free");
             Gives("no rid", () => new Rid(), "RID(0)", live: true);
             Gives("a signal", () => new Signal(EngineTypeCases.Target!, "ready"), "{Owner:Node3D#n(EngineTypeTarget),Name:ready}", live: true);
-            Gives("a callable", () => new Callable(EngineTypeCases.Target!, "queue_free"), "{Target:Node3D#n(EngineTypeTarget),Method:queue_free}", live: true);
-            Gives("a lambda", () => Callable.From(() => { }), "{Target:null,Method:null}", live: true);
-            Gives("a callable of nothing", () => new Callable(), "{Target:null,Method:null}", live: true);
-            Gives("a callable of a freed node", FreedCallable, "{Target:null,Method:queue_free}", live: true);
+            Gives("a callable", () => new Callable(EngineTypeCases.Target!, "queue_free"), "{Target:Node3D#n(EngineTypeTarget),Method:queue_free}", live: true, editor: "EngineTypeTarget::queue_free");
+            Gives("a lambda", () => Callable.From(() => { }), "{Target:null,Method:null}", live: true, editor: "<delegate>");
+            Gives("a callable of nothing", () => new Callable(), "{Target:null,Method:null}", live: true, editor: "{target:null,method:\"\",valid:false}");
+            Gives("a callable of a freed node", FreedCallable, "{Target:null,Method:queue_free}", live: true, editor: "{target:null,method:queue_free,valid:false}");
             Gives("an awaiter", () => EngineTypeCases.Target!.ToSignal(EngineTypeCases.Target!, "renamed"), "{IsCompleted:false}", live: true);
             Refuses<Signal>(true, "{Name: \"ready\"}", "Signal");
             Refuses<Callable>(true, "queue_free", "Callable");
