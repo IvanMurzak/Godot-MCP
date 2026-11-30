@@ -254,8 +254,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
     /// <summary>Every type × shape of the matrix: T, T?, T[], T?[], List&lt;T&gt;?, nested lists, a dictionary, in a class, in a struct …</summary>
     public static class EngineTypeMatrix
     {
-        const string InlineSkipsAdapter = "RQL writes an object member of a class without its type's adapter (Encoder.Inline)";
-
         // Cells that do not hold today, with the reason (one that holds is a failure).
         static readonly (string name, string reason)[] KnownIssues =
         {
@@ -279,11 +277,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             && !name.EndsWith(" null", StringComparison.Ordinal) && !name.EndsWith(" empty", StringComparison.Ordinal) && !name.Contains("omitted", StringComparison.Ordinal)
             && !name.EndsWith(": T wrong", StringComparison.Ordinal) && !name.EndsWith(": object member", StringComparison.Ordinal);
 
-        public static string? KnownIssue(string name) => IsGodotMap(name) ? "a Godot.Collections.Dictionary takes no map" : KnownIssues.Where(k => k.name == name).Select(k => k.reason).FirstOrDefault()
-            ?? ((name.StartsWith("NodePath: ", StringComparison.Ordinal) || name.StartsWith("StringName: ", StringComparison.Ordinal)) && InlineShapes.Contains(name[(name.IndexOf(": ", StringComparison.Ordinal) + 2)..]) ? InlineSkipsAdapter : null);
-
-        // The value is an object that is a member of a class.
-        static readonly HashSet<string> InlineShapes = new() { "in a class", "property", "init member", "ctor member", "record", "W<W<W<T>>>", "W<List<W<T>>>", "object member" };
+        public static string? KnownIssue(string name) => IsGodotMap(name) ? "a Godot.Collections.Dictionary takes no map" : KnownIssues.Where(k => k.name == name).Select(k => k.reason).FirstOrDefault();
 
         static void Struct<T>(string literal, T value, params string[] texts) where T : struct => Rows.Add(new EngineTypeStructRow<T>(literal, () => value, texts, plain: false));
 

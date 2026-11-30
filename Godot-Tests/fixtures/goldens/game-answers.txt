@@ -400,6 +400,8 @@ RectArray json [{"Position": [1, 2], "Size": [3, 4]}]
   {"value": [{"Position": [1, 2], "Size": [3, 4]}]} -> Success: ok
 Default omitted
   {} -> Success: ok
+Default null
+  {"value": null} -> Success: ok
 Default given
   {"value": [1, 2, 3]} -> Success: ok
 Mixed all
@@ -542,8 +544,6 @@ Vector3 wrong: null text
   {"value": "null"} -> Error: Parameter validation failed for tool 'TakeVector3': 'value': null is not allowed for Vector3. Expected Vector3 — Vector3: write as [x, y, z] or "(x, y, z)" in quotes or {x: 1, y: 2, z: 3}
 Vector3 wrong: omitted
   {} -> Success: ok
-Default wrong: null for a parameter with a default
-  {"value": null} -> Error: Parameter validation failed for tool 'TakeDefault': 'value': null is not allowed. Expected Vector3 — Vector3: write as [x, y, z] or "(x, y, z)" in quotes or {x: 1, y: 2, z: 3}
 Vector3I wrong: fraction
   {"value": [1.5, 2, 3]} -> Error: Parameter validation failed for tool 'TakeVector3I': 'value': expected (x, y, z) or [x, y, z] with whole numbers. Expected Vector3I — Vector3I: write as [x, y, z] or "(x, y, z)" in quotes with whole numbers
 Vector3I wrong: missing member in an object
@@ -4117,7 +4117,8 @@ matrix NodePath: Dictionary<string, T>
   GiveAsync {} -> Success: {a:Level/Player,"b c":Level/Player}
 matrix NodePath: in a class
   Take {"value": "{Value: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:{IsEmpty:false}}
+  Give {} -> Success: {Value:Level/Player}
+  GiveAsync {} -> Success: {Value:Level/Player}
 matrix NodePath: in a struct
   Take {"value": "{First: \u0022Level/Player\u0022, Second: \u0022Level/Player\u0022}"} -> Success: ok
   Give {} -> Success: {First:Level/Player,Second:Level/Player}
@@ -4152,16 +4153,20 @@ matrix NodePath: T[,] uneven
   GiveAsync {} -> Success: 1 result\n[Level/Player]
 matrix NodePath: property
   Take {"value": "{Value: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:{IsEmpty:false}}
+  Give {} -> Success: {Value:Level/Player}
+  GiveAsync {} -> Success: {Value:Level/Player}
 matrix NodePath: init member
   Take {"value": "{Value: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:{IsEmpty:false}}
+  Give {} -> Success: {Value:Level/Player}
+  GiveAsync {} -> Success: {Value:Level/Player}
 matrix NodePath: ctor member
   Take {"value": "{Value: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:{IsEmpty:false}}
+  Give {} -> Success: {Value:Level/Player}
+  GiveAsync {} -> Success: {Value:Level/Player}
 matrix NodePath: record
   Take {"value": "{Value: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:{IsEmpty:false}}
+  Give {} -> Success: {Value:Level/Player}
+  GiveAsync {} -> Success: {Value:Level/Player}
 matrix NodePath: record struct
   Take {"value": "{Value: \u0022Level/Player\u0022}"} -> Success: ok
   Give {} -> Success: {Value:Level/Player}
@@ -4180,12 +4185,15 @@ matrix NodePath: struct in a struct
   GiveAsync {} -> Success: {First:{First:Level/Player,Second:Level/Player},Second:{First:Level/Player,Second:null}}
 matrix NodePath: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: \u0022Level/Player\u0022}}}"} -> Success: ok
-  Give {} -> Success: {Value:{Value:{Value:{IsEmpty:false}}}}
+  Give {} -> Success: {Value:{Value:{Value:Level/Player}}}
+  GiveAsync {} -> Success: {Value:{Value:{Value:Level/Player}}}
 matrix NodePath: W<List<W<T>>>
   Take {"value": "{Value: [{Value: \u0022Level/Player\u0022}]}"} -> Success: ok
-  Give {} -> Success: {Value:[{Value:{IsEmpty:false}}]}
+  Give {} -> Success: {Value:[{Value:Level/Player}]}
+  GiveAsync {} -> Success: {Value:[{Value:Level/Player}]}
 matrix NodePath: object member
-  Give {} -> Success: {Value:{IsEmpty:false}}
+  Give {} -> Success: {Value:Level/Player}
+  GiveAsync {} -> Success: {Value:Level/Player}
 matrix NodePath: List<T> wrong element
   Take {"value": "[\u0022Level/Player\u0022, {no_such_key: 1}]"} -> Error: Parameter validation failed for tool 'Take': 'value': [1]: no member 'no_such_key' on NodePath. Expected [NodePath]
   Give {} -> Success: 1 result\nLevel/Player
@@ -4261,7 +4269,8 @@ matrix StringName: Dictionary<string, T>
   GiveAsync {} -> Success: {a:my_name,"b c":my_name}
 matrix StringName: in a class
   Take {"value": "{Value: \u0022my_name\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:{IsEmpty:false}}
+  Give {} -> Success: {Value:my_name}
+  GiveAsync {} -> Success: {Value:my_name}
 matrix StringName: in a struct
   Take {"value": "{First: \u0022my_name\u0022, Second: \u0022my_name\u0022}"} -> Success: ok
   Give {} -> Success: {First:my_name,Second:my_name}
@@ -4296,16 +4305,20 @@ matrix StringName: T[,] uneven
   GiveAsync {} -> Success: 1 result\n[my_name]
 matrix StringName: property
   Take {"value": "{Value: \u0022my_name\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:{IsEmpty:false}}
+  Give {} -> Success: {Value:my_name}
+  GiveAsync {} -> Success: {Value:my_name}
 matrix StringName: init member
   Take {"value": "{Value: \u0022my_name\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:{IsEmpty:false}}
+  Give {} -> Success: {Value:my_name}
+  GiveAsync {} -> Success: {Value:my_name}
 matrix StringName: ctor member
   Take {"value": "{Value: \u0022my_name\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:{IsEmpty:false}}
+  Give {} -> Success: {Value:my_name}
+  GiveAsync {} -> Success: {Value:my_name}
 matrix StringName: record
   Take {"value": "{Value: \u0022my_name\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:{IsEmpty:false}}
+  Give {} -> Success: {Value:my_name}
+  GiveAsync {} -> Success: {Value:my_name}
 matrix StringName: record struct
   Take {"value": "{Value: \u0022my_name\u0022}"} -> Success: ok
   Give {} -> Success: {Value:my_name}
@@ -4324,12 +4337,15 @@ matrix StringName: struct in a struct
   GiveAsync {} -> Success: {First:{First:my_name,Second:my_name},Second:{First:my_name,Second:null}}
 matrix StringName: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: \u0022my_name\u0022}}}"} -> Success: ok
-  Give {} -> Success: {Value:{Value:{Value:{IsEmpty:false}}}}
+  Give {} -> Success: {Value:{Value:{Value:my_name}}}
+  GiveAsync {} -> Success: {Value:{Value:{Value:my_name}}}
 matrix StringName: W<List<W<T>>>
   Take {"value": "{Value: [{Value: \u0022my_name\u0022}]}"} -> Success: ok
-  Give {} -> Success: {Value:[{Value:{IsEmpty:false}}]}
+  Give {} -> Success: {Value:[{Value:my_name}]}
+  GiveAsync {} -> Success: {Value:[{Value:my_name}]}
 matrix StringName: object member
-  Give {} -> Success: {Value:{IsEmpty:false}}
+  Give {} -> Success: {Value:my_name}
+  GiveAsync {} -> Success: {Value:my_name}
 matrix StringName: List<T> wrong element
   Take {"value": "[\u0022my_name\u0022, {no_such_key: 1}]"} -> Error: Parameter validation failed for tool 'Take': 'value': [1]: no member 'no_such_key' on StringName. Expected [StringName]
   Give {} -> Success: 1 result\nmy_name
@@ -12180,7 +12196,7 @@ matrix Dictionary`2: List<T?>
 exotic ExoticWriteOnly takes {Shown: 1, Secret: 5}
   Take {"value": "{Shown: 1, Secret: 5}"} -> Success: ok
 exotic ExoticWriteOnly refuses {Shown: 1, Nope: 5}
-  Take {"value": "{Shown: 1, Nope: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': no member 'Nope' on ExoticWriteOnly. Expected ExoticWriteOnly {Shown int, Secret int}
+  Take {"value": "{Shown: 1, Nope: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': no member 'Nope' on ExoticWriteOnly. Expected ExoticWriteOnly {Shown int, Secret int (write-only)}
 exotic ExoticWriteOnly gives the readable part
   Give {} -> Success: {Shown:4}
 exotic ExoticReadOnly takes {Free: 5}
@@ -12194,7 +12210,7 @@ exotic ExoticReadOnly gives all
 exotic ExoticThrowingGetter takes {Good: 5}
   Take {"value": "{Good: 5}"} -> Success: ok
 exotic ExoticThrowingGetter gives the others
-  Give {} -> Success: {Good:1,Bad:error(getter-threw)}
+  Give {} -> Success: {Good:1,Bad:error(getter-threw)}\nnote: error cell getter-threw: no value yet
 exotic ExoticThrowingSetter refuses {Value: 5}
   Take {"value": "{Value: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': 'Value': locked. Expected ExoticThrowingSetter {Value int}
 exotic ExoticThrowingCtor refuses {Value: 5}
@@ -12303,7 +12319,7 @@ exotic ExoticMarked refuses {NotInJson: 5}
 exotic ExoticConverted takes 5m
   Take {"value": "5m"} -> Success: ok
 exotic ExoticConverted refuses {Minutes: 5}
-  Take {"value": "{Minutes: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': ExoticTextConverter (JSON converter of ExoticConverted) does not read it: InvalidOperationException: Cannot get the value of a token type 'StartObject' as a string. Expected ExoticConverted {}
+  Take {"value": "{Minutes: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': ExoticTextConverter (JSON converter of ExoticConverted) does not read it: InvalidOperationException: Cannot get the value of a token type 'StartObject' as a string. Expected ExoticConverted — JSON that its converter ExoticTextConverter reads (text, a number, a list or an object: not known here)
 exotic ExoticConverted gives through its converter
   Give {} -> Success: 5m
 exotic EngineTypeBox<ExoticConverted> gives through its converter in a class
@@ -12399,9 +12415,9 @@ exotic Dictionary gives a dictionary in itself twice
 exotic Variant gives a dictionary in itself twice
   Give {} -> Success: {a:…,b:…}
 exotic Variant gives a part of shared arrays
-  Give {} -> Success: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1,1],[1,1]],[[1,1],[1,1]]],[[[1,1],[1,1]],[[1,1],[1,1]]]],[[[[1,1],[1,1]],[[1,1],[1,1]]],[[[1,1],[1,1]],[[1,1],[1,1]]]]],[[[[[1,1],[1,1]],[[1,1],[1,1]… (200025 characters, 343F545C6F31CD62)
+  Give {} -> Success: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1,1],[1,1]],[[1,1],[1,1]]],[[[1,1],[1,1]],[[1,1],[1,1]]]],[[[[1,1],[1,1]],[[1,1],[1,1]]],[[[1,1],[1,1]],[[1,1],[1,1]]]]],[[[[[1,1],[1,1]],[[1,1],[1,1]… (20573 characters, 41DF6FF9F2473893)
 exotic Variant gives a part of shared dictionaries
-  Give {} -> Success: {a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:1,b:1},b:{a:1,b:1}},b:{a:{a:1,b:1},b:{a:1,b:1}}},b:{a:{a:{a:1,b:1},b:{a:1,b:1}},b:{a:{a:1,… (400117 characters, 8C1A40ED1C69B13E)
+  Give {} -> Success: {a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:{a:1,b:1},b:{a:1,b:1}},b:{a:{a:1,b:1},b:{a:1,b:1}}},b:{a:{a:{a:1,b:1},b:{a:1,b:1}},b:{a:{a:1,… (16549 characters, F76CD43D4FC934FE)
 exotic Variant gives a part of a long chain
   Give {} -> Success: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[…]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 exotic AnimationPlayer: a paused one keeps its position
@@ -12427,6 +12443,7 @@ exotic Variant refuses {variantType: "Rid", value: 5}
   Take {"value": "{variantType: \u0022Rid\u0022, value: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': 'value': a RID is a runtime handle of a server object and cannot be written. Expected Variant — Variant: any value (number — a whole number on its own is an int —, text, bool, vector, color, object, list, map); another type by name: {variantType: "Vector3", value: [1, 2, 3]}
 exotic Variant takes {variantType: "Callable", other: 1}
   Take {"value": "{variantType: \u0022Callable\u0022, other: 1}"} -> Success: ok
+exotic Variant in JSON
 exotic Variant gives nothing
   Give {} -> Success: null
 exotic EngineTypeBox<Variant> gives nothing in a class
@@ -12478,6 +12495,6 @@ exotic EngineTypeBox<Duration> takes {Value: "7m"}
 exotic Duration gives the game's text
   Give {} -> Success: 5m
 exotic EngineTypeBox<Duration> gives the game's text in a class
-  Give {} -> Success: {Value:{}}
+  Give {} -> Success: {Value:5m}
 exotic Duration refuses soon
   Take {"value": "soon"} -> Error: Parameter validation failed for tool 'Take': 'value': a duration is written as "5m". Expected Duration — Duration: write as "5m"

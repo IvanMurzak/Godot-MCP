@@ -124,6 +124,22 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Refuses<Variant>(true, "{variantType: \"Vektor3\", value: [1, 2, 3]}", "Vektor3");
             Refuses<Variant>(true, "{variantType: \"Rid\", value: 5}", "RID");
             Takes<Variant>("{variantType: \"Callable\", other: 1}", v => v.VariantType, Variant.Type.Dictionary, live: true);
+            Add("Variant in JSON", binding =>
+            {
+                // Prompts, resources, a tool without the binding: nothing both ways, values as RQL has them, a refused literal is no text.
+                var options = ((Editor.Rql.ToolFormat.GodotToolBinding)binding).Host.CreateReflector().JsonSerializerOptions;
+                Variant Read(string json) => System.Text.Json.JsonSerializer.Deserialize<Variant>(json, options);
+                var written = System.Text.Json.JsonSerializer.SerializeToNode(new Variant[] { default, 5, new Vector3(1, 2, 3), "[1" }, options)!.ToJsonString();
+                if (written != "[{\"variantType\":\"Nil\"},5,\"(1, 2, 3)\",\"[1\"]") return Task.FromResult<string?>("written " + written);
+                var wrong = new (string json, Variant.Type type)[]
+                {
+                    ("null", Variant.Type.Nil), ("{\"variantType\":\"Nil\"}", Variant.Type.Nil), ("5", Variant.Type.Int), ("\"(1, 2, 3)\"", Variant.Type.String),
+                    ("{\"variantType\":\"Vector3\",\"value\":[1,2,3]}", Variant.Type.Vector3), ("\"{variantType: \\\"Vector3\\\", value: [1, 2, 3]}\"", Variant.Type.Vector3), ("\"[1\"", Variant.Type.String),
+                }.Where(c => Read(c.json).VariantType != c.type).Select(c => c.json + " is " + Read(c.json).VariantType).ToList();
+                try { wrong.Add("accepted " + Read("\"{variantType: \\\"Vektor3\\\", value: 1}\"").VariantType); }
+                catch (System.Text.Json.JsonException refused) { if (!refused.Message.Contains("Vektor3")) wrong.Add(refused.Message); }
+                return Task.FromResult<string?>(wrong.Count == 0 ? null : string.Join("; ", wrong));
+            }, live: true);
             Gives<Variant>("nothing", () => default, "null", live: true);
             Gives("nothing in a class", () => new EngineTypeBox<Variant>(), "{Value:null}", live: true);
             Gives("nothing in an array", () => new global::Godot.Collections.Array { default }, "1 result\nnull", live: true);
@@ -153,7 +169,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Takes<List<Duration>>("[\"5m\", \"6m\"]", v => v[1], new Duration(6), live: true);
             Takes<EngineTypeBox<Duration>>("{Value: \"7m\"}", v => v.Value, new Duration(7), live: true);
             Gives("the game's text", () => new Duration(5), "5m", live: true);
-            Gives("the game's text in a class", () => new EngineTypeBox<Duration> { Value = new Duration(5) }, "{Value:5m}", known: Library + "an object member of a class is written without its type's adapter (Encoder.Inline)", live: true);
+            Gives("the game's text in a class", () => new EngineTypeBox<Duration> { Value = new Duration(5) }, "{Value:5m}", live: true);
             Refuses<Duration>(true, "soon", "a duration is written as");
         }
 

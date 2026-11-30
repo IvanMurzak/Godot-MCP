@@ -17,6 +17,7 @@ using com.IvanMurzak.Godot.MCP.Connection;
 using com.IvanMurzak.McpPlugin.Common.Model;
 using com.IvanMurzak.McpPlugin.Rql;
 using com.IvanMurzak.ReflectorNet;
+using com.IvanMurzak.ReflectorNet.Json;
 using Microsoft.Extensions.Logging;
 using Rql.Execution;
 
@@ -49,6 +50,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         {
             var reflector = new Reflector();
             reflector.JsonSerializer.AddConverter(new RqlJsonConverter(this));
+            reflector.JsonSerializer.AddConverter(new VariantJsonConverter(this));
             _reflector = reflector;
             return reflector;
         }
@@ -92,7 +94,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             block.Type == com.IvanMurzak.McpPlugin.Common.Consts.ContentType.Text;
 
         // Text that is never an expression: a tuple, a list of numbers or a hex color.
-        protected override bool IsPlainJson(JsonElement json) => base.IsPlainJson(json) || PlainData.IsMatch(json.GetString()!);
+        protected override bool IsPlainJson(JsonElement json) => base.IsPlainJson(json) || PlainData.IsMatch(Text(json));
 
         private static readonly Regex PlainData = new Regex(@"^\s*([(\[][-+0-9.,eE\s()\[\]]*|#[0-9a-fA-F]+)$", RegexOptions.CultureInvariant);
 
@@ -101,6 +103,95 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         protected override bool IsJsonKey(Type type) => true;
 
         protected override string JsonSchemaDescription(Type type) => $"Godot {type.Name} as an RQL value";
+
+        // ------------------------------------------------------------ Variant: text is a value of it
+
+        /// <summary>
+        /// Whether <paramref name="json"/> given for a Variant is the text of a list or an object literal. Any text is a value of a
+        /// Variant, so a literal that is refused (<c>{variantType: "Vektor3", …}</c>) would become the text itself: <see cref="EvaluateVariant"/>.
+        /// </summary>
+        internal static bool IsVariantLiteral(JsonElement json)
+        {
+            if (json.ValueKind != JsonValueKind.String || Text(json).TrimStart() is not (['{' or '[', ..] and var text)) return false;
+            try { global::Rql.RqlParser.ParseValue(text); return true; }
+            catch (Exception) { return false; } // no expression: the text itself
+        }
+
+        /// <summary>A JSON string's text; "" for one with half a surrogate pair, which System.Text.Json refuses to read (it is no data and no literal).</summary>
+        internal static string Text(JsonElement json)
+        {
+            try { return json.GetString()!; }
+            catch (InvalidOperationException) { return ""; }
+        }
+
+        /// <summary>The Variant a literal stands for; false with the refusal when it is none.</summary>
+        internal bool EvaluateVariant(string literal, out object? result, out string? refusal)
+        {
+            object? value = null;
+            string? error = null;
+            RunOnMainThread(() =>
+            {
+                var engine = Engine;
+                if (!engine.TryEvaluateValue(literal, typeof(global::Godot.Variant), out value, out var why))
+                    error = Refusal(why, "Variant — " + engine.Types.Info(typeof(global::Godot.Variant)).Description);
+            });
+            result = value;
+            refusal = error;
+            return error == null;
+        }
+
+        /// <summary>A Variant in JSON: RQL's, but for a refused literal and nothing (Nil, a freed object): null is no JSON of a struct.</summary>
+        private sealed class VariantJsonConverter : JsonConverter<global::Godot.Variant>, IJsonSchemaConverter
+        {
+            private readonly GodotRqlHost _host;
+            private readonly JsonConverter<object?> _rql;
+
+            public VariantJsonConverter(GodotRqlHost host)
+            {
+                _host = host;
+                _rql = (JsonConverter<object?>)new RqlJsonConverter(host).CreateConverter(typeof(global::Godot.Variant), new JsonSerializerOptions());
+            }
+
+            public override bool HandleNull => true;
+
+            public override global::Godot.Variant Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+            {
+                if (reader.TokenType == JsonTokenType.Null) return default;
+                using var json = JsonDocument.ParseValue(ref reader);
+                if (!IsVariantLiteral(json.RootElement)) return (global::Godot.Variant)Rql(json.RootElement, options)!;
+                return _host.EvaluateVariant(json.RootElement.GetString()!, out var value, out var refusal) ? (global::Godot.Variant)value! : throw new JsonException(refusal);
+            }
+
+            private object? Rql(JsonElement json, JsonSerializerOptions options)
+            {
+                var reader = new Utf8JsonReader(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(json));
+                reader.Read();
+                return _rql.Read(ref reader, typeof(global::Godot.Variant), options);
+            }
+
+            public override void Write(Utf8JsonWriter writer, global::Godot.Variant value, JsonSerializerOptions options)
+            {
+                if (GodotVariants.ToClr(value) != null)
+                {
+                    _rql.Write(writer, value, options);
+                    return;
+                }
+                writer.WriteStartObject();
+                writer.WriteString("variantType", "Nil");
+                writer.WriteEndObject();
+            }
+
+            public override global::Godot.Variant ReadAsPropertyName(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+                (global::Godot.Variant)_rql.ReadAsPropertyName(ref reader, type, options)!;
+
+            public override void WriteAsPropertyName(Utf8JsonWriter writer, global::Godot.Variant value, JsonSerializerOptions options) =>
+                _rql.WriteAsPropertyName(writer, value, options);
+
+            public string Id => ((IJsonSchemaConverter)_rql).Id;
+            public JsonNode GetSchema() => ((IJsonSchemaConverter)_rql).GetSchema();
+            public JsonNode GetSchemaRef() => ((IJsonSchemaConverter)_rql).GetSchemaRef();
+            public System.Collections.Generic.IEnumerable<Type> GetDefinedTypes() => ((IJsonSchemaConverter)_rql).GetDefinedTypes();
+        }
 
         /// <summary>What RQL does not do with a type (a Newtonsoft.Json converter is not run), in Godot's log.</summary>
         private sealed class RqlWarnings : ILogger

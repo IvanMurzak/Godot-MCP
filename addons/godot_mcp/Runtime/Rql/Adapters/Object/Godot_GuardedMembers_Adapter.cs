@@ -58,19 +58,13 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             var table = m.Untyped;
             // Godot takes a zero quaternion and makes a transform of NaN of it.
             foreach (var member in table.Members.Where(x => x.Type == typeof(Quaternion) && x.CanWrite && x.Member != null).ToList())
-                table.Add(member.Name, member.Type, member.Getter, member.SetValue,
-                    (_, value) => value is Quaternion q && q.LengthSquared() == 0 ? "a quaternion of length 0 is no rotation; no rotation is (0, 0, 0, 1)" : null, owning: member.Owning);
+                table.Wrap(member.Name, validate: (_, value) => value is Quaternion q && q.LengthSquared() == 0 ? "a quaternion of length 0 is no rotation; no rotation is (0, 0, 0, 1)" : null);
             foreach (var guard in Guards.Where(g => g.Type.IsAssignableFrom(table.Type)))
                 foreach (var member in guard.Members.Select(name => table.Members.FirstOrDefault(x => x.Name == name && x.Member != null)).Where(x => x != null))
-                    Replace(table, member!, guard);
-        }
-
-        private static void Replace(MemberTable table, MemberAccessor member, Guard guard)
-        {
-            table.Add(member.Name, member.Type,
-                o => guard.Ready((GodotObject)o, member.Name) ? member.Getter(o) : guard.Otherwise(member.Name),
-                member.CanWrite ? member.SetValue : null, owning: member.Owning);
-            if (guard.ExplicitOnly) table.ExplicitOnly(member.Name);
+                {
+                    table.Wrap(member!.Name, get: o => guard.Ready((GodotObject)o, member.Name) ? member.Getter(o) : guard.Otherwise(member.Name));
+                    if (guard.ExplicitOnly) table.ExplicitOnly(member.Name);
+                }
         }
     }
 }

@@ -44,12 +44,16 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         // Implemented again (the package's is not virtual).
         bool IToolBinding.TryConvert(MethodInfo method, ParameterInfo parameter, JsonElement value, out object? converted)
         {
-            // Null, and the text "null", is a value of a Variant (Nil).
-            if (parameter.ParameterType == typeof(global::Godot.Variant)
-                && (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined || (value.ValueKind == JsonValueKind.String && value.ValueEquals("null"))))
+            if (parameter.ParameterType == typeof(global::Godot.Variant))
             {
-                converted = default(global::Godot.Variant);
-                return true;
+                // Null, and the text "null", is a value of it (Nil).
+                if (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined || (value.ValueKind == JsonValueKind.String && GodotRqlHost.Text(value).Trim() == "null"))
+                {
+                    converted = default(global::Godot.Variant);
+                    return true;
+                }
+                if (GodotRqlHost.IsVariantLiteral(value))
+                    return Host.EvaluateVariant(value.GetString()!, out converted, out var refusal) ? true : throw new ArgumentException($"'{parameter.Name}': {refusal}");
             }
             return TryConvert(method, parameter, value, out converted);
         }

@@ -117,8 +117,10 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             return text.Length <= 400 ? text : $"{text[..200]}… ({text.Length} characters, {Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16]})";
         }
 
-        // Instance ids, session handles and generated names differ per run, the engine's version per leg.
-        static string Normal(string text) => Regex.Replace(Regex.Replace(Regex.Replace(text, @"(?<=[#@])\d+", "n"), @"\b\d{9,}\b", "n"), @"Version=[\d.]+", "Version=v");
+        // The harness's own source, which an editor shows of a script; instance ids, session handles and generated names differ per run, the engine's version per leg.
+        static string Normal(string text) => Regex.Replace(Regex.Replace(Regex.Replace(Regex.Replace(Source.Replace(text, "$1:…"), @"(?<=[#@])\d+", "n"), @"\b\d{9,}\b", "n"), @"Version=[\d.]+", "Version=v"), "uid://[a-z0-9]+", "uid://n");
+
+        static readonly Regex Source = new(@"(SourceCode|""script/source""):""(?:[^""\\]|\\.)*""");
 
         static void Write(string path, string text)
         {
