@@ -18,6 +18,7 @@ using com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat;
 using com.IvanMurzak.Godot.MCP.Tests.Project.Harness;
 using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Common.Model;
+using com.IvanMurzak.McpPlugin.Rql;
 using Godot;
 using Rql.Execution;
 using Xunit;
@@ -35,7 +36,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         private static McpToolManager Tools(AccessorMode accessors) => EngineTypeCases.CreateTools(tools =>
         {
             var engine = GodotRqlRuntime.CreateEngine(accessors);
-            new RqlToolBinding(() => engine, mainThread: null).Install(tools, ToolTextEscaping.Minimal);
+            new GodotToolBinding(new GodotRqlHost(() => engine, mainThread: null)).Install(tools, ToolTextEscaping.Minimal);
         });
 
         private static readonly Dictionary<AccessorMode, McpToolManager> Shared = new()
@@ -101,14 +102,14 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         {
             foreach (var (accessors, tools) in Shared)
             {
-                var failure = await EngineTypeMatrix.JsonFailureAsync((RqlToolBinding)tools.ToolBinding!, name);
+                var failure = await EngineTypeMatrix.JsonFailureAsync((GodotToolBinding)tools.ToolBinding!, name);
                 Assert.True(failure == null, accessors + ": " + failure);
             }
         }
 
         [Theory]
         [MemberData(nameof(Accessors))]
-        public async Task PromptArgumentsAreConverted(AccessorMode accessors) => Assert.Null(await EngineTypeCases.PromptFailureAsync((RqlToolBinding)Tools(accessors).ToolBinding!));
+        public async Task PromptArgumentsAreConverted(AccessorMode accessors) => Assert.Null(await EngineTypeCases.PromptFailureAsync((GodotToolBinding)Tools(accessors).ToolBinding!));
 
         private sealed class OwnVector3Converter : JsonConverter<Vector3>
         {
@@ -121,22 +122,22 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public void TheJsonConverterClaimsGodotTypesOnlyAndYieldsToAnotherConverter()
         {
-            var rql = new RqlToolBinding();
-            var converter = new GodotJsonConverter(rql);
-            foreach (var type in new[] { typeof(Vector3), typeof(Transform3D), typeof(Variant), typeof(NodePath), typeof(Node3D), typeof(global::Godot.Collections.Array<Vector3>) })
+            var rql = new GodotRqlHost(() => throw new System.InvalidOperationException(), mainThread: null);
+            var converter = new RqlJsonConverter(rql);
+            foreach (var type in new[] { typeof(Vector3), typeof(Vector3?), typeof(Transform3D), typeof(Variant), typeof(NodePath), typeof(Node3D), typeof(global::Godot.Collections.Array<Vector3>) })
                 Assert.True(converter.CanConvert(type), type.Name);
-            foreach (var type in new[] { typeof(Vector3?), typeof(Vector3[]), typeof(List<Vector3>), typeof(HoldsVector3), typeof(Key), typeof(string), typeof(int), typeof(object) })
+            foreach (var type in new[] { typeof(Vector3[]), typeof(List<Vector3>), typeof(HoldsVector3), typeof(Key), typeof(string), typeof(int), typeof(object) })
                 Assert.False(converter.CanConvert(type), type.Name);
-            var reflector = GodotJsonConverter.CreateReflector(rql);
+            var reflector = rql.CreateReflector();
             reflector.JsonSerializer.AddConverter(new OwnVector3Converter()); // an IReflectorModule's, added later
             Assert.Equal("{\"At\":7}", JsonSerializer.SerializeToNode(new HoldsVector3 { At = new Vector3(7, 8, 9) }, reflector.JsonSerializerOptions)!.ToJsonString());
         }
 
         [Fact]
-        public void ReflectorNetsSchemaOfAGodotTypeIsNotItsMembers()
+        public void TheJsonSchemaOfAGodotTypeIsNotItsMembers()
         {
             // rql without an engine: the schema (made when a plugin is built) does not build one.
-            var schema = GodotJsonConverter.CreateReflector(new RqlToolBinding()).GetArgumentsSchema(typeof(EngineTypeTools).GetMethod(nameof(EngineTypeTools.TakeNodeAndVector))!).ToJsonString();
+            var schema = new GodotRqlHost(() => throw new System.InvalidOperationException(), mainThread: null).CreateReflector().GetArgumentsSchema(typeof(EngineTypeTools).GetMethod(nameof(EngineTypeTools.TakeNodeAndVector))!).ToJsonString();
             Assert.Contains("Godot Vector3 as an RQL value", schema);
             Assert.DoesNotContain("properties\":{\"X", schema);
             Assert.True(schema.Length < 500, schema);
@@ -146,7 +147,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         public void APlainListKeepsEveryElement()
         {
             var engine = GodotRqlRuntime.CreateEngine(AccessorMode.Reflection);
-            var reflector = GodotJsonConverter.CreateReflector(new RqlToolBinding(() => engine, mainThread: null));
+            var reflector = new GodotRqlHost(() => engine, mainThread: null).CreateReflector();
             var json = JsonSerializer.SerializeToNode(Enumerable.Repeat(new Vector3(1, 2, 3), 20000).ToList(), reflector.JsonSerializerOptions)!.AsArray();
             Assert.Equal(20000, json.Count);
         }
@@ -168,7 +169,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         {
             var engine = GodotRqlRuntime.CreateEngine(AccessorMode.Reflection);
             var hops = 0;
-            var options = GodotJsonConverter.CreateReflector(new RqlToolBinding(() => engine, f => { hops++; return f(); })).JsonSerializerOptions;
+            var options = new GodotRqlHost(() => engine, f => { hops++; return f(); }).CreateReflector().JsonSerializerOptions;
             var list = new List<Vector3> { new(1, 2, 3), new(4, 5, 6) };
             Assert.Equal(list, JsonSerializer.SerializeToNode(list, options).Deserialize<List<Vector3>>(options));
             Assert.Equal(list, JsonSerializer.Deserialize<List<Vector3>>("[[1,2,3],{\"x\":4,\"y\":5,\"z\":6}]", options));
@@ -183,7 +184,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         private sealed class OwnConverterClass : global::Godot.Resource { }
 
         [Fact]
-        public void AClassWithItsOwnConverterIsNotClaimed() => Assert.False(new GodotJsonConverter(new RqlToolBinding()).CanConvert(typeof(OwnConverterClass)));
+        public void AClassWithItsOwnConverterIsNotClaimed() => Assert.False(new RqlJsonConverter(new GodotRqlHost(() => throw new System.InvalidOperationException(), mainThread: null)).CanConvert(typeof(OwnConverterClass)));
 
         [Theory]
         [MemberData(nameof(Accessors))]

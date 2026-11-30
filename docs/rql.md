@@ -221,10 +221,8 @@ A Variant argument of a type its literal cannot say is `{variantType: "Vector3",
 ## Hot reload
 
 The RQL assemblies are NuGet dependencies, which the addon's resolver loads into the default (non-collectible) load
-context. RQL keeps process-wide caches keyed by `Type` / `MemberInfo`; once a query touched a type of the collectible
-project assembly they would keep it alive and a C# rebuild could not unload it. Teardown therefore drops the engine,
-the tool signatures and the type index, and `RqlStaticCaches.Clear()` empties those caches by reflection (RQL 0.1 has
-no public API for it; the xUnit suite fails if the fields it clears disappear). Module and type discovery skip the
+context. RQL's process-wide caches give up the types of a context that unloads (RQL's ADR-0020); teardown drops the engine,
+the tool signatures and the type index, which refer to it (`UnloadTests` unloads a real context). Module and type discovery skip the
 previous copy of the project assembly that the process may still list during a reload. The dock-reload CI legs prove
 the reload still unloads.
 

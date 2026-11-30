@@ -53,12 +53,12 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
 
         async Task RecordAsync(string prefix)
         {
-            RqlToolBinding binding;
+            GodotToolBinding binding;
             IToolManager? own = null;
 #if TOOLS
             if (Engine.IsEditorHint())
             {
-                binding = RqlToolBinding.Instance;
+                binding = GodotToolBinding.Instance;
                 own = RqlTools.Manager;
             }
             else

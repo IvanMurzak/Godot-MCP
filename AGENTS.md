@@ -131,8 +131,8 @@ editors keep answering tool calls with an old build).
 - **One script class per file, named after it.** Godot generates `[ScriptPath]` only when the file name matches the class;
   a pathless GodotObject class can throw `An item with the same key has already been added` on every C# reload
   (`GodotScriptFileNameTests`).
-- **RQL and hot reload.** RQL lives in the default load context; its Type-keyed caches are cleared on teardown
-  (`RqlStaticCaches`). The editor tool surface is shaped by the `configurePlugin` callback the editor passes to the
+- **RQL and hot reload.** RQL lives in the default load context; its caches give up the types of a context that unloads
+  (RQL ADR-0020), the engine is dropped on teardown (`UnloadTests`). The editor tool surface is shaped by the `configurePlugin` callback the editor passes to the
   `GodotMcpConnection` constructor (Runtime/ never names editor types). console-* / reflection-* / runtime-errors-* are
   game-only (`[AiToolType(Target = ToolTarget.Runtime)]`): the editor's plugin (role Editor, set before Build()) never registers them.
 

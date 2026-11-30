@@ -65,7 +65,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         private const string Spawn = "game-spawn";
         private const string Describe = "game-describe";
 
-        private static (McpToolManager tools, RqlToolBinding binding) Tools(AccessorMode accessors)
+        private static (McpToolManager tools, GodotToolBinding binding) Tools(AccessorMode accessors)
         {
             var reflector = new Reflector();
             var runners = new ToolRunnerCollection(reflector, null)
@@ -76,7 +76,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, runners);
             var engine = GodotRqlRuntime.CreateEngine(accessors);
             // Inline main thread: the test thread plays it (the game passes its dispatcher).
-            var binding = new RqlToolBinding(() => engine, mainThread: null);
+            var binding = new GodotToolBinding(new GodotRqlHost(() => engine, mainThread: null));
             binding.Install(tools, ToolTextEscaping.Minimal);
             return (tools, binding);
         }
@@ -212,7 +212,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         {
             var engine = GodotRqlRuntime.CreateEngine(accessors);
             engine.AddAdapter(new IdentifiedAdapter());
-            var binding = new RqlToolBinding(() => engine, mainThread: null);
+            var binding = new GodotToolBinding(new GodotRqlHost(() => engine, mainThread: null));
             var method = typeof(RuntimeBindingTestTools).GetMethod(nameof(RuntimeBindingTestTools.Spawn))!;
             var text = string.Join("\n", binding.Result(method, new Identified())!.Content.Select(c => c.Text));
             Assert.Contains("Identified#12", text);

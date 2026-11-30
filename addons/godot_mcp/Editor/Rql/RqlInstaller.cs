@@ -27,9 +27,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
     /// (console-* → the <c>console</c> source, reflection-method-* → <c>call</c> / <c>CallMethod</c> / rql-schema) and
     /// runtime-errors-* are <c>ToolTarget.Runtime</c>: the editor's plugin (role Editor) never registers them, the in-game runtime
     /// (<c>GodotMcpRuntime</c>, role Runtime) does, and the server sends their calls to the game while the editor is connected;</item>
-    /// <item>installs RQL as the data layer of every tool (<see cref="RqlToolBinding"/>); there is no other one.</item>
+    /// <item>installs RQL as the data layer of every tool (<see cref="GodotToolBinding"/>); there is no other one.</item>
     /// </list>
-    /// <see cref="Uninstall"/> (plugin teardown) clears the hook and drops the engine and RQL's caches.
+    /// <see cref="Uninstall"/> (plugin teardown) clears the hook and drops the engine.
     /// </summary>
     internal static class RqlInstaller
     {
@@ -37,22 +37,17 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         public static Action<IMcpPlugin, GodotMcpConfig> Install(Func<global::Godot.EditorUndoRedoManager?> undoRedo)
         {
             RqlGodot.UndoRedo = undoRedo;
-            RqlToolBinding.Instance.EngineProvider = () => RqlGodot.Engine;
-            RqlToolBinding.Instance.MainThreadRunner = f => MainThread.Instance.Run(f);
+            GodotToolBinding.Use(() => RqlGodot.Engine, f => MainThread.Instance.Run(f));
             return Configure;
         }
 
         public static void Uninstall()
         {
-            RqlToolBinding.Instance.EngineProvider = null;
-            RqlToolBinding.Instance.MainThreadRunner = null;
+            GodotToolBinding.Drop();
             RqlGodot.UndoRedo = null;
             RqlTools.Manager = null;
-            var used = RqlGodot.Reset();
+            RqlGodot.Reset();
             GodotTypes.Reset();
-            if (!used) return; // no engine was ever built: RQL's process-wide caches hold nothing of this assembly
-            var cleared = RqlStaticCaches.Clear();
-            GodotMcpLog.Info($"[Godot-MCP] RQL reset ({cleared} RQL caches cleared).");
         }
 
         /// <summary>The plugin configuration: editor tool surface, then the tool data layer.</summary>
@@ -62,9 +57,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
             if (tools == null) return;
             RqlTools.Manager = tools; // the tools source lists every tool, hidden ones included
             _ = RqlGodot.Engine; // a failing engine fails here, not silently in each tool
-            // No fallback: without the binding the tools would silently take and return ReflectorNet JSON. A failure
+            // No fallback: without the binding the tools would silently take and return plain JSON. A failure
             // propagates, and GodotMcpConnection.Start then refuses to connect (logged as an error).
-            RqlToolBinding.Apply(tools, config.ToolTextEscaping);
+            GodotToolBinding.Instance.Install(tools, config.ToolTextEscaping);
         }
     }
 }

@@ -76,13 +76,13 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         /// runs inline: <c>GodotMcpRuntime.Build</c> installs the binding (and builds every tool's signature) from
         /// <c>_Ready</c>, before the deferred dispatcher has entered the tree, so queueing it there would wait forever.
         /// </summary>
-        public static RqlToolBinding CreateBinding(RqlEngine engine) =>
-            new RqlToolBinding(() => engine, f => OS.GetThreadCallerId() == OS.GetMainThreadId()
+        public static GodotToolBinding CreateBinding(RqlEngine engine) =>
+            new GodotToolBinding(new GodotRqlHost(() => engine, f => OS.GetThreadCallerId() == OS.GetMainThreadId()
                 ? f()
-                : com.IvanMurzak.ReflectorNet.Utils.MainThread.Instance.Run(f));
+                : com.IvanMurzak.ReflectorNet.Utils.MainThread.Instance.Run(f)));
 
         /// <summary>Install a fresh binding as the data layer of every tool on <paramref name="tools"/>; returns it.</summary>
-        public static RqlToolBinding Install(IToolManager? tools, ToolTextEscaping escaping)
+        public static GodotToolBinding Install(IToolManager? tools, ToolTextEscaping escaping)
         {
             var binding = CreateBinding(CreateEngine());
             binding.Install(tools, escaping);

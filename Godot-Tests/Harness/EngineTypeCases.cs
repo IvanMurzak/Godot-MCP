@@ -41,7 +41,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
     {
         public const string TargetName = "EngineTypeTarget";
 
-        // Texts of ReflectorNet's fallback conversion and of System.Text.Json: an agent must never see them.
+        // Texts of McpPlugin's plain conversion and of System.Text.Json: an agent must never see them.
         static readonly string[] ForeignErrors =
         {
             "SerializedMember", "Unable to convert value to parameter", "Original exception", "ReflectorNet", "System.Text.Json",
@@ -51,7 +51,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         // Cases that do not hold today, by the start of their name, with the reason (the test is ignored with it).
         static readonly (string name, string reason)[] KnownIssues =
         {
-            ("Vector3 wrong: omitted", "ReflectorNet fills an omitted required struct parameter with its default; the binding is not asked (older than 0.44.0)"),
+            ("Vector3 wrong: omitted", "McpPlugin fills an omitted required struct parameter with its default; the binding is not asked (older than 0.44.0)"),
             ("Vector3 wrong: missing member", "RQL leaves the members an object literal does not name at their default (older than 0.44.0)"),
             ("Vector3 wrong: empty object", "RQL leaves the members an object literal does not name at their default (older than 0.44.0)"),
             ("Vector3I wrong: missing member", "RQL leaves the members an object literal does not name at their default (older than 0.44.0)"),
@@ -152,7 +152,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             }
             OnMainThread = live;
             foreach (var name in EngineTypeMatrix.Names(live).Where(EngineTypeMatrix.IsJsonCell))
-                await Check("without the binding " + name, () => EngineTypeMatrix.JsonFailureAsync((RqlToolBinding)tools.ToolBinding!, name));
+                await Check("without the binding " + name, () => EngineTypeMatrix.JsonFailureAsync((GodotToolBinding)tools.ToolBinding!, name));
             OnMainThread = false;
             foreach (var c in EngineTypeExotic.All)
             {
@@ -160,11 +160,11 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 if (c.KnownIssue != null) await Known("exotic " + c.Name, () => c.Run(tools.ToolBinding!));
                 else await Check("exotic " + c.Name, () => c.Run(tools.ToolBinding!));
             }
-            await Check("prompt", () => PromptFailureAsync((RqlToolBinding)tools.ToolBinding!));
+            await Check("prompt", () => PromptFailureAsync((GodotToolBinding)tools.ToolBinding!));
             if (live) await Check("sweep", async () =>
             {
-                var rql = (RqlToolBinding)tools.ToolBinding!;
-                return await CrashSweep.SampleAsync(Target!, rql, rql.EngineProvider!()) is { Count: > 0 } found ? string.Join("; ", found) : null;
+                var rql = (GodotToolBinding)tools.ToolBinding!;
+                return await CrashSweep.SampleAsync(Target!, rql, rql.Host.EngineProvider()) is { Count: > 0 } found ? string.Join("; ", found) : null;
             });
             if (live) await Check("references", () => ReferencesFailureAsync(tools));
             await Check("results", () => ResultsFailureAsync(tools));
@@ -189,7 +189,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             try
             {
                 var (run, skipped, failures) = await RunAllAsync(
-                    tools => Editor.Rql.ToolFormat.RqlToolBinding.Instance.Install(tools, Editor.Rql.ToolFormat.RqlToolBinding.Instance.Escaping), live: true);
+                    tools => Editor.Rql.ToolFormat.GodotToolBinding.Instance.Install(tools, Editor.Rql.ToolFormat.GodotToolBinding.Instance.Escaping), live: true);
                 return $"failures={failures.Count} run={run} skipped={skipped}\n{EngineTypeMatrix.Coverage(live: true)}\n" + string.Join("\n", failures);
             }
             finally
@@ -245,9 +245,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         }
 
         /// <summary>A prompt's arguments (text, as MCP sends them) of Godot types.</summary>
-        public static async Task<string?> PromptFailureAsync(RqlToolBinding rql)
+        public static async Task<string?> PromptFailureAsync(GodotToolBinding rql)
         {
-            var reflector = GodotJsonConverter.CreateReflector(rql);
+            var reflector = rql.Host.CreateReflector();
             foreach (var (tool, text, expected) in new (string, string, object)[]
             {
                 ("TakeVector3", "(1, 2, 3)", new Vector3(1, 2, 3)),
@@ -506,6 +506,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Forms("Nested", () => new List<Vector3[]> { new[] { a }, new[] { a, b } }, "[[[1, 2, 3]], [[1, 2, 3], [4, 5, 6]]]");
             Forms("RectArray", () => new[] { new Rect2(1, 2, 3, 4) }, "[[1, 2, 3, 4]]", "[{\"Position\": [1, 2], \"Size\": [3, 4]}]");
             Takes("Default omitted", "Default", "{}", () => Vector3.Zero);
+            Takes("Default null", "Default", "{\"value\": null}", () => Vector3.Zero); // null for an optional argument is the default
             Takes("Default given", "Default", Value("[1, 2, 3]"), () => a);
             Takes("Mixed all", "Mixed", "{\"name\": \"Crate\", \"at\": [1, 2, 3], \"count\": 4, \"tint\": \"#FF0000\", \"loud\": true, \"scale\": 0.5, \"rotation\": [0, 1, 0, 0]}",
                 () => new object?[] { "Crate", a, 4, new Color(1, 0, 0), true, 0.5f, new Quaternion(0, 1, 0, 0) });
@@ -569,7 +570,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Refuses("Vector3", "null", "null", "Vector3");
             Refuses("Vector3", "null text", Text("null"), "Vector3");
             RefusesArgs("Vector3", "omitted", "{}");
-            Refuses("Default", "null for a parameter with a default", "null", "Vector3");
             Refuses("Vector3I", "fraction", "[1.5, 2, 3]", "Vector3I");
             Refuses("Vector3I", "missing member in an object", "{\"X\": 1, \"Y\": 2}", "Vector3I");
             Refuses("Color", "name that is no color", Text("reddish"), "Color");

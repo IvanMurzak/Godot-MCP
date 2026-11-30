@@ -98,7 +98,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 var got = EngineTypeTools.Received;
                 player.Free();
                 // Shown whole, a stopped player would make Godot print an error for these two.
-                var implicitly = ((Editor.Rql.ToolFormat.RqlToolBinding)binding).EngineProvider!().Types.Info(typeof(AnimationPlayer)).Members
+                var implicitly = ((Editor.Rql.ToolFormat.GodotToolBinding)binding).Host.EngineProvider().Types.Info(typeof(AnimationPlayer)).Members
                     .Where(m => m.Name.StartsWith("CurrentAnimation", StringComparison.Ordinal) && !m.ExplicitOnly).Select(m => m.Name).ToArray();
                 if (implicitly is not ["CurrentAnimation"]) return "read implicitly: " + string.Join(", ", implicitly);
                 return status == ResponseStatus.Success && Equals(got, 1.25) ? null : $"{status}: {text} {EngineTypeCases.Show(got)}";
@@ -108,7 +108,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
 
             Add("Node3D.Quaternion takes no zero quaternion", binding =>
             {
-                var engine = ((Editor.Rql.ToolFormat.RqlToolBinding)binding).EngineProvider!();
+                var engine = ((Editor.Rql.ToolFormat.GodotToolBinding)binding).Host.EngineProvider();
                 engine.Mutations.Enabled = true; // a game's engine does not write
                 var target = EngineTypeCases.Target!;
                 var result = engine.Execute($"ref(\"Node3D#{target.GetInstanceId()}\") | set Quaternion = \"(0, 0, 0, 0)\"", null, new QueryOptions { AllowMutation = true });

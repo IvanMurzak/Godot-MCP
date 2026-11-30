@@ -70,7 +70,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             };
             var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, runners);
             var engine = GodotRqlRuntime.CreateEngine(AccessorMode.Reflection);
-            new RqlToolBinding(() => engine, mainThread: null).Install(tools, McpPlugin.ToolTextEscaping.Minimal);
+            new GodotToolBinding(new GodotRqlHost(() => engine, mainThread: null)).Install(tools, McpPlugin.ToolTextEscaping.Minimal);
             return tools;
         }
 

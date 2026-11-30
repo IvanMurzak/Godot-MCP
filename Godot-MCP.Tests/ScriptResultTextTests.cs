@@ -51,7 +51,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         {
             var engine = new RqlEngine();
             engine.AddModules(new[] { typeof(GodotValuesModule) });
-            var binding = new RqlToolBinding(() => engine, mainThread: null);
+            var binding = new GodotToolBinding(new GodotRqlHost(() => engine, mainThread: null));
             var method = typeof(ScriptResultTextTests).GetMethod(nameof(Presented), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
             var plain = ScriptResultText.Plain(value, IsSnippet);
             return string.Join("\n", binding.Result(method, new ScriptExecuteResult { Result = plain, TypeName = typeName, MaxValueChars = 20_000 })!.Content.Select(c => c.Text));

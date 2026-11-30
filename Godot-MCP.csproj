@@ -16,10 +16,10 @@
     version deterministic.
   -->
   <ItemGroup>
-    <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="5.7.0" />
-    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.1" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.2-dev.88481e0" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="8.26.2-dev.88481e0" />
     <!-- RQL is the value layer of every tool, in the editor and in a game (GodotMcpRuntime), so it ships in exports too. -->
-    <PackageReference Include="com.IvanMurzak.Rql" Version="0.5.0" />
+    <PackageReference Include="com.IvanMurzak.Rql" Version="0.5.1-dev.68ce9a2" />
   </ItemGroup>
 
   <!--

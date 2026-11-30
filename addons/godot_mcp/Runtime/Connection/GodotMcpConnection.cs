@@ -420,8 +420,8 @@ namespace com.IvanMurzak.Godot.MCP.Connection
             // ResolveConfig → SeedDefaultLocalServerHost — mcp-authorize e1, PR 4).
             LogProjectIdentity(projectRootPath);
 
-            // ReflectorNet only invokes the tool methods (McpPlugin's MethodWrapper): RQL is the value layer of every tool
-            // (the editor's RqlToolBinding, installed by configurePlugin) and of the Godot values in the reflector's JSON.
+            // The reflector only invokes the tool methods (McpPlugin's MethodWrapper): RQL is the value layer of every tool
+            // (the editor's GodotToolBinding, installed by configurePlugin) and of the Godot values in the reflector's JSON.
             Reflector reflector;
             try { reflector = CreateReflector(); }
             catch (Exception ex) { FailStart(ex); return; }
@@ -497,7 +497,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                 // "extension-contributed converters" mechanism. Discovery honors the .IgnoreAssemblies(...)
                 // prune above (heavy assemblies are never type-enumerated) and runs strictly before the
                 // heavy attribute scan inside Build(). The addon itself registers one converter, which
-                // hands Godot values to RQL (GodotJsonConverter; a module's own converter wins). Mirrors Unity-MCP's UnityMcpPlugin.Build.cs ordering.
+                // hands Godot values to RQL (GodotRqlHost; a module's own converter wins). Mirrors Unity-MCP's UnityMcpPlugin.Build.cs ordering.
                 .WithReflectorModulesFromAssembly(assemblies);
 
             try
@@ -540,7 +540,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
         // Not inlined: a missing RQL assembly faults here, inside Start's try, not when Start itself is compiled.
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         static Reflector CreateReflector() =>
-            Editor.Rql.ToolFormat.GodotJsonConverter.CreateReflector(Editor.Rql.ToolFormat.RqlToolBinding.Instance);
+            Editor.Rql.ToolFormat.GodotToolBinding.Instance.Host.CreateReflector();
 
         /// <summary>
         /// Fail loudly: a half-configured plugin (e.g. tools without their RQL data layer) must never connect. The error and

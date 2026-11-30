@@ -15,7 +15,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.ReflectorNet;
-using com.IvanMurzak.ReflectorNet.Converter;
 using Xunit;
 using McpVersion = com.IvanMurzak.McpPlugin.Common.Version;
 
@@ -29,7 +28,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.ReflectorModules.Full
     //
     // This is a UNIT-level proof: it constructs a McpPluginBuilder directly and registers THIS test
     // assembly for module discovery, asserting that an IReflectorModule with ZERO hardcoded reference
-    // is auto-discovered and that all four contribution surfaces reach effect, that a throwing module
+    // is auto-discovered and that its contribution surfaces reach effect, that a throwing module
     // is isolated, and that a core-ignored hosting assembly is never type-enumerated.
     //
     // Every type here is pure-managed (no Godot native types), so the fixture + assertions run in the
@@ -44,18 +43,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests.ReflectorModules.Full
         public string Value { get; set; } = string.Empty;
     }
 
-    /// <summary>Type the verification module registers a reflection converter for.</summary>
-    public sealed class VerificationReflectedType
-    {
-        public int Number { get; set; }
-    }
-
-    /// <summary>Type the verification module blacklists from serialization.</summary>
-    public sealed class VerificationBlacklistedType
-    {
-        public string Secret { get; set; } = string.Empty;
-    }
-
     /// <summary>A System.Text.Json converter contributed by the verification module.</summary>
     public sealed class VerificationPayloadJsonConverter : JsonConverter<VerificationPayload>
     {
@@ -66,17 +53,11 @@ namespace com.IvanMurzak.Godot.MCP.Tests.ReflectorModules.Full
             => writer.WriteStringValue(value.Value);
     }
 
-    /// <summary>A reflection converter contributed by the verification module.</summary>
-    public sealed class VerificationReflectionConverter : GenericReflectionConverter<VerificationReflectedType>
-    {
-    }
-
     // ── Modules ──────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// The flagship verification module: a single discoverable module contributing a JSON converter,
-    /// a reflection converter, a serialization-blacklist type, AND scan-ignore entries (assembly +
-    /// namespace). Discovered with zero hardcoded reference — purely via assembly scan.
+    /// The flagship verification module: a single discoverable module contributing a JSON converter
+    /// AND scan-ignore entries (assembly + namespace). Discovered with zero hardcoded reference — purely via assembly scan.
     /// </summary>
     public sealed class VerificationFullContributionModule : IReflectorModule
     {
@@ -90,8 +71,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests.ReflectorModules.Full
         public void Configure(IReflectorModuleContext ctx)
         {
             ctx.Reflector.JsonSerializer.AddConverter(new VerificationPayloadJsonConverter());
-            ctx.Reflector.Converters.Add(new VerificationReflectionConverter());
-            ctx.Reflector.Converters.BlacklistType(typeof(VerificationBlacklistedType));
             ctx.Scan
                 .IgnoreAssemblies(IgnoredAssemblyPrefix)
                 .IgnoreNamespaces(IgnoredNamespacePrefix);
@@ -132,7 +111,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.ReflectorModules
     /// <see cref="McpPluginBuilder"/>, mirroring Unity-MCP's <c>ReflectorModuleDiscoveryTests</c>
     /// (PR #805). Proves the contract <see cref="Connection.GodotMcpConnection"/> relies on:
     /// <see cref="McpPluginBuilder.WithReflectorModulesFromAssembly"/> auto-discovers every
-    /// <see cref="IReflectorModule"/> in the registered assemblies (no hardcoded list), all four
+    /// <see cref="IReflectorModule"/> in the registered assemblies (no hardcoded list), its
     /// contribution surfaces reach effect, a throwing module is isolated, and an
     /// <see cref="McpPluginBuilder.IgnoreAssembly(System.Reflection.Assembly)"/>-pruned hosting
     /// assembly is never type-enumerated.
@@ -148,10 +127,10 @@ namespace com.IvanMurzak.Godot.MCP.Tests.ReflectorModules
         const string NsFull = "com.IvanMurzak.Godot.MCP.Tests.ReflectorModules.Full";
         const string NsThrowing = "com.IvanMurzak.Godot.MCP.Tests.ReflectorModules.Throwing";
 
-        // ── (1)-(4) Full contribution: every surface reaches effect via dynamic discovery ────────
+        // ── Full contribution: every surface reaches effect via dynamic discovery ────────
 
         [Fact]
-        public void FullContribution_AllFourSurfacesReachEffect_ViaDynamicDiscovery()
+        public void FullContribution_EverySurfaceReachesEffect_ViaDynamicDiscovery()
         {
             // Arrange — keep ONLY the FullContribution namespace; ignore the Throwing fixtures so they
             // do not interfere with this assertion. The FullContributionModule carries no hardcoded
@@ -168,19 +147,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.ReflectorModules
             Assert.NotNull(
                 reflector.JsonSerializer.GetJsonConverter(typeof(FullNs.VerificationPayload)));
 
-            // (2) Reflection converter registered (resolvable for the target type).
-            Assert.NotNull(
-                reflector.Converters.GetConverter(typeof(FullNs.VerificationReflectedType)));
-            Assert.Contains(
-                reflector.Converters.GetAllSerializers(),
-                c => c is FullNs.VerificationReflectionConverter);
-
-            // (3) Serialization blacklist applied.
-            Assert.True(
-                reflector.Converters.IsTypeBlacklisted(typeof(FullNs.VerificationBlacklistedType)),
-                "Module-contributed serialization-blacklist type should be blacklisted.");
-
-            // (4) Scan-ignore contributions accepted (no exception, build completes). The assembly +
+            // (2) Scan-ignore contributions accepted (no exception, build completes). The assembly +
             // namespace prefixes are non-existent on purpose, so they cannot collide with a protected
             // assembly/namespace; reaching this assertion proves the IScanIgnoreBuilder surface was
             // exercised end-to-end through a dynamically-discovered module.
@@ -224,12 +191,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.ReflectorModules
             // Act
             builder.Build(reflector);
 
-            // Assert — the module never ran: no converter, type not blacklisted.
+            // Assert — the module never ran: no converter.
             Assert.Null(
                 reflector.JsonSerializer.GetJsonConverter(typeof(FullNs.VerificationPayload)));
-            Assert.False(
-                reflector.Converters.IsTypeBlacklisted(typeof(FullNs.VerificationBlacklistedType)),
-                "An ignored hosting assembly's module must not contribute a blacklist entry.");
         }
     }
 }

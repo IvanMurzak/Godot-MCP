@@ -44,17 +44,13 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         public static RqlEngine Engine => _engine ??= Create();
 
         /// <summary>
-        /// Drop the engine and everything cached from it (tool signatures, mutation state). Returns whether an engine had
-        /// been created since the last reset — only then can RQL's process-wide caches hold types of this collectible
-        /// assembly (see <see cref="RqlStaticCaches"/>). Called on plugin teardown.
+        /// Drop the engine and everything cached from it (tool signatures, mutation state). Called on plugin teardown.
         /// </summary>
-        public static bool Reset()
+        public static void Reset()
         {
-            var used = _engine != null;
             _engine = null;
-            RqlToolBinding.Instance.Reset();
+            GodotToolBinding.Instance.Reset();
             ResetState();
-            return used;
         }
 
         public static RqlEngine Create()

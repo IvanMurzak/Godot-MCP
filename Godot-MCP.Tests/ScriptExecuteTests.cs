@@ -376,14 +376,14 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public void HugeText_IsCutWhenPresented()
         {
-            var text = RqlToolBinding.Clip(new string('z', 2_000_000), ScriptExecuteSource.MaxValueChars);
+            var text = GodotToolBinding.Clip(new string('z', 2_000_000), ScriptExecuteSource.MaxValueChars);
             Assert.InRange(text.Length, ScriptExecuteSource.MaxValueChars, ScriptExecuteSource.MaxValueChars + 200);
             Assert.StartsWith(new string('z', 100), text);
             Assert.Contains("[truncated: 20000 of 2000000 characters shown", text);
-            Assert.Equal("small", RqlToolBinding.Clip("small", ScriptExecuteSource.MaxValueChars));
+            Assert.Equal("small", GodotToolBinding.Clip("small", ScriptExecuteSource.MaxValueChars));
             // The same cut and note Code-Exec applies to the output it bounds.
             Assert.Equal(OutputLimits.Clip(new string('z', 2_000_000), ScriptExecuteSource.MaxValueChars, "return a count, a summary or a slice"),
-                RqlToolBinding.Clip(new string('z', 2_000_000), ScriptExecuteSource.MaxValueChars));
+                GodotToolBinding.Clip(new string('z', 2_000_000), ScriptExecuteSource.MaxValueChars));
         }
 
         [Theory]

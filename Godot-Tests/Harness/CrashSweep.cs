@@ -41,7 +41,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
 
         readonly HashSet<string> _skip = new(StringComparer.Ordinal);
         RqlEngine _engine = null!;
-        RqlToolBinding _binding = null!;
+        GodotToolBinding _binding = null!;
         bool _editor;
         int _ops;
 
@@ -61,7 +61,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 if (_editor)
                 {
                     _engine = RqlGodot.Engine;
-                    _binding = RqlToolBinding.Instance;
+                    _binding = GodotToolBinding.Instance;
                 }
                 else
 #endif
@@ -116,7 +116,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         /// The sweep of a few types in this process, without writes (the always-on part; what it found is in the list): an
         /// exception, a leaked orphan node, an error that does not name the parameter and, on Godot 4.5+, an engine error.
         /// </summary>
-        public static async Task<List<string>> SampleAsync(Node parent, RqlToolBinding binding, RqlEngine engine)
+        public static async Task<List<string>> SampleAsync(Node parent, GodotToolBinding binding, RqlEngine engine)
         {
             var sweep = new CrashSweep { _failures = new(), _engine = engine, _binding = binding, _editor = Engine.IsEditorHint() };
             parent.AddChild(sweep);
@@ -194,7 +194,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 if (live is not null and not Node) Shown(live, name + " first");
                 Members(type, name, instance, write: _editor && _failures == null && live != null && !singleton);
                 Op($"show {name}", () => Show(instance));
-                Op($"json {name}", () => { _binding.ToJson(instance); return null; });
+                Op($"json {name}", () => { Json(instance); return null; });
                 if (live != null) Op($"recurse {name}", () => Recurse(live));
             }
             await Arguments(type, name, instance);
@@ -204,7 +204,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 if (live is not RefCounted && !GodotObject.IsInstanceValid(live))
                 {
                     Op($"show freed {name}", () => Show(live));
-                    Op($"json freed {name}", () => { _binding.ToJson(live); return null; });
+                    Op($"json freed {name}", () => { Json(live); return null; });
                 }
             }
             Op($"settle {name}", () => null);
@@ -212,6 +212,11 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             var left = Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount) - orphans;
             if (left > 0) Say($"@fail orphans {name}: {left}");
         }
+
+        // The value in the plugin's JSON (prompts, resources, structured content).
+        void Json(object value) => System.Text.Json.JsonSerializer.SerializeToNode(value, value.GetType(), _json ??= _binding.Host.CreateReflector().JsonSerializerOptions);
+
+        System.Text.Json.JsonSerializerOptions? _json;
 
         // ------------------------------------------------------------ instances
 

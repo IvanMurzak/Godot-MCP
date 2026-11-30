@@ -170,7 +170,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Gives("all", () => new ExoticReadOnly { Free = 1 }, "{Free:1,Const:8,Fixed:7}");
 
             Takes<ExoticThrowingGetter>("{Good: 5}", v => v.Good, 5);
-            Gives("the others", () => new ExoticThrowingGetter(), "{Good:1,Bad:error(getter-threw)}");
+            Gives("the others", () => new ExoticThrowingGetter(), "{Good:1,Bad:error(getter-threw)}\nnote: error cell getter-threw: no value yet");
             Refuses<ExoticThrowingSetter>("{Value: 5}", "'Value'", "locked");
             Refuses<ExoticThrowingCtor>("{Value: 5}", "ExoticThrowingCtor");
             Refuses<ExoticThrowingCtorArgument>("{value: 5}", "must be more");

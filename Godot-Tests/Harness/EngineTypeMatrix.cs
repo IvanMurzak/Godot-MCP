@@ -434,14 +434,14 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         }
 
         /// <summary>
-        /// One cell without the tool binding (<see cref="GodotJsonConverter"/>); null = it holds: the returned value is JSON that
+        /// One cell without the tool binding (<see cref="GodotRqlHost"/>); null = it holds: the returned value is JSON that
         /// the method takes back, objects as references.
         /// </summary>
-        public static async Task<string?> JsonFailureAsync(RqlToolBinding rql, string name)
+        public static async Task<string?> JsonFailureAsync(GodotToolBinding rql, string name)
         {
             var (row, shapeName) = Cell(name);
             var shape = row.Shape(shapeName);
-            var reflector = GodotJsonConverter.CreateReflector(rql);
+            var reflector = rql.Host.CreateReflector();
             var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, new ToolRunnerCollection(reflector, null));
             foreach (var method in new[] { shape.Take, shape.Give })
                 tools.AddTool(method.Name, RunTool.CreateFromStaticMethod(reflector, null, method.Name, method));
@@ -472,7 +472,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             && !(name.StartsWith("Byte: T[]", StringComparison.Ordinal)) // System.Text.Json's base64
             && !BoundOnlyShapes.Contains(name[(name.IndexOf(": ", StringComparison.Ordinal) + 2)..]);
 
-        // Their JSON (and a [Flags] enum's, which takes one name only) is System.Text.Json's and ReflectorNet's own (tuples, sets, constructors, matrices), not this converter's.
+        // Their JSON (and a [Flags] enum's, which takes one name only) is System.Text.Json's and McpPlugin's own (tuples, sets, constructors, matrices), not this converter's.
         static readonly HashSet<string> BoundOnlyShapes = new()
         {
             "HashSet<T>", "IReadOnlyList<T>", "IEnumerable<T>", "params T[]", "T[,]", "T[,] uneven", "init member", "ctor member", "record", "record struct", "readonly struct",
