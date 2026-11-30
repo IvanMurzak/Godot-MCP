@@ -46,12 +46,12 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public void ReferencesAreClassAndInstanceId()
         {
-            var m = CallableText.Reference.Match("StaticBody3D#1598684208646");
+            var m = RefArgument.Reference.Match("StaticBody3D#1598684208646");
             Assert.True(m.Success);
             Assert.Equal("StaticBody3D", m.Groups["type"].Value);
             Assert.Equal("1598684208646", m.Groups["id"].Value);
-            Assert.DoesNotMatch(CallableText.Reference, "Level/Player");
-            Assert.DoesNotMatch(CallableText.Reference, "res://a.tres");
+            Assert.DoesNotMatch(RefArgument.Reference, "Level/Player");
+            Assert.DoesNotMatch(RefArgument.Reference, "res://a.tres");
         }
     }
 }

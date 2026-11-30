@@ -10,12 +10,15 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using com.IvanMurzak.Godot.MCP.Editor.Rql;
 using com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat;
 using com.IvanMurzak.Godot.MCP.Tests.Project.Harness;
 using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Common.Model;
+using Godot;
 using Rql.Execution;
 using Xunit;
 
@@ -75,6 +78,98 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         }
 
         public static IEnumerable<object[]> Accessors => new[] { new object[] { AccessorMode.Compiled }, new object[] { AccessorMode.Reflection } };
+
+        public static IEnumerable<object[]> JsonCells => EngineTypeMatrix.Names(live: false).Where(EngineTypeMatrix.IsJsonCell).Select(n => new object[] { n });
+
+        [Theory]
+        [MemberData(nameof(JsonCells))]
+        public async Task MatrixWithoutTheBinding(string name)
+        {
+            foreach (var (accessors, tools) in Shared)
+            {
+                var failure = await EngineTypeMatrix.JsonFailureAsync((RqlToolBinding)tools.ToolBinding!, name);
+                Assert.True(failure == null, accessors + ": " + failure);
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(Accessors))]
+        public async Task PromptArgumentsAreConverted(AccessorMode accessors) => Assert.Null(await EngineTypeCases.PromptFailureAsync((RqlToolBinding)Tools(accessors).ToolBinding!));
+
+        private sealed class OwnVector3Converter : JsonConverter<Vector3>
+        {
+            public override Vector3 Read(ref Utf8JsonReader reader, System.Type type, JsonSerializerOptions options) => new Vector3(reader.GetInt32(), 0, 0);
+            public override void Write(Utf8JsonWriter writer, Vector3 value, JsonSerializerOptions options) => writer.WriteNumberValue((int)value.X);
+        }
+
+        private sealed class HoldsVector3 { public Vector3 At; }
+
+        [Fact]
+        public void TheJsonConverterClaimsGodotTypesOnlyAndYieldsToAnotherConverter()
+        {
+            var rql = new RqlToolBinding();
+            var converter = new GodotJsonConverter(rql);
+            foreach (var type in new[] { typeof(Vector3), typeof(Transform3D), typeof(Variant), typeof(NodePath), typeof(Node3D), typeof(global::Godot.Collections.Array<Vector3>) })
+                Assert.True(converter.CanConvert(type), type.Name);
+            foreach (var type in new[] { typeof(Vector3?), typeof(Vector3[]), typeof(List<Vector3>), typeof(HoldsVector3), typeof(Key), typeof(string), typeof(int), typeof(object) })
+                Assert.False(converter.CanConvert(type), type.Name);
+            var reflector = GodotJsonConverter.CreateReflector(rql);
+            reflector.JsonSerializer.AddConverter(new OwnVector3Converter()); // an IReflectorModule's, added later
+            Assert.Equal("{\"At\":7}", JsonSerializer.SerializeToNode(new HoldsVector3 { At = new Vector3(7, 8, 9) }, reflector.JsonSerializerOptions)!.ToJsonString());
+        }
+
+        [Fact]
+        public void ReflectorNetsSchemaOfAGodotTypeIsNotItsMembers()
+        {
+            // rql without an engine: the schema (made when a plugin is built) does not build one.
+            var schema = GodotJsonConverter.CreateReflector(new RqlToolBinding()).GetArgumentsSchema(typeof(EngineTypeTools).GetMethod(nameof(EngineTypeTools.TakeNodeAndVector))!).ToJsonString();
+            Assert.Contains("Godot Vector3 as an RQL value", schema);
+            Assert.DoesNotContain("properties\":{\"X", schema);
+            Assert.True(schema.Length < 500, schema);
+        }
+
+        [Fact]
+        public void APlainListKeepsEveryElement()
+        {
+            var engine = GodotRqlRuntime.CreateEngine(AccessorMode.Reflection);
+            var reflector = GodotJsonConverter.CreateReflector(new RqlToolBinding(() => engine, mainThread: null));
+            var json = JsonSerializer.SerializeToNode(Enumerable.Repeat(new Vector3(1, 2, 3), 20000).ToList(), reflector.JsonSerializerOptions)!.AsArray();
+            Assert.Equal(20000, json.Count);
+        }
+
+        [Fact]
+        public async Task AReferenceThatDoesNotResolveIsNotText()
+        {
+            const string text = " ref( \"Node3D#x\" ) ";
+            foreach (var (_, tools) in Shared)
+            {
+                var (status, message) = await EngineTypeCases.CallAsync(tools, "TakeNodeRef", "{\"value\": " + JsonSerializer.Serialize(text) + "}");
+                Assert.True(status == ResponseStatus.Error, message);
+                Assert.Contains("does not resolve", message);
+            }
+        }
+
+        [Fact]
+        public void ValuesOfAListDoNotWaitForTheMainThread()
+        {
+            var engine = GodotRqlRuntime.CreateEngine(AccessorMode.Reflection);
+            var hops = 0;
+            var options = GodotJsonConverter.CreateReflector(new RqlToolBinding(() => engine, f => { hops++; return f(); })).JsonSerializerOptions;
+            var list = new List<Vector3> { new(1, 2, 3), new(4, 5, 6) };
+            Assert.Equal(list, JsonSerializer.SerializeToNode(list, options).Deserialize<List<Vector3>>(options));
+            Assert.Equal(list, JsonSerializer.Deserialize<List<Vector3>>("[[1,2,3],{\"x\":4,\"y\":5,\"z\":6}]", options));
+            Assert.Equal(new[] { new Color(1, 0, 0) }, JsonSerializer.Deserialize<Color[]>("[\"#ff0000\"]", options));
+            Assert.Equal(0, hops);
+            // Text that may be an expression is evaluated on the main thread.
+            Assert.ThrowsAny<System.Exception>(() => JsonSerializer.Deserialize<Vector3>("\"root.Position\"", options));
+            Assert.True(hops > 0);
+        }
+
+        [JsonConverter(typeof(OwnVector3Converter))]
+        private sealed class OwnConverterClass : global::Godot.Resource { }
+
+        [Fact]
+        public void AClassWithItsOwnConverterIsNotClaimed() => Assert.False(new GodotJsonConverter(new RqlToolBinding()).CanConvert(typeof(OwnConverterClass)));
 
         [Theory]
         [MemberData(nameof(Accessors))]

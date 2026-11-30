@@ -99,6 +99,10 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             Assert.Equal(expected, ConnectionPanelView.GodotLineLabel(status));
         }
 
+        [Fact]
+        public void GodotLineLabel_SaysWhenThePluginDidNotStart() =>
+            Assert.Equal("Godot: not started, see Output", ConnectionPanelView.GodotLineLabel(ConnectionStatus.Disconnected, startFailed: true));
+
         // --- ButtonText: "Connect" when disconnected, "Stop" otherwise ---
 
         [Theory]

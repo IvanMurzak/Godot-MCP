@@ -18,6 +18,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Threading;
 using com.IvanMurzak.Godot.MCP.Connection;
 using com.IvanMurzak.Godot.MCP.Data;
@@ -270,7 +271,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             {
                 foreach (var kv in _names) text = text.Replace(Placeholder(kv.Key), kv.Value);
                 // A type first met while writing the block (beyond the discovery depth): its plain short name.
-                return System.Text.RegularExpressions.Regex.Replace(text, "\u0001([^\u0002]*)\u0002",
+                return Regex.Replace(text, "\u0001([^\u0002]*)\u0002",
                     m => Type.GetType(m.Groups[1].Value) is Type t ? TypeModel.FriendlyName(t) : "any");
             }
         }
@@ -294,22 +295,83 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
                 converted = value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText();
                 return true;
             }
-            // A JSON string carries RQL text ("3", "Front", "{a: 1}", "ref(\"Node3D#12\")"); other JSON is RQL already.
-            var text = value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : value.GetRawText();
             object? result = null;
             string? error = null;
-            var ok = OnMain(() =>
-                Engine.TryEvaluateValue(text, type, out result, out error) // the declared type: "null" is a value of a Vector3?
-                // Not an expression (e.g. "Root/Lamp" reads as a division): the text itself is the value.
-                || (value.ValueKind == JsonValueKind.String && Engine.TryEvaluateValue(JsonSerializer.Serialize(text), type, out result, out _)));
-            if (!ok)
+            if (!OnMain(() => TryEvaluate(value, type, out result, out error)))
                 throw Refused(parameter, error, target);
             converted = result;
             return true;
         }
 
+        /// <summary>The value of <paramref name="type"/> that the agent's JSON stands for, or the reason it is none. On the main thread.</summary>
+        private bool TryEvaluate(JsonElement value, Type type, out object? result, out string? error)
+        {
+            // A JSON string carries RQL text ("3", "Front", "{a: 1}", "ref(\"Node3D#12\")"); other JSON is RQL already.
+            var isText = value.ValueKind == JsonValueKind.String;
+            var text = isText ? value.GetString() ?? "" : value.GetRawText();
+            // An object as a result shows it ({"$ref": "Node3D#12", "name": …}) is that object.
+            if (value.ValueKind == JsonValueKind.Object && value.TryGetProperty("$ref", out var reference) && reference.ValueKind == JsonValueKind.String)
+                text = "ref(" + JsonSerializer.Serialize(reference.GetString()) + ")";
+            if (Engine.TryEvaluateValue(text, type, out result, out error)) return true; // the declared type: "null" is a value of a Vector3?
+            // A reference that did not resolve is an error, never a name or a path.
+            if (!isText || ReferenceCall.IsMatch(text)) return false;
+            // Not an expression (e.g. "Root/Lamp" reads as a division): the text itself is the value.
+            if (Engine.TryEvaluateValue(JsonSerializer.Serialize(text), type, out result, out var textError)) return true;
+            // No expression ("res://x.tres"), or one of nothing ("Root/Lamp"): the reason is why the text is refused.
+            if (text.TrimStart() is not (['{' or '[', ..]) && (error == "the value is missing" || !IsExpression(text))) error = textError;
+            return false;
+        }
+
+        private static bool IsExpression(string text)
+        {
+            try { global::Rql.RqlParser.ParseValue(text); return true; }
+            catch (Exception) { return false; }
+        }
+
+        private static readonly Regex ReferenceCall = new Regex(@"^\s*(ref|godot\.find)\s*\(\s*[""']", RegexOptions.CultureInvariant);
+
         private ArgumentException Refused(ParameterInfo parameter, string? error, Type target) =>
-            new ArgumentException($"'{parameter.Name}': {error}. Expected {OnMain(() => TypeText(target))}");
+            new ArgumentException($"'{parameter.Name}': {WithExpected(error, target)}");
+
+        private string WithExpected(string? error, Type target) => $"{error?.TrimEnd('.')}. Expected {OnMain(() => TypeText(target))}";
+
+        // ------------------------------------------------------------ JSON of Godot values (GodotJsonConverter)
+
+        /// <summary>The value of <paramref name="type"/> that <paramref name="json"/> stands for, converted as a tool argument is.</summary>
+        internal object? FromJson(JsonElement json, Type type)
+        {
+            object? result = null;
+            string? error = null;
+            // ReflectorNet makes JSON of a prompt's text first: a number or bool may be the text of a name.
+            bool Evaluate() => TryEvaluate(json, type, out result, out error)
+                || json.ValueKind is JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False
+                    && TryEvaluate(JsonSerializer.SerializeToElement(json.GetRawText()), type, out result, out _);
+            var ok = IsPlainStruct(type) && IsPlainData(json) ? Evaluate() : OnMain(Evaluate);
+            return ok ? result : throw new JsonException(WithExpected(error, type));
+        }
+
+        /// <summary>The JSON of <paramref name="value"/> as a query result shows it: "(1, 2, 3)", {"$ref": "Node3D#12", "name": …}, a list.</summary>
+        internal JsonNode? ToJson(object value) => IsPlainStruct(value.GetType()) ? PresentJson(value) : OnMain(() => PresentJson(value));
+
+        // Values of a list are converted one by one: numbers do not wait for the main thread (a frame each). The engine is thread-safe.
+        private static bool IsPlainStruct(Type type) =>
+            type.IsValueType && type != typeof(global::Godot.Variant) && type != typeof(global::Godot.Callable) && type != typeof(global::Godot.Signal);
+
+        // No expression that could touch a Godot object: JSON lists and objects are literals; text is a tuple, a list or a hex color.
+        private static bool IsPlainData(JsonElement json) => json.ValueKind != JsonValueKind.String || PlainData.IsMatch(json.GetString()!);
+
+        private static readonly Regex PlainData = new Regex(@"^\s*([(\[][-+0-9.,eE\s()\[\]]*|#[0-9a-fA-F]+)$", RegexOptions.CultureInvariant);
+
+        private JsonNode? PresentJson(object value)
+        {
+            var presented = Engine.Present(value, expand: 0); // an object is its reference, also in the editor (whole values write its members)
+            if (!presented.Ok) throw new JsonException(Show(presented));
+            if (presented.HasValue) return presented.Value;
+            if (Engine.Types.Info(value.GetType()).Kind != TypeKind.List) return presented.Items?.FirstOrDefault();
+            var list = new JsonArray(presented.Items!.ToArray());
+            if (presented.Total > list.Count) list.Add("…+" + (presented.Total - list.Count)); // as RQL marks a shortened nested list
+            return list;
+        }
 
         /// <summary>One type as the agent sees it in a tool's schema (for error messages).</summary>
         private string TypeText(Type type)

@@ -9,7 +9,6 @@
 */
 #nullable enable
 using System;
-using System.Globalization;
 using com.IvanMurzak.Godot.MCP.Data;
 using Rql.Execution;
 
@@ -17,8 +16,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
 {
     /// <summary>
     /// NodeRef tool arguments (script-attach-to-node, screenshot-camera, screenshot-isolated) in RQL terms: a node from
-    /// <c>ref("Node3D#12")</c> / <c>godot.find("Name")</c>, an instance id number, or text — a path below the edited scene
-    /// root (or a node name). Pure-managed for the node-free forms, so it is unit-tested.
+    /// <c>ref("Node3D#12")</c> / <c>godot.find("Name")</c>, an instance id (<see cref="RefArgument"/>: a live node, or refused), or text — a path below
+    /// the edited scene root (or a node name), which the tool resolves. Pure-managed for text, so that is unit-tested.
     /// </summary>
     public sealed class Godot_NodeRef_Adapter : RqlTypeAdapter
     {
@@ -29,22 +28,24 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
 
         public override AdapterOutcome TryCoerce(object? value, Type target, RqlKernel kernel, out object? result, out string? reason)
         {
+            result = value as NodeRef;
             reason = null;
-            result = value switch
+            if (result != null) return AdapterOutcome.Ok;
+            // "Enemy#2" and "42" are node names too, unless an object has that id.
+            object? id = value is string name && !RefArgument.IsLiveId(name) ? null : value, path = value;
+            if (value == null || target != typeof(NodeRef) || value is ObjectValue literal && !RefArgument.TryMembers(literal, NodeRef.NodeRefProperty.Path, out id, out path))
+                return AdapterOutcome.NotHandled;
+            var outcome = RefArgument.TryId<global::Godot.Node>(id, out var instanceId, out reason);
+            if (outcome == AdapterOutcome.Ok) result = new NodeRef(instanceId);
+            if (outcome != AdapterOutcome.NotHandled) return outcome;
+            if (value is ObjectValue && id != null) path = null; // an id that is none is an error, the path does not replace it
+            if (path is string { Length: > 0 } text && !text.Contains("://", StringComparison.Ordinal))
             {
-                NodeRef existing => existing,
-                global::Godot.GodotObject o when global::Godot.GodotObject.IsInstanceValid(o) => new NodeRef(o.GetInstanceId()),
-                string s when s.Length > 0 => new NodeRef(s),
-                double d when d >= 1 && Math.Floor(d) == d => new NodeRef((ulong)d),
-                long l when l >= 1 => new NodeRef((ulong)l),
-                _ => null,
-            };
-            if (result == null && value is double bad)
-            {
-                reason = $"{bad.ToString(CultureInfo.InvariantCulture)} is not an instance id";
-                return AdapterOutcome.Failed;
+                result = new NodeRef(text);
+                return AdapterOutcome.Ok;
             }
-            return result != null ? AdapterOutcome.Ok : AdapterOutcome.NotHandled;
+            reason = path is string { Length: > 0 } file ? $"'{file}' is a file path, not a node" : "give a node, its instance id or its path as text";
+            return AdapterOutcome.Failed;
         }
     }
 }

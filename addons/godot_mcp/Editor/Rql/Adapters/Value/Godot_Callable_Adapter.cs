@@ -117,7 +117,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
         {
             reason = null;
             GodotObject? found;
-            var reference = CallableText.Reference.Match(text);
+            var reference = RefArgument.Reference.Match(text);
             if (reference.Success)
             {
                 var type = reference.Groups["type"].Value;

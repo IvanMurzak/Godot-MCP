@@ -276,6 +276,9 @@ namespace com.IvanMurzak.Godot.MCP.Connection
         /// </summary>
         public ConnectionStatus ConnectionStatus => _statusTracker.Current;
 
+        /// <summary>The last <see cref="Start"/> could not configure the plugin (logged as an error) and so did not connect.</summary>
+        public bool StartFailed { get; private set; }
+
         /// <summary>
         /// Raised whenever <see cref="ConnectionStatus"/> changes. ALWAYS marshalled onto the Godot editor
         /// main thread (the McpPlugin client fires its R3 properties from background SignalR threads), so a
@@ -418,8 +421,10 @@ namespace com.IvanMurzak.Godot.MCP.Connection
             LogProjectIdentity(projectRootPath);
 
             // ReflectorNet only invokes the tool methods (McpPlugin's MethodWrapper): RQL is the value layer of every tool
-            // (the editor's RqlToolBinding, installed by configurePlugin), so the reflector carries no Godot converters.
-            Reflector reflector = new Reflector();
+            // (the editor's RqlToolBinding, installed by configurePlugin) and of the Godot values in the reflector's JSON.
+            Reflector reflector;
+            try { reflector = CreateReflector(); }
+            catch (Exception ex) { FailStart(ex); return; }
 
             var version = new McpVersion
             {
@@ -491,28 +496,22 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                 // scan-ignore rules without a hardcoded extension list — the Godot equivalent of the M8
                 // "extension-contributed converters" mechanism. Discovery honors the .IgnoreAssemblies(...)
                 // prune above (heavy assemblies are never type-enumerated) and runs strictly before the
-                // heavy attribute scan inside Build(). The addon itself registers no ReflectorNet converters
-                // (RQL is the value layer of every tool). Mirrors Unity-MCP's UnityMcpPlugin.Build.cs ordering.
+                // heavy attribute scan inside Build(). The addon itself registers one converter, which
+                // hands Godot values to RQL (GodotJsonConverter; a module's own converter wins). Mirrors Unity-MCP's UnityMcpPlugin.Build.cs ordering.
                 .WithReflectorModulesFromAssembly(assemblies);
 
-            _plugin = builder.Build(reflector);
-            // DEV-314: old tool ids as hidden aliases, before the editor configuration wraps the tools. Remove in 0.45.0.
-            Tools.DeprecatedToolAliases.Register(_plugin.McpManager?.ToolManager, reflector);
-
-            // The editor's configuration of the built plugin (the RQL tool data layer, the editor tool surface), run
-            // BEFORE the feature states are reapplied and the skills generated so both see the final tool list.
-            if (_configurePlugin is { } configurePlugin)
+            try
             {
-                try { configurePlugin(_plugin, _config); }
-                catch (Exception ex)
-                {
-                    // Fail loudly: a half-configured plugin (e.g. tools without their RQL data layer) must never connect. The
-                    // error is the report (Start is also reached from dock buttons, which must not see an exception).
-                    GodotMcpLog.Error($"[Godot-MCP] configuring the built MCP plugin failed, not connecting: {ex.GetType().Name}: {ex.Message}");
-                    DisposePlugin();
-                    return;
-                }
+                _plugin = builder.Build(reflector);
+                // DEV-314: old tool ids as hidden aliases, before the editor configuration wraps the tools. Remove in 0.45.0.
+                Tools.DeprecatedToolAliases.Register(_plugin.McpManager?.ToolManager, reflector);
+
+                // The editor's configuration of the built plugin (the RQL tool data layer, the editor tool surface), run
+                // BEFORE the feature states are reapplied and the skills generated so both see the final tool list.
+                _configurePlugin?.Invoke(_plugin, _config);
             }
+            catch (Exception ex) { FailStart(ex); return; }
+            StartFailed = false;
 
             // Reapply the persisted per-feature visibility map now that the managers exist (the tool/prompt/
             // resource registries are populated during Build via the assembly scan). A saved disable for a
@@ -536,6 +535,25 @@ namespace com.IvanMurzak.Godot.MCP.Connection
 
             // Fire-and-forget connect; KeepConnected drives reconnection in the client.
             _ = ConnectAsync();
+        }
+
+        // Not inlined: a missing RQL assembly faults here, inside Start's try, not when Start itself is compiled.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static Reflector CreateReflector() =>
+            Editor.Rql.ToolFormat.GodotJsonConverter.CreateReflector(Editor.Rql.ToolFormat.RqlToolBinding.Instance);
+
+        /// <summary>
+        /// Fail loudly: a half-configured plugin (e.g. tools without their RQL data layer) must never connect. The error and
+        /// the dock's label are the report (Start is also reached from dock buttons, which must not see an exception).
+        /// </summary>
+        void FailStart(Exception ex)
+        {
+            var cause = ex.GetBaseException();
+            GodotMcpLog.Error($"[Godot-MCP] configuring the MCP plugin failed, not connecting: {cause.GetType().Name}: {cause.Message}");
+            DisposePlugin();
+            StartFailed = true;
+            _statusTracker.Reset();
+            ConnectionStatusChanged?.Invoke(_statusTracker.Current);
         }
 
         /// <summary>

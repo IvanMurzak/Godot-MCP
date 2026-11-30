@@ -4,7 +4,14 @@ The data layer of the editor tools is RQL (Reflection Query Language, the NuGet 
 [`com.IvanMurzak.Rql`](https://www.nuget.org/packages/com.IvanMurzak.Rql)): one query language instead of one tool
 per operation, the same one Unity-MCP 1.0 uses. RQL is also the value layer of every other tool, in the editor and in a
 game (`GodotMcpRuntime`): tool schemas, arguments and results. McpPlugin's tool plumbing is unchanged; ReflectorNet
-only invokes the tool methods (McpPlugin's `MethodWrapper`).
+only invokes the tool methods (McpPlugin's `MethodWrapper`). Godot values outside a bound tool (prompt arguments, system
+tools, a tool without the binding) are RQL's too: `Runtime/Rql/ToolFormat/GodotJsonConverter.cs`, the one converter in the
+JSON of the plugin's `Reflector`, gives them to the same engine. It takes the forms a bound tool takes and writes a
+value as its RQL text (`"(1, 2, 3)"`) and an object as a query result shows it (`{"$ref": "Node3D#12", "name": …}`; in a
+game a project class with its own members). Lists and classes around them stay JSON. Not its business: a prompt's result
+that is no `ResponseGetPrompt` (McpPlugin sends its `ToString()`), a resource's URI parameter (ReflectorNet takes text for a
+`string` parameter only), `NodeRef` / `ResourceRef` (plain JSON there), and an object literal it refuses
+(`{"foo": 1}` for a Vector3), which ReflectorNet then reads as an empty `SerializedMember`: zeros or null, no error.
 
 Game developers can use RQL freely, commercial games included. Its [PolyForm Shield License 1.0.0](https://polyformproject.org/licenses/shield/1.0.0/)
 restricts only companies that build competing AI tools for game development. The addon itself stays Apache-2.0.
@@ -180,8 +187,9 @@ ReflectorNet's JSON schemas and results) is gone, and an old config's `toolForma
     Control, Resource, ProjectSettings (the `project` source), TileSet, TileSetAtlasSource, Theme, Shader, ShaderMaterial
     (`ShaderUniformDefaults.cs`: the pure parser of literal uniform defaults, unit-tested), MeshLibrary; StringName /
     NodePath / Variant / Callable (`CallableText.cs`: the pure text form, unit-tested); Vector2/3/4(I), Color, Quaternion,
-    Basis, Transform2D/3D, Rect2(I), Aabb, Plane, Projection, Rid (pure C#, unit-tested; `-0` prints as `0`); NodeRef (tool
-    arguments).
+    Basis, Transform2D/3D, Rect2(I), Aabb, Plane, Projection, Rid (pure C#, unit-tested; `-0` prints as `0`); NodeRef and
+    ResourceRef (tool arguments; `RefArgument.cs`: the id forms `ref("Node3D#12")`, `Node3D#12`, an instance id, `{instanceId}`
+    are looked up by id and must name a live node / resource; a path is text the tool resolves).
   - `RqlGodot.Signals.cs` — groups and signal connections of the edited scene's nodes.
   - `RqlReferences.cs` — who still uses a file (saved scenes and resources, the edited scene's live nodes): `DeleteResource`'s check.
   - `RqlSetStageBuffer.cs`, `RqlMutationOwner.cs` — the mutation hooks' pure parts (setter undo steps held until their
@@ -198,8 +206,8 @@ ReflectorNet's JSON schemas and results) is gone, and an old config's `toolForma
   - `RqlGodotSchema.cs`, `RqlGuide.cs` (agent texts; every example runs in CI), `Skill_Rql.cs` (`godot-rql`),
     `RqlInstaller.cs`, `RqlReimport.cs`.
 - `addons/godot_mcp/Editor/Tools/Tool_Rql*.cs` — the three tools.
-- Installation: `GodotMcpPlugin` calls `RqlInstaller.Install` and hands the configuration it returns to the
-  `GodotMcpConnection` constructor (`configurePlugin`), which invokes it after building each plugin.
+- Installation: the `configurePlugin` callback `GodotMcpPlugin` gives the `GodotMcpConnection` constructor runs
+  `RqlInstaller.Install` and the configuration it returns, after building each plugin; a failure means no connection.
 
 ## Hot reload
 

@@ -15,6 +15,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using System.Threading.Tasks;
+using com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat;
 using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Common.Model;
 using com.IvanMurzak.ReflectorNet;
@@ -118,6 +119,10 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 if (EngineTypeMatrix.KnownIssue(name) != null) { skipped++; continue; }
                 await Check("matrix " + name, () => EngineTypeMatrix.FailureAsync(tools.ToolBinding!, name));
             }
+            foreach (var name in EngineTypeMatrix.Names(live).Where(EngineTypeMatrix.IsJsonCell))
+                await Check("without the binding " + name, () => EngineTypeMatrix.JsonFailureAsync((RqlToolBinding)tools.ToolBinding!, name));
+            await Check("prompt", () => PromptFailureAsync((RqlToolBinding)tools.ToolBinding!));
+            if (live) await Check("references", () => ReferencesFailureAsync(tools));
             await Check("results", () => ResultsFailureAsync(tools));
             await Check("late tools", () => LateToolsFailureAsync(tools));
             return (run, skipped, failures);
@@ -184,6 +189,77 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                     return $"{expected[0]}: {status}: {text}";
             }
             return null;
+        }
+
+        /// <summary>A prompt's arguments (text, as MCP sends them) of Godot types.</summary>
+        public static async Task<string?> PromptFailureAsync(RqlToolBinding rql)
+        {
+            var reflector = GodotJsonConverter.CreateReflector(rql);
+            foreach (var (tool, text, expected) in new (string, string, object)[]
+            {
+                ("TakeVector3", "(1, 2, 3)", new Vector3(1, 2, 3)),
+                ("TakeVector3", "[1, 2, 3]", new Vector3(1, 2, 3)),
+                ("TakeColor", "#ff0000", new Color(1, 0, 0)),
+                ("TakeList", "[[1, 2, 3], [4, 5, 6]]", new List<Vector3> { new(1, 2, 3), new(4, 5, 6) }),
+                ("TakeHolder", "{\"Position\": \"(1, 2, 3)\", \"Velocity\": [4, 5, 6]}", new EngineTypeHolder { Position = new Vector3(1, 2, 3), Velocity = new Vector3(4, 5, 6) }),
+            })
+            {
+                var prompt = new RunPrompt(reflector, tool, null, ToolMethods.Single(m => m.Name == tool));
+                EngineTypeTools.Received = EngineTypeTools.NotCalled;
+                var response = await Task.Run(() => prompt.Run("1", new Dictionary<string, JsonElement> { ["value"] = JsonSerializer.SerializeToElement(text) }));
+                if (response.Status != ResponseStatus.Success || !Same(expected, EngineTypeTools.Received)) return $"{tool} {text}: {response.Status}: {string.Join("|", response.Messages.Select(m => m.Content.Text))} ({Show(EngineTypeTools.Received)})";
+            }
+            return null;
+        }
+
+        /// <summary>Every form of a NodeRef / ResourceRef argument gives the id of a live object of the right kind (or a path), or is refused.</summary>
+        public static async Task<string?> ReferencesFailureAsync(McpToolManager tools)
+        {
+            var resource = new StandardMaterial3D();
+            ulong node = Target!.GetInstanceId(), material = resource.GetInstanceId();
+            var wrong = new List<string>();
+            async Task Takes(string tool, string json, string expected)
+            {
+                var (status, text) = await CallAsync(tools, tool, Value(json));
+                if (status != ResponseStatus.Success || !Equals(expected, EngineTypeTools.Received)) wrong.Add($"{tool} {json}: {status}: {text}");
+            }
+            async Task Refuses(string tool, string json, string error)
+            {
+                var (status, text) = await CallAsync(tools, tool, Value(json));
+                if (status != ResponseStatus.Error || !text.Contains(error, StringComparison.Ordinal) || ForeignErrors.Any(f => text.Contains(f, StringComparison.Ordinal))) wrong.Add($"{tool} {json}: {status}: {text}");
+            }
+            foreach (var (tool, type, id, other, otherId) in new[] { ("TakeNodeRef", "Node3D", node, "StandardMaterial3D", material), ("TakeResourceRef", "StandardMaterial3D", material, "Node3D", node) })
+            {
+                foreach (var json in new[] { Text($"ref(\"{type}#{id}\")"), Text($"{type}#{id}"), Text($"\"{id}\""), $"{{\"instanceId\": \"{id}\"}}" })
+                    await Takes(tool, json, "id:" + id);
+                foreach (var json in new[] { Text($"ref(\"{other}#{otherId}\")"), Text($"{other}#{otherId}"), $"{{\"instanceId\": \"{otherId}\"}}" })
+                    await Refuses(tool, json, $"is a {other}, not a {tool[4..^3]}");
+                await Refuses(tool, Text($"ref(\"{type}#1\")"), "does not resolve");
+                await Refuses(tool, "1", "no live object");
+                await Refuses(tool, "{\"instanceId\": 1}", "no live object");
+                await Refuses(tool, "-5", "is not an instance id");
+                await Refuses(tool, "{}", "give ");
+                await Refuses(tool, "{\"foo\": 1}", "'foo'");
+            }
+            await Takes("TakeNodeRef", node.ToString(), "id:" + node);
+            await Takes("TakeNodeRef", $"{{\"instanceId\": {node}}}", "id:" + node);
+            await Takes("TakeNodeRef", Text($"godot.find(\"{TargetName}\")"), "id:" + node);
+            await Takes("TakeNodeRef", Text("Level/Player"), "path:Level/Player");
+            await Takes("TakeNodeRef", "{\"path\": \"Level/Player\"}", "path:Level/Player");
+            await Refuses("TakeNodeRef", Text("res://a.tres"), "is a file path");
+            await Takes("TakeResourceRef", Text("res://a.tres"), "path:res://a.tres");
+            await Takes("TakeResourceRef", "{\"resourcePath\": \"res://a.tres\", \"instanceId\": 0}", "path:res://a.tres");
+            // A number has not the digits of a resource's id: never another object.
+            await Refuses("TakeResourceRef", material.ToString(), "too large");
+            await Refuses("TakeResourceRef", $"{{\"instanceId\": {material}}}", "too large");
+            await Refuses("TakeResourceRef", Text("Level/Player"), "is not a resource");
+            await Takes("TakeResourceRef", "{\"resourcePath\": \"materials/wood.tres\"}", "path:materials/wood.tres");
+            await Takes("TakeResourceRef", $"{{\"resourcePath\": \"\", \"instanceId\": \"{material}\"}}", "id:" + material);
+            await Takes("TakeNodeRef", $"{{\"$ref\": \"Node3D#{node}\", \"name\": \"{TargetName}\"}}", "id:" + node);
+            await Takes("TakeNodeRef", Text("Enemy#2"), "path:Enemy#2"); // a node name, unless an object has that id
+            await Refuses("TakeNodeRef", "{\"instanceId\": true, \"path\": \"Level/Player\"}", "instance id");
+            GC.KeepAlive(resource);
+            return wrong.Count == 0 ? null : string.Join("; ", wrong);
         }
 
         /// <summary>Tools added after the binding was installed (static, on a live object, on an instance made per call) are bound.</summary>

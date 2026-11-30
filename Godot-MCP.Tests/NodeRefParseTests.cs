@@ -22,7 +22,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [InlineData("CoinRush.Player#7", 7UL)]
         public void A_ref_gives_its_instance_id(string text, ulong id)
         {
-            Assert.True(CallableText.TryParseRef(text, out var i));
+            Assert.True(RefArgument.TryParseRef(text, out var i));
             Assert.Equal(id, i);
         }
 
@@ -37,6 +37,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [InlineData("Camera3D#-5")]
         [InlineData("Level/Cam#12")]
         [InlineData("3D#12")]
-        public void Paths_and_malformed_refs_are_not_refs(string? text) => Assert.False(CallableText.TryParseRef(text, out _));
+        public void Paths_and_malformed_refs_are_not_refs(string? text) => Assert.False(RefArgument.TryParseRef(text, out _));
     }
 }

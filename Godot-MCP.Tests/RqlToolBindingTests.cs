@@ -177,9 +177,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Theory]
         [InlineData("\"Level/Player\"", "path:Level/Player")]
         [InlineData("\"\\\"Player\\\"\"", "path:Player")]
-        [InlineData("\"1234\"", "id:1234")]
-        [InlineData("1234", "id:1234")]
-        public void NodeRefArgumentsTakePathsNamesAndInstanceIds(string value, string expected)
+        public void NodeRefArgumentsTakePathsAndNames(string value, string expected)
         {
             var listed = Listed(Target);
             Assert.Contains("RQL: NodeRef", listed.InputSchema.GetRawText());

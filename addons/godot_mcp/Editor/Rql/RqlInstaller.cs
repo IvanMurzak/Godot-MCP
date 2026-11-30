@@ -18,9 +18,9 @@ using com.IvanMurzak.ReflectorNet.Utils;
 namespace com.IvanMurzak.Godot.MCP.Editor.Rql
 {
     /// <summary>
-    /// Wires RQL into the editor connection (the Godot counterpart of Unity-MCP's <c>ApplyToolFormat</c>). Installed by
-    /// <c>GodotMcpPlugin</c> at boot, which hands <see cref="Configure"/> to the <see cref="GodotMcpConnection"/> it
-    /// creates (its <c>configurePlugin</c> parameter), so the runtime-agnostic connection
+    /// Wires RQL into the editor connection (the Godot counterpart of Unity-MCP's <c>ApplyToolFormat</c>). Run by the
+    /// <c>configurePlugin</c> callback <c>GodotMcpPlugin</c> gives the <see cref="GodotMcpConnection"/> it creates, once per
+    /// plugin the connection builds, so the runtime-agnostic connection
     /// never references editor code. For every plugin the connection builds it:
     /// <list type="bullet">
     /// <item>gives the RQL <c>tools</c> source the tool manager. The game-only tool families RQL replaces in the editor
@@ -61,6 +61,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
             var tools = plugin.McpManager?.ToolManager;
             if (tools == null) return;
             RqlTools.Manager = tools; // the tools source lists every tool, hidden ones included
+            _ = RqlGodot.Engine; // a failing engine fails here, not silently in each tool
             // No fallback: without the binding the tools would silently take and return ReflectorNet JSON. A failure
             // propagates, and GodotMcpConnection.Start then refuses to connect (logged as an error).
             RqlToolBinding.Apply(tools, config.ToolTextEscaping);

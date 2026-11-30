@@ -181,8 +181,10 @@ the editor. The CI guard reports this shim as a *warning*, not a failure.
 
 Editor code that must shape what the connection builds passes a **callback** instead of a shim: the
 `GodotMcpConnection` constructor takes `configurePlugin` (`Action<IMcpPlugin, GodotMcpConfig>`), invoked right after
-each plugin is built. `GodotMcpPlugin` passes the one `Editor/Rql/RqlInstaller.Install` returns (install the RQL tool
-data layer, remove the editor-replaced runtime tools), so `Runtime/` never names an editor type.
+each plugin is built. `GodotMcpPlugin` passes one that runs `Editor/Rql/RqlInstaller.Install` and what it returns (install the RQL tool
+data layer, remove the editor-replaced runtime tools), so `Runtime/` never names an editor type. When it throws, the
+connection logs the error, does not connect (`StartFailed`; the dock says "Godot: not started, see Output") and
+runs it again on Connect: an editor whose tools lack RQL never serves them.
 
 ### CI boundary guard
 
@@ -248,7 +250,8 @@ adapters of `GodotValuesModule` (shared with the editor engine), object identity
 (`Godot_RuntimeObject_Adapter`) and `godot.find` over the running scene tree; no editor sources and no writes. Its
 member accessors are compiled (System.Linq.Expressions) where the runtime can JIT and plain reflection where it
 cannot (`RuntimeFeature.IsDynamicCodeSupported`; e.g. an iOS NativeAOT export). A failure to install the binding
-fails `Build` (no fallback to ReflectorNet JSON).
+fails `Build` (no fallback to ReflectorNet JSON). What no tool binding converts (prompt arguments, system tools) reaches
+RQL through `GodotJsonConverter` on the plugin's reflector, in a game and in the editor.
 
 ### In-game code execution (opt-in)
 

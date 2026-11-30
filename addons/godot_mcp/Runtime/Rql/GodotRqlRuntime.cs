@@ -78,9 +78,12 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         internal static object? ResolveStableRef(string type, string id)
         {
             if (!ulong.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var instanceId)) return null;
-            if (!GodotObject.IsInstanceIdValid(instanceId)) return null;
-            return GodotObject.InstanceFromId(instanceId);
+            return ObjectById(instanceId);
         }
+
+        /// <summary>The live Godot object with this instance id, or null.</summary>
+        internal static GodotObject? ObjectById(ulong instanceId) =>
+            GodotObject.IsInstanceIdValid(instanceId) ? GodotObject.InstanceFromId(instanceId) : null;
 
         private static object? FindNode(object?[] args)
         {
