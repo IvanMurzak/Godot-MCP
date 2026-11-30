@@ -1,7 +1,7 @@
 <Project>
   <!-- TEMPORARY pre-release feed for every project in this repo: prerelease-packages/ holds com.IvanMurzak.McpPlugin,
-       .Common and .Rql 8.26.2-dev.88481e0 (MCP-Plugin-dotnet integration/rn-retire 88481e0) and com.IvanMurzak.Rql
-       0.5.1-dev.68ce9a2 (RQL integration/rn-retire 68ce9a2). Delete this file, prerelease-packages/ and the .gitignore exception
+       .Common and .Rql 8.26.2-dev.218c1cc (MCP-Plugin-dotnet integration/rn-retire 218c1cc) and com.IvanMurzak.Rql
+       0.5.1-dev.bc816f8 (RQL integration/rn-retire bc816f8). Delete this file, prerelease-packages/ and the .gitignore exception
        when the pins return to published versions (the release train does; scripts/release_dependency_guard.py refuses a release before). -->
   <PropertyGroup>
     <RestoreAdditionalProjectSources>$(RestoreAdditionalProjectSources);$(MSBuildThisFileDirectory)prerelease-packages</RestoreAdditionalProjectSources>

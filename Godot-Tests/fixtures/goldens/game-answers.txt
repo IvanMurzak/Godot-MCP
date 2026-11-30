@@ -4105,24 +4105,24 @@ matrix NodePath: List<T>? null
   Give {} -> Success: 
 matrix NodePath: T[][]
   Take {"value": "[[\u0022Level/Player\u0022], []]"} -> Success: ok
-  Give {} -> Success: 2 results\n[Level/Player]\n[]
-  GiveAsync {} -> Success: 2 results\n[Level/Player]\n[]
+  Give {} -> Success: 2 results\n["Level/Player"]\n[]
+  GiveAsync {} -> Success: 2 results\n["Level/Player"]\n[]
 matrix NodePath: List<List<T>>
   Take {"value": "[[\u0022Level/Player\u0022], []]"} -> Success: ok
-  Give {} -> Success: 2 results\n[Level/Player]\n[]
-  GiveAsync {} -> Success: 2 results\n[Level/Player]\n[]
+  Give {} -> Success: 2 results\n["Level/Player"]\n[]
+  GiveAsync {} -> Success: 2 results\n["Level/Player"]\n[]
 matrix NodePath: Dictionary<string, T>
   Take {"value": "{\u0022a\u0022: \u0022Level/Player\u0022, \u0022b c\u0022: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {a:Level/Player,"b c":Level/Player}
-  GiveAsync {} -> Success: {a:Level/Player,"b c":Level/Player}
+  Give {} -> Success: {a:"Level/Player","b c":"Level/Player"}
+  GiveAsync {} -> Success: {a:"Level/Player","b c":"Level/Player"}
 matrix NodePath: in a class
   Take {"value": "{Value: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix NodePath: in a struct
   Take {"value": "{First: \u0022Level/Player\u0022, Second: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {First:Level/Player,Second:Level/Player}
-  GiveAsync {} -> Success: {First:Level/Player,Second:Level/Player}
+  Give {} -> Success: {First:"Level/Player",Second:"Level/Player"}
+  GiveAsync {} -> Success: {First:"Level/Player",Second:"Level/Player"}
 matrix NodePath: HashSet<T>
   Take {"value": "[\u0022Level/Player\u0022]"} -> Success: ok
   Give {} -> Success: 1 result\nLevel/Player
@@ -4137,63 +4137,63 @@ matrix NodePath: IEnumerable<T>
   GiveAsync {} -> Success: 1 result\nLevel/Player
 matrix NodePath: Dictionary<string, List<T>>
   Take {"value": "{\u0022a\u0022: [\u0022Level/Player\u0022], \u0022b\u0022: []}"} -> Success: ok
-  Give {} -> Success: {a:[Level/Player],b:[]}
-  GiveAsync {} -> Success: {a:[Level/Player],b:[]}
+  Give {} -> Success: {a:["Level/Player"],b:[]}
+  GiveAsync {} -> Success: {a:["Level/Player"],b:[]}
 matrix NodePath: params T[]
   TakeParams {"value": "[\u0022Level/Player\u0022, \u0022Level/Player\u0022]"} -> Success: ok
   Give {} -> Success: 2 results\nLevel/Player\nLevel/Player
   GiveAsync {} -> Success: 2 results\nLevel/Player\nLevel/Player
 matrix NodePath: T[,]
   Take {"value": "[[\u0022Level/Player\u0022, \u0022Level/Player\u0022]]"} -> Success: ok
-  Give {} -> Success: 1 result\n[Level/Player,Level/Player]
-  GiveAsync {} -> Success: 1 result\n[Level/Player,Level/Player]
+  Give {} -> Success: 1 result\n["Level/Player","Level/Player"]
+  GiveAsync {} -> Success: 1 result\n["Level/Player","Level/Player"]
 matrix NodePath: T[,] uneven
   Take {"value": "[[\u0022Level/Player\u0022], []]"} -> Error: Parameter validation failed for tool 'Take': 'value': the rows differ in length. Expected [[NodePath]]
-  Give {} -> Success: 1 result\n[Level/Player]
-  GiveAsync {} -> Success: 1 result\n[Level/Player]
+  Give {} -> Success: 1 result\n["Level/Player"]
+  GiveAsync {} -> Success: 1 result\n["Level/Player"]
 matrix NodePath: property
   Take {"value": "{Value: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix NodePath: init member
   Take {"value": "{Value: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix NodePath: ctor member
   Take {"value": "{Value: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix NodePath: record
   Take {"value": "{Value: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix NodePath: record struct
   Take {"value": "{Value: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix NodePath: readonly struct
   Take {"value": "{Value: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix NodePath: tuple
   Take {"value": "{Item1: \u0022Level/Player\u0022, Item2: \u0022Level/Player\u0022}"} -> Success: ok
-  Give {} -> Success: {Item1:Level/Player,Item2:Level/Player}
-  GiveAsync {} -> Success: {Item1:Level/Player,Item2:Level/Player}
+  Give {} -> Success: {Item1:"Level/Player",Item2:"Level/Player"}
+  GiveAsync {} -> Success: {Item1:"Level/Player",Item2:"Level/Player"}
 matrix NodePath: struct in a struct
   Take {"value": "{First: {First: \u0022Level/Player\u0022, Second: \u0022Level/Player\u0022}, Second: {First: \u0022Level/Player\u0022}}"} -> Success: ok
-  Give {} -> Success: {First:{First:Level/Player,Second:Level/Player},Second:{First:Level/Player,Second:null}}
-  GiveAsync {} -> Success: {First:{First:Level/Player,Second:Level/Player},Second:{First:Level/Player,Second:null}}
+  Give {} -> Success: {First:{First:"Level/Player",Second:"Level/Player"},Second:{First:"Level/Player",Second:null}}
+  GiveAsync {} -> Success: {First:{First:"Level/Player",Second:"Level/Player"},Second:{First:"Level/Player",Second:null}}
 matrix NodePath: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: \u0022Level/Player\u0022}}}"} -> Success: ok
-  Give {} -> Success: {Value:{Value:{Value:Level/Player}}}
-  GiveAsync {} -> Success: {Value:{Value:{Value:Level/Player}}}
+  Give {} -> Success: {Value:{Value:{Value:"Level/Player"}}}
+  GiveAsync {} -> Success: {Value:{Value:{Value:"Level/Player"}}}
 matrix NodePath: W<List<W<T>>>
   Take {"value": "{Value: [{Value: \u0022Level/Player\u0022}]}"} -> Success: ok
-  Give {} -> Success: {Value:[{Value:Level/Player}]}
-  GiveAsync {} -> Success: {Value:[{Value:Level/Player}]}
+  Give {} -> Success: {Value:[{Value:"Level/Player"}]}
+  GiveAsync {} -> Success: {Value:[{Value:"Level/Player"}]}
 matrix NodePath: object member
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix NodePath: List<T> wrong element
   Take {"value": "[\u0022Level/Player\u0022, {no_such_key: 1}]"} -> Error: Parameter validation failed for tool 'Take': 'value': [1]: no member 'no_such_key' on NodePath. Expected [NodePath]
   Give {} -> Success: 1 result\nLevel/Player
@@ -4375,7 +4375,7 @@ matrix Array: T
   Take {"value": "[1.5, \u0022two\u0022]"} -> Success: ok
   Give {} -> Success: 2 results\n1.5\ntwo
   GiveAsync {} -> Success: 2 results\n1.5\ntwo
-  Take {"value": "2 results\n1.5\ntwo"} -> Error: Parameter validation failed for tool 'Take': 'value': expected Array. Expected [Variant]
+  Take {"value": "2 results\n1.5\ntwo"} -> Error: Parameter validation failed for tool 'Take': 'value': the text of a result that was shortened or has several values is no value: give one whole value. Expected [Variant]
 matrix Array: T[]
   Take {"value": "[[1.5, \u0022two\u0022], [1.5, \u0022two\u0022]]"} -> Success: ok
   Give {} -> Success: 2 results\n[1.5,two]\n[1.5,two]
@@ -5567,28 +5567,28 @@ matrix MeshInstance3D: List<T?>
   GiveAsync {} -> Success: 2 results\nnull\nMeshInstance3D#n(EngineTypeMesh)
 matrix EngineTypeMatrixNode: T
   Take {"value": "ref(\u0022EngineTypeMatrixNode#n\u0022)"} -> Success: ok
-  Give {} -> Success: {Health:3,id:n,class:Node3D,name:EngineTypeScript}
-  GiveAsync {} -> Success: {Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  Give {} -> Success: {$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  GiveAsync {} -> Success: {$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
   Take {"value": "ref(\u0022EngineTypeMatrixNode#n\u0022)"} -> Success: ok
 matrix EngineTypeMatrixNode: T[]
   Take {"value": "[ref(\u0022EngineTypeMatrixNode#n\u0022), ref(\u0022EngineTypeMatrixNode#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 2 results\nHealth|id|class|name\n3|n|Node3D|EngineTypeScript\n3|n|Node3D|EngineTypeScript
-  GiveAsync {} -> Success: 2 results\nHealth|id|class|name\n3|n|Node3D|EngineTypeScript\n3|n|Node3D|EngineTypeScript
+  Give {} -> Success: 2 results\n$ref|Health|id|class|name\nEngineTypeMatrixNode#n|3|n|Node3D|EngineTypeScript\nEngineTypeMatrixNode#n|3|n|Node3D|EngineTypeScript
+  GiveAsync {} -> Success: 2 results\n$ref|Health|id|class|name\nEngineTypeMatrixNode#n|3|n|Node3D|EngineTypeScript\nEngineTypeMatrixNode#n|3|n|Node3D|EngineTypeScript
 matrix EngineTypeMatrixNode: T[] empty
   Take {"value": "[]"} -> Success: ok
   Give {} -> Success: 0 results
   GiveAsync {} -> Success: 0 results
 matrix EngineTypeMatrixNode: List<T>
   Take {"value": "[ref(\u0022EngineTypeMatrixNode#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 1 result\n{Health:3,id:n,class:Node3D,name:EngineTypeScript}
-  GiveAsync {} -> Success: 1 result\n{Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  Give {} -> Success: 1 result\n{$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  GiveAsync {} -> Success: 1 result\n{$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
 matrix EngineTypeMatrixNode: List<T> empty
   Take {"value": "[]"} -> Success: ok
   Give {} -> Success: 0 results
   GiveAsync {} -> Success: 0 results
 matrix EngineTypeMatrixNode: T[]?
   Take {"value": "[ref(\u0022EngineTypeMatrixNode#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 1 result\n{Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  Give {} -> Success: 1 result\n{$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
 matrix EngineTypeMatrixNode: T[]? null
   Take {"value": null} -> Success: ok
   Give {} -> Success: 
@@ -5597,117 +5597,117 @@ matrix EngineTypeMatrixNode: T[]? omitted
   Give {} -> Success: 
 matrix EngineTypeMatrixNode: List<T>?
   Take {"value": "[ref(\u0022EngineTypeMatrixNode#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 1 result\n{Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  Give {} -> Success: 1 result\n{$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
 matrix EngineTypeMatrixNode: List<T>? null
   Take {"value": null} -> Success: ok
   Give {} -> Success: 
 matrix EngineTypeMatrixNode: T[][]
   Take {"value": "[[ref(\u0022EngineTypeMatrixNode#n\u0022)], []]"} -> Success: ok
-  Give {} -> Success: 2 results\n[{Health:3,id:n,class:Node3D,name:EngineTypeScript}]\n[]
-  GiveAsync {} -> Success: 2 results\n[{Health:3,id:n,class:Node3D,name:EngineTypeScript}]\n[]
+  Give {} -> Success: 2 results\n[EngineTypeMatrixNode#n(EngineTypeScript)]\n[]
+  GiveAsync {} -> Success: 2 results\n[EngineTypeMatrixNode#n(EngineTypeScript)]\n[]
 matrix EngineTypeMatrixNode: List<List<T>>
   Take {"value": "[[ref(\u0022EngineTypeMatrixNode#n\u0022)], []]"} -> Success: ok
-  Give {} -> Success: 2 results\n[{Health:3,id:n,class:Node3D,name:EngineTypeScript}]\n[]
-  GiveAsync {} -> Success: 2 results\n[{Health:3,id:n,class:Node3D,name:EngineTypeScript}]\n[]
+  Give {} -> Success: 2 results\n[EngineTypeMatrixNode#n(EngineTypeScript)]\n[]
+  GiveAsync {} -> Success: 2 results\n[EngineTypeMatrixNode#n(EngineTypeScript)]\n[]
 matrix EngineTypeMatrixNode: Dictionary<string, T>
   Take {"value": "{\u0022a\u0022: ref(\u0022EngineTypeMatrixNode#n\u0022), \u0022b c\u0022: ref(\u0022EngineTypeMatrixNode#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {a:{Health:3,id:n,class:Node3D,name:EngineTypeScript},"b c":{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
-  GiveAsync {} -> Success: {a:{Health:3,id:n,class:Node3D,name:EngineTypeScript},"b c":{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
+  Give {} -> Success: {a:EngineTypeMatrixNode#n(EngineTypeScript),"b c":EngineTypeMatrixNode#n(EngineTypeScript)}
+  GiveAsync {} -> Success: {a:EngineTypeMatrixNode#n(EngineTypeScript),"b c":EngineTypeMatrixNode#n(EngineTypeScript)}
 matrix EngineTypeMatrixNode: in a class
   Take {"value": "{Value: ref(\u0022EngineTypeMatrixNode#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
-  GiveAsync {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
+  Give {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
+  GiveAsync {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
 matrix EngineTypeMatrixNode: in a struct
   Take {"value": "{First: ref(\u0022EngineTypeMatrixNode#n\u0022), Second: ref(\u0022EngineTypeMatrixNode#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {First:{Health:3,id:n,class:Node3D,name:EngineTypeScript},Second:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
-  GiveAsync {} -> Success: {First:{Health:3,id:n,class:Node3D,name:EngineTypeScript},Second:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
+  Give {} -> Success: {First:EngineTypeMatrixNode#n(EngineTypeScript),Second:EngineTypeMatrixNode#n(EngineTypeScript)}
+  GiveAsync {} -> Success: {First:EngineTypeMatrixNode#n(EngineTypeScript),Second:EngineTypeMatrixNode#n(EngineTypeScript)}
 matrix EngineTypeMatrixNode: HashSet<T>
   Take {"value": "[ref(\u0022EngineTypeMatrixNode#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 1 result\n{Health:3,id:n,class:Node3D,name:EngineTypeScript}
-  GiveAsync {} -> Success: 1 result\n{Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  Give {} -> Success: 1 result\n{$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  GiveAsync {} -> Success: 1 result\n{$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
 matrix EngineTypeMatrixNode: IReadOnlyList<T>
   Take {"value": "[ref(\u0022EngineTypeMatrixNode#n\u0022), ref(\u0022EngineTypeMatrixNode#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 2 results\nHealth|id|class|name\n3|n|Node3D|EngineTypeScript\n3|n|Node3D|EngineTypeScript
-  GiveAsync {} -> Success: 2 results\nHealth|id|class|name\n3|n|Node3D|EngineTypeScript\n3|n|Node3D|EngineTypeScript
+  Give {} -> Success: 2 results\n$ref|Health|id|class|name\nEngineTypeMatrixNode#n|3|n|Node3D|EngineTypeScript\nEngineTypeMatrixNode#n|3|n|Node3D|EngineTypeScript
+  GiveAsync {} -> Success: 2 results\n$ref|Health|id|class|name\nEngineTypeMatrixNode#n|3|n|Node3D|EngineTypeScript\nEngineTypeMatrixNode#n|3|n|Node3D|EngineTypeScript
 matrix EngineTypeMatrixNode: IEnumerable<T>
   Take {"value": "[ref(\u0022EngineTypeMatrixNode#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 1 result\n{Health:3,id:n,class:Node3D,name:EngineTypeScript}
-  GiveAsync {} -> Success: 1 result\n{Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  Give {} -> Success: 1 result\n{$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  GiveAsync {} -> Success: 1 result\n{$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
 matrix EngineTypeMatrixNode: Dictionary<string, List<T>>
   Take {"value": "{\u0022a\u0022: [ref(\u0022EngineTypeMatrixNode#n\u0022)], \u0022b\u0022: []}"} -> Success: ok
-  Give {} -> Success: {a:[{Health:3,id:n,class:Node3D,name:EngineTypeScript}],b:[]}
-  GiveAsync {} -> Success: {a:[{Health:3,id:n,class:Node3D,name:EngineTypeScript}],b:[]}
+  Give {} -> Success: {a:[EngineTypeMatrixNode#n(EngineTypeScript)],b:[]}
+  GiveAsync {} -> Success: {a:[EngineTypeMatrixNode#n(EngineTypeScript)],b:[]}
 matrix EngineTypeMatrixNode: params T[]
   TakeParams {"value": "[ref(\u0022EngineTypeMatrixNode#n\u0022), ref(\u0022EngineTypeMatrixNode#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 2 results\nHealth|id|class|name\n3|n|Node3D|EngineTypeScript\n3|n|Node3D|EngineTypeScript
-  GiveAsync {} -> Success: 2 results\nHealth|id|class|name\n3|n|Node3D|EngineTypeScript\n3|n|Node3D|EngineTypeScript
+  Give {} -> Success: 2 results\n$ref|Health|id|class|name\nEngineTypeMatrixNode#n|3|n|Node3D|EngineTypeScript\nEngineTypeMatrixNode#n|3|n|Node3D|EngineTypeScript
+  GiveAsync {} -> Success: 2 results\n$ref|Health|id|class|name\nEngineTypeMatrixNode#n|3|n|Node3D|EngineTypeScript\nEngineTypeMatrixNode#n|3|n|Node3D|EngineTypeScript
 matrix EngineTypeMatrixNode: T[,]
   Take {"value": "[[ref(\u0022EngineTypeMatrixNode#n\u0022), ref(\u0022EngineTypeMatrixNode#n\u0022)]]"} -> Success: ok
-  Give {} -> Success: 1 result\n[{Health:3,id:n,class:Node3D,name:EngineTypeScript},{Health:3,id:n,class:Node3D,name:EngineTypeScript}]
-  GiveAsync {} -> Success: 1 result\n[{Health:3,id:n,class:Node3D,name:EngineTypeScript},{Health:3,id:n,class:Node3D,name:EngineTypeScript}]
+  Give {} -> Success: 1 result\n[EngineTypeMatrixNode#n(EngineTypeScript),EngineTypeMatrixNode#n(EngineTypeScript)]
+  GiveAsync {} -> Success: 1 result\n[EngineTypeMatrixNode#n(EngineTypeScript),EngineTypeMatrixNode#n(EngineTypeScript)]
 matrix EngineTypeMatrixNode: T[,] uneven
   Take {"value": "[[ref(\u0022EngineTypeMatrixNode#n\u0022)], []]"} -> Error: Parameter validation failed for tool 'Take': 'value': the rows differ in length. Expected [[EngineTypeMatrixNode]]
-  Give {} -> Success: 1 result\n[{Health:3,id:n,class:Node3D,name:EngineTypeScript}]
-  GiveAsync {} -> Success: 1 result\n[{Health:3,id:n,class:Node3D,name:EngineTypeScript}]
+  Give {} -> Success: 1 result\n[EngineTypeMatrixNode#n(EngineTypeScript)]
+  GiveAsync {} -> Success: 1 result\n[EngineTypeMatrixNode#n(EngineTypeScript)]
 matrix EngineTypeMatrixNode: property
   Take {"value": "{Value: ref(\u0022EngineTypeMatrixNode#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
-  GiveAsync {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
+  Give {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
+  GiveAsync {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
 matrix EngineTypeMatrixNode: init member
   Take {"value": "{Value: ref(\u0022EngineTypeMatrixNode#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
-  GiveAsync {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
+  Give {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
+  GiveAsync {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
 matrix EngineTypeMatrixNode: ctor member
   Take {"value": "{Value: ref(\u0022EngineTypeMatrixNode#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
-  GiveAsync {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
+  Give {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
+  GiveAsync {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
 matrix EngineTypeMatrixNode: record
   Take {"value": "{Value: ref(\u0022EngineTypeMatrixNode#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
-  GiveAsync {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
+  Give {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
+  GiveAsync {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
 matrix EngineTypeMatrixNode: record struct
   Take {"value": "{Value: ref(\u0022EngineTypeMatrixNode#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
-  GiveAsync {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
+  Give {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
+  GiveAsync {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
 matrix EngineTypeMatrixNode: readonly struct
   Take {"value": "{Value: ref(\u0022EngineTypeMatrixNode#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
-  GiveAsync {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
+  Give {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
+  GiveAsync {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
 matrix EngineTypeMatrixNode: tuple
   Take {"value": "{Item1: ref(\u0022EngineTypeMatrixNode#n\u0022), Item2: ref(\u0022EngineTypeMatrixNode#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Item1:{Health:3,id:n,class:Node3D,name:EngineTypeScript},Item2:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
-  GiveAsync {} -> Success: {Item1:{Health:3,id:n,class:Node3D,name:EngineTypeScript},Item2:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
+  Give {} -> Success: {Item1:EngineTypeMatrixNode#n(EngineTypeScript),Item2:EngineTypeMatrixNode#n(EngineTypeScript)}
+  GiveAsync {} -> Success: {Item1:EngineTypeMatrixNode#n(EngineTypeScript),Item2:EngineTypeMatrixNode#n(EngineTypeScript)}
 matrix EngineTypeMatrixNode: struct in a struct
   Take {"value": "{First: {First: ref(\u0022EngineTypeMatrixNode#n\u0022), Second: ref(\u0022EngineTypeMatrixNode#n\u0022)}, Second: {First: ref(\u0022EngineTypeMatrixNode#n\u0022)}}"} -> Success: ok
-  Give {} -> Success: {First:{First:{Health:3,id:n,class:Node3D,name:EngineTypeScript},Second:{Health:3,id:n,class:Node3D,name:EngineTypeScript}},Second:{First:{Health:3,id:n,class:Node3D,name:EngineTypeScript},Second:null}}
-  GiveAsync {} -> Success: {First:{First:{Health:3,id:n,class:Node3D,name:EngineTypeScript},Second:{Health:3,id:n,class:Node3D,name:EngineTypeScript}},Second:{First:{Health:3,id:n,class:Node3D,name:EngineTypeScript},Second:null}}
+  Give {} -> Success: {First:{First:EngineTypeMatrixNode#n(EngineTypeScript),Second:EngineTypeMatrixNode#n(EngineTypeScript)},Second:{First:EngineTypeMatrixNode#n(EngineTypeScript),Second:null}}
+  GiveAsync {} -> Success: {First:{First:EngineTypeMatrixNode#n(EngineTypeScript),Second:EngineTypeMatrixNode#n(EngineTypeScript)},Second:{First:EngineTypeMatrixNode#n(EngineTypeScript),Second:null}}
 matrix EngineTypeMatrixNode: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: ref(\u0022EngineTypeMatrixNode#n\u0022)}}}"} -> Success: ok
-  Give {} -> Success: {Value:{Value:{Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}}}
-  GiveAsync {} -> Success: {Value:{Value:{Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}}}
+  Give {} -> Success: {Value:{Value:{Value:EngineTypeMatrixNode#n(EngineTypeScript)}}}
+  GiveAsync {} -> Success: {Value:{Value:{Value:EngineTypeMatrixNode#n(EngineTypeScript)}}}
 matrix EngineTypeMatrixNode: W<List<W<T>>>
   Take {"value": "{Value: [{Value: ref(\u0022EngineTypeMatrixNode#n\u0022)}]}"} -> Success: ok
-  Give {} -> Success: {Value:[{Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}]}
-  GiveAsync {} -> Success: {Value:[{Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}]}
+  Give {} -> Success: {Value:[{Value:EngineTypeMatrixNode#n(EngineTypeScript)}]}
+  GiveAsync {} -> Success: {Value:[{Value:EngineTypeMatrixNode#n(EngineTypeScript)}]}
 matrix EngineTypeMatrixNode: object member
   Take {"value": "{Value: ref(\u0022EngineTypeMatrixNode#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
-  GiveAsync {} -> Success: {Value:{Health:3,id:n,class:Node3D,name:EngineTypeScript}}
+  Give {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
+  GiveAsync {} -> Success: {Value:EngineTypeMatrixNode#n(EngineTypeScript)}
 matrix EngineTypeMatrixNode: T wrong
   Take {"value": "{no_such_key: 1}"} -> Error: Parameter validation failed for tool 'Take': 'value': EngineTypeMatrixNode is an engine object and cannot be built from an object literal; pass an existing one (e.g. ref("…")). Expected EngineTypeMatrixNode — Godot object: id, class; give one as ref("Node3D#n"), godot.find("Name"), a node path "Level/Player" or a resource path "res://…"
-  Give {} -> Success: {Health:3,id:n,class:Node3D,name:EngineTypeScript}
-  GiveAsync {} -> Success: {Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  Give {} -> Success: {$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  GiveAsync {} -> Success: {$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
 matrix EngineTypeMatrixNode: List<T> wrong element
   Take {"value": "[ref(\u0022EngineTypeMatrixNode#n\u0022), {no_such_key: 1}]"} -> Error: Parameter validation failed for tool 'Take': 'value': [1]: EngineTypeMatrixNode is an engine object and cannot be built from an object literal; pass an existing one (e.g. ref("…")). Expected [EngineTypeMatrixNode]
-  Give {} -> Success: 1 result\n{Health:3,id:n,class:Node3D,name:EngineTypeScript}
-  GiveAsync {} -> Success: 1 result\n{Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  Give {} -> Success: 1 result\n{$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  GiveAsync {} -> Success: 1 result\n{$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
 matrix EngineTypeMatrixNode: T omitted default
   TakeOptional {} -> Success: ok
   Give {} -> Success: 
   GiveAsync {} -> Success: 
 matrix EngineTypeMatrixNode: T?
   Take {"value": "ref(\u0022EngineTypeMatrixNode#n\u0022)"} -> Success: ok
-  Give {} -> Success: {Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  Give {} -> Success: {$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
 matrix EngineTypeMatrixNode: T? null
   Take {"value": null} -> Success: ok
   Give {} -> Success: 
@@ -5716,12 +5716,12 @@ matrix EngineTypeMatrixNode: T? omitted
   Give {} -> Success: 
 matrix EngineTypeMatrixNode: T?[]
   Take {"value": "[ref(\u0022EngineTypeMatrixNode#n\u0022), null]"} -> Success: ok
-  Give {} -> Success: 2 results\n{Health:3,id:n,class:Node3D,name:EngineTypeScript}\nnull
-  GiveAsync {} -> Success: 2 results\n{Health:3,id:n,class:Node3D,name:EngineTypeScript}\nnull
+  Give {} -> Success: 2 results\n{$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}\nnull
+  GiveAsync {} -> Success: 2 results\n{$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}\nnull
 matrix EngineTypeMatrixNode: List<T?>
   Take {"value": "[null, ref(\u0022EngineTypeMatrixNode#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 2 results\nnull\n{Health:3,id:n,class:Node3D,name:EngineTypeScript}
-  GiveAsync {} -> Success: 2 results\nnull\n{Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  Give {} -> Success: 2 results\nnull\n{$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
+  GiveAsync {} -> Success: 2 results\nnull\n{$ref:EngineTypeMatrixNode#n,Health:3,id:n,class:Node3D,name:EngineTypeScript}
 matrix Resource: T
   Take {"value": "ref(\u0022Resource#n\u0022)"} -> Success: ok
   Give {} -> Success: Resource#n(EngineTypeResource)
@@ -8079,28 +8079,28 @@ matrix AudioStream: List<T?>
   GiveAsync {} -> Success: 2 results\nnull\nAudioStreamWAV#n(EngineTypeAudio)
 matrix EngineTypeGear: T
   Take {"value": "ref(\u0022EngineTypeGear#n\u0022)"} -> Success: ok
-  Give {} -> Success: {Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
-  GiveAsync {} -> Success: {Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  Give {} -> Success: {$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  GiveAsync {} -> Success: {$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
   Take {"value": "ref(\u0022EngineTypeGear#n\u0022)"} -> Success: ok
 matrix EngineTypeGear: T[]
   Take {"value": "[ref(\u0022EngineTypeGear#n\u0022), ref(\u0022EngineTypeGear#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 2 results\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
-  GiveAsync {} -> Success: 2 results\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  Give {} -> Success: 2 results\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  GiveAsync {} -> Success: 2 results\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
 matrix EngineTypeGear: T[] empty
   Take {"value": "[]"} -> Success: ok
   Give {} -> Success: 0 results
   GiveAsync {} -> Success: 0 results
 matrix EngineTypeGear: List<T>
   Take {"value": "[ref(\u0022EngineTypeGear#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 1 result\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
-  GiveAsync {} -> Success: 1 result\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  Give {} -> Success: 1 result\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  GiveAsync {} -> Success: 1 result\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
 matrix EngineTypeGear: List<T> empty
   Take {"value": "[]"} -> Success: ok
   Give {} -> Success: 0 results
   GiveAsync {} -> Success: 0 results
 matrix EngineTypeGear: T[]?
   Take {"value": "[ref(\u0022EngineTypeGear#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 1 result\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  Give {} -> Success: 1 result\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
 matrix EngineTypeGear: T[]? null
   Take {"value": null} -> Success: ok
   Give {} -> Success: 
@@ -8109,117 +8109,117 @@ matrix EngineTypeGear: T[]? omitted
   Give {} -> Success: 
 matrix EngineTypeGear: List<T>?
   Take {"value": "[ref(\u0022EngineTypeGear#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 1 result\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  Give {} -> Success: 1 result\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
 matrix EngineTypeGear: List<T>? null
   Take {"value": null} -> Success: ok
   Give {} -> Success: 
 matrix EngineTypeGear: T[][]
   Take {"value": "[[ref(\u0022EngineTypeGear#n\u0022)], []]"} -> Success: ok
-  Give {} -> Success: 2 results\n[{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}]\n[]
-  GiveAsync {} -> Success: 2 results\n[{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}]\n[]
+  Give {} -> Success: 2 results\n[EngineTypeGear#n(EngineTypeGear)]\n[]
+  GiveAsync {} -> Success: 2 results\n[EngineTypeGear#n(EngineTypeGear)]\n[]
 matrix EngineTypeGear: List<List<T>>
   Take {"value": "[[ref(\u0022EngineTypeGear#n\u0022)], []]"} -> Success: ok
-  Give {} -> Success: 2 results\n[{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}]\n[]
-  GiveAsync {} -> Success: 2 results\n[{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}]\n[]
+  Give {} -> Success: 2 results\n[EngineTypeGear#n(EngineTypeGear)]\n[]
+  GiveAsync {} -> Success: 2 results\n[EngineTypeGear#n(EngineTypeGear)]\n[]
 matrix EngineTypeGear: Dictionary<string, T>
   Take {"value": "{\u0022a\u0022: ref(\u0022EngineTypeGear#n\u0022), \u0022b c\u0022: ref(\u0022EngineTypeGear#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {a:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear},"b c":{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
-  GiveAsync {} -> Success: {a:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear},"b c":{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
+  Give {} -> Success: {a:EngineTypeGear#n(EngineTypeGear),"b c":EngineTypeGear#n(EngineTypeGear)}
+  GiveAsync {} -> Success: {a:EngineTypeGear#n(EngineTypeGear),"b c":EngineTypeGear#n(EngineTypeGear)}
 matrix EngineTypeGear: in a class
   Take {"value": "{Value: ref(\u0022EngineTypeGear#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
-  GiveAsync {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
+  Give {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
+  GiveAsync {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
 matrix EngineTypeGear: in a struct
   Take {"value": "{First: ref(\u0022EngineTypeGear#n\u0022), Second: ref(\u0022EngineTypeGear#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {First:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear},Second:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
-  GiveAsync {} -> Success: {First:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear},Second:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
+  Give {} -> Success: {First:EngineTypeGear#n(EngineTypeGear),Second:EngineTypeGear#n(EngineTypeGear)}
+  GiveAsync {} -> Success: {First:EngineTypeGear#n(EngineTypeGear),Second:EngineTypeGear#n(EngineTypeGear)}
 matrix EngineTypeGear: HashSet<T>
   Take {"value": "[ref(\u0022EngineTypeGear#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 1 result\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
-  GiveAsync {} -> Success: 1 result\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  Give {} -> Success: 1 result\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  GiveAsync {} -> Success: 1 result\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
 matrix EngineTypeGear: IReadOnlyList<T>
   Take {"value": "[ref(\u0022EngineTypeGear#n\u0022), ref(\u0022EngineTypeGear#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 2 results\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
-  GiveAsync {} -> Success: 2 results\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  Give {} -> Success: 2 results\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  GiveAsync {} -> Success: 2 results\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
 matrix EngineTypeGear: IEnumerable<T>
   Take {"value": "[ref(\u0022EngineTypeGear#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 1 result\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
-  GiveAsync {} -> Success: 1 result\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  Give {} -> Success: 1 result\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  GiveAsync {} -> Success: 1 result\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
 matrix EngineTypeGear: Dictionary<string, List<T>>
   Take {"value": "{\u0022a\u0022: [ref(\u0022EngineTypeGear#n\u0022)], \u0022b\u0022: []}"} -> Success: ok
-  Give {} -> Success: {a:[{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}],b:[]}
-  GiveAsync {} -> Success: {a:[{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}],b:[]}
+  Give {} -> Success: {a:[EngineTypeGear#n(EngineTypeGear)],b:[]}
+  GiveAsync {} -> Success: {a:[EngineTypeGear#n(EngineTypeGear)],b:[]}
 matrix EngineTypeGear: params T[]
   TakeParams {"value": "[ref(\u0022EngineTypeGear#n\u0022), ref(\u0022EngineTypeGear#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 2 results\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
-  GiveAsync {} -> Success: 2 results\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  Give {} -> Success: 2 results\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  GiveAsync {} -> Success: 2 results\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
 matrix EngineTypeGear: T[,]
   Take {"value": "[[ref(\u0022EngineTypeGear#n\u0022), ref(\u0022EngineTypeGear#n\u0022)]]"} -> Success: ok
-  Give {} -> Success: 1 result\n[{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear},{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}]
-  GiveAsync {} -> Success: 1 result\n[{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear},{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}]
+  Give {} -> Success: 1 result\n[EngineTypeGear#n(EngineTypeGear),EngineTypeGear#n(EngineTypeGear)]
+  GiveAsync {} -> Success: 1 result\n[EngineTypeGear#n(EngineTypeGear),EngineTypeGear#n(EngineTypeGear)]
 matrix EngineTypeGear: T[,] uneven
   Take {"value": "[[ref(\u0022EngineTypeGear#n\u0022)], []]"} -> Error: Parameter validation failed for tool 'Take': 'value': the rows differ in length. Expected [[EngineTypeGear]]
-  Give {} -> Success: 1 result\n[{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}]
-  GiveAsync {} -> Success: 1 result\n[{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}]
+  Give {} -> Success: 1 result\n[EngineTypeGear#n(EngineTypeGear)]
+  GiveAsync {} -> Success: 1 result\n[EngineTypeGear#n(EngineTypeGear)]
 matrix EngineTypeGear: property
   Take {"value": "{Value: ref(\u0022EngineTypeGear#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
-  GiveAsync {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
+  Give {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
+  GiveAsync {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
 matrix EngineTypeGear: init member
   Take {"value": "{Value: ref(\u0022EngineTypeGear#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
-  GiveAsync {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
+  Give {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
+  GiveAsync {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
 matrix EngineTypeGear: ctor member
   Take {"value": "{Value: ref(\u0022EngineTypeGear#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
-  GiveAsync {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
+  Give {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
+  GiveAsync {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
 matrix EngineTypeGear: record
   Take {"value": "{Value: ref(\u0022EngineTypeGear#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
-  GiveAsync {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
+  Give {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
+  GiveAsync {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
 matrix EngineTypeGear: record struct
   Take {"value": "{Value: ref(\u0022EngineTypeGear#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
-  GiveAsync {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
+  Give {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
+  GiveAsync {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
 matrix EngineTypeGear: readonly struct
   Take {"value": "{Value: ref(\u0022EngineTypeGear#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
-  GiveAsync {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
+  Give {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
+  GiveAsync {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
 matrix EngineTypeGear: tuple
   Take {"value": "{Item1: ref(\u0022EngineTypeGear#n\u0022), Item2: ref(\u0022EngineTypeGear#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Item1:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear},Item2:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
-  GiveAsync {} -> Success: {Item1:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear},Item2:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
+  Give {} -> Success: {Item1:EngineTypeGear#n(EngineTypeGear),Item2:EngineTypeGear#n(EngineTypeGear)}
+  GiveAsync {} -> Success: {Item1:EngineTypeGear#n(EngineTypeGear),Item2:EngineTypeGear#n(EngineTypeGear)}
 matrix EngineTypeGear: struct in a struct
   Take {"value": "{First: {First: ref(\u0022EngineTypeGear#n\u0022), Second: ref(\u0022EngineTypeGear#n\u0022)}, Second: {First: ref(\u0022EngineTypeGear#n\u0022)}}"} -> Success: ok
-  Give {} -> Success: {First:{First:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear},Second:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}},Second:{First:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear},Second:null}}
-  GiveAsync {} -> Success: {First:{First:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear},Second:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}},Second:{First:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear},Second:null}}
+  Give {} -> Success: {First:{First:EngineTypeGear#n(EngineTypeGear),Second:EngineTypeGear#n(EngineTypeGear)},Second:{First:EngineTypeGear#n(EngineTypeGear),Second:null}}
+  GiveAsync {} -> Success: {First:{First:EngineTypeGear#n(EngineTypeGear),Second:EngineTypeGear#n(EngineTypeGear)},Second:{First:EngineTypeGear#n(EngineTypeGear),Second:null}}
 matrix EngineTypeGear: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: ref(\u0022EngineTypeGear#n\u0022)}}}"} -> Success: ok
-  Give {} -> Success: {Value:{Value:{Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:"Array<int>[0]",id:n,class:Resource,name:EngineTypeGear}}}}
-  GiveAsync {} -> Success: {Value:{Value:{Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:"Array<int>[0]",id:n,class:Resource,name:EngineTypeGear}}}}
+  Give {} -> Success: {Value:{Value:{Value:EngineTypeGear#n(EngineTypeGear)}}}
+  GiveAsync {} -> Success: {Value:{Value:{Value:EngineTypeGear#n(EngineTypeGear)}}}
 matrix EngineTypeGear: W<List<W<T>>>
   Take {"value": "{Value: [{Value: ref(\u0022EngineTypeGear#n\u0022)}]}"} -> Success: ok
-  Give {} -> Success: {Value:[{Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:"Array<int>[0]",id:n,class:Resource,name:EngineTypeGear}}]}
-  GiveAsync {} -> Success: {Value:[{Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:"Array<int>[0]",id:n,class:Resource,name:EngineTypeGear}}]}
+  Give {} -> Success: {Value:[{Value:EngineTypeGear#n(EngineTypeGear)}]}
+  GiveAsync {} -> Success: {Value:[{Value:EngineTypeGear#n(EngineTypeGear)}]}
 matrix EngineTypeGear: object member
   Take {"value": "{Value: ref(\u0022EngineTypeGear#n\u0022)}"} -> Success: ok
-  Give {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
-  GiveAsync {} -> Success: {Value:{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}}
+  Give {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
+  GiveAsync {} -> Success: {Value:EngineTypeGear#n(EngineTypeGear)}
 matrix EngineTypeGear: T wrong
   Take {"value": "{no_such_key: 1}"} -> Error: Parameter validation failed for tool 'Take': 'value': EngineTypeGear is an engine object and cannot be built from an object literal; pass an existing one (e.g. ref("…")). Expected EngineTypeGear — Godot object: id, class; give one as ref("Node3D#n"), godot.find("Name"), a node path "Level/Player" or a resource path "res://…"
-  Give {} -> Success: {Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
-  GiveAsync {} -> Success: {Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  Give {} -> Success: {$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  GiveAsync {} -> Success: {$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
 matrix EngineTypeGear: List<T> wrong element
   Take {"value": "[ref(\u0022EngineTypeGear#n\u0022), {no_such_key: 1}]"} -> Error: Parameter validation failed for tool 'Take': 'value': [1]: EngineTypeGear is an engine object and cannot be built from an object literal; pass an existing one (e.g. ref("…")). Expected [EngineTypeGear]
-  Give {} -> Success: 1 result\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
-  GiveAsync {} -> Success: 1 result\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  Give {} -> Success: 1 result\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  GiveAsync {} -> Success: 1 result\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
 matrix EngineTypeGear: T omitted default
   TakeOptional {} -> Success: ok
   Give {} -> Success: 
   GiveAsync {} -> Success: 
 matrix EngineTypeGear: T?
   Take {"value": "ref(\u0022EngineTypeGear#n\u0022)"} -> Success: ok
-  Give {} -> Success: {Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  Give {} -> Success: {$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
 matrix EngineTypeGear: T? null
   Take {"value": null} -> Success: ok
   Give {} -> Success: 
@@ -8228,12 +8228,12 @@ matrix EngineTypeGear: T? omitted
   Give {} -> Success: 
 matrix EngineTypeGear: T?[]
   Take {"value": "[ref(\u0022EngineTypeGear#n\u0022), null]"} -> Success: ok
-  Give {} -> Success: 2 results\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\nnull
-  GiveAsync {} -> Success: 2 results\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\nnull
+  Give {} -> Success: 2 results\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\nnull
+  GiveAsync {} -> Success: 2 results\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}\nnull
 matrix EngineTypeGear: List<T?>
   Take {"value": "[null, ref(\u0022EngineTypeGear#n\u0022)]"} -> Success: ok
-  Give {} -> Success: 2 results\nnull\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
-  GiveAsync {} -> Success: 2 results\nnull\n{Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  Give {} -> Success: 2 results\nnull\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
+  GiveAsync {} -> Success: 2 results\nnull\n{$ref:EngineTypeGear#n,Axis:"(0, 1, 0)",Teeth:12,Icon:null,Ratios:[],id:n,class:Resource,name:EngineTypeGear}
 matrix Tween: T
   Take {"value": "ref(\u0022Tween#n\u0022)"} -> Success: ok
   Give {} -> Success: Tween#n
@@ -11078,24 +11078,24 @@ matrix Variant NodePath: List<T>? null
   Give {} -> Success: 
 matrix Variant NodePath: T[][]
   Take {"value": "[[{variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}], []]"} -> Success: ok
-  Give {} -> Success: 2 results\n[Level/Player]\n[]
-  GiveAsync {} -> Success: 2 results\n[Level/Player]\n[]
+  Give {} -> Success: 2 results\n["Level/Player"]\n[]
+  GiveAsync {} -> Success: 2 results\n["Level/Player"]\n[]
 matrix Variant NodePath: List<List<T>>
   Take {"value": "[[{variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}], []]"} -> Success: ok
-  Give {} -> Success: 2 results\n[Level/Player]\n[]
-  GiveAsync {} -> Success: 2 results\n[Level/Player]\n[]
+  Give {} -> Success: 2 results\n["Level/Player"]\n[]
+  GiveAsync {} -> Success: 2 results\n["Level/Player"]\n[]
 matrix Variant NodePath: Dictionary<string, T>
   Take {"value": "{\u0022a\u0022: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}, \u0022b c\u0022: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}"} -> Success: ok
-  Give {} -> Success: {a:Level/Player,"b c":Level/Player}
-  GiveAsync {} -> Success: {a:Level/Player,"b c":Level/Player}
+  Give {} -> Success: {a:"Level/Player","b c":"Level/Player"}
+  GiveAsync {} -> Success: {a:"Level/Player","b c":"Level/Player"}
 matrix Variant NodePath: in a class
   Take {"value": "{Value: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}"} -> Success: ok
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix Variant NodePath: in a struct
   Take {"value": "{First: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}, Second: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}"} -> Success: ok
-  Give {} -> Success: {First:Level/Player,Second:Level/Player}
-  GiveAsync {} -> Success: {First:Level/Player,Second:Level/Player}
+  Give {} -> Success: {First:"Level/Player",Second:"Level/Player"}
+  GiveAsync {} -> Success: {First:"Level/Player",Second:"Level/Player"}
 matrix Variant NodePath: HashSet<T>
   Take {"value": "[{variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}]"} -> Success: ok
   Give {} -> Success: 1 result\nLevel/Player
@@ -11110,63 +11110,63 @@ matrix Variant NodePath: IEnumerable<T>
   GiveAsync {} -> Success: 1 result\nLevel/Player
 matrix Variant NodePath: Dictionary<string, List<T>>
   Take {"value": "{\u0022a\u0022: [{variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}], \u0022b\u0022: []}"} -> Success: ok
-  Give {} -> Success: {a:[Level/Player],b:[]}
-  GiveAsync {} -> Success: {a:[Level/Player],b:[]}
+  Give {} -> Success: {a:["Level/Player"],b:[]}
+  GiveAsync {} -> Success: {a:["Level/Player"],b:[]}
 matrix Variant NodePath: params T[]
   TakeParams {"value": "[{variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}, {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}]"} -> Success: ok
   Give {} -> Success: 2 results\nLevel/Player\nLevel/Player
   GiveAsync {} -> Success: 2 results\nLevel/Player\nLevel/Player
 matrix Variant NodePath: T[,]
   Take {"value": "[[{variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}, {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}]]"} -> Success: ok
-  Give {} -> Success: 1 result\n[Level/Player,Level/Player]
-  GiveAsync {} -> Success: 1 result\n[Level/Player,Level/Player]
+  Give {} -> Success: 1 result\n["Level/Player","Level/Player"]
+  GiveAsync {} -> Success: 1 result\n["Level/Player","Level/Player"]
 matrix Variant NodePath: T[,] uneven
   Take {"value": "[[{variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}], []]"} -> Error: Parameter validation failed for tool 'Take': 'value': the rows differ in length. Expected [[Variant]]
-  Give {} -> Success: 1 result\n[Level/Player]
-  GiveAsync {} -> Success: 1 result\n[Level/Player]
+  Give {} -> Success: 1 result\n["Level/Player"]
+  GiveAsync {} -> Success: 1 result\n["Level/Player"]
 matrix Variant NodePath: property
   Take {"value": "{Value: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}"} -> Success: ok
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix Variant NodePath: init member
   Take {"value": "{Value: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}"} -> Success: ok
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix Variant NodePath: ctor member
   Take {"value": "{Value: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}"} -> Success: ok
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix Variant NodePath: record
   Take {"value": "{Value: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}"} -> Success: ok
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix Variant NodePath: record struct
   Take {"value": "{Value: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}"} -> Success: ok
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix Variant NodePath: readonly struct
   Take {"value": "{Value: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}"} -> Success: ok
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix Variant NodePath: tuple
   Take {"value": "{Item1: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}, Item2: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}"} -> Success: ok
-  Give {} -> Success: {Item1:Level/Player,Item2:Level/Player}
-  GiveAsync {} -> Success: {Item1:Level/Player,Item2:Level/Player}
+  Give {} -> Success: {Item1:"Level/Player",Item2:"Level/Player"}
+  GiveAsync {} -> Success: {Item1:"Level/Player",Item2:"Level/Player"}
 matrix Variant NodePath: struct in a struct
   Take {"value": "{First: {First: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}, Second: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}, Second: {First: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}}"} -> Success: ok
-  Give {} -> Success: {First:{First:Level/Player,Second:Level/Player},Second:{First:Level/Player,Second:null}}
-  GiveAsync {} -> Success: {First:{First:Level/Player,Second:Level/Player},Second:{First:Level/Player,Second:null}}
+  Give {} -> Success: {First:{First:"Level/Player",Second:"Level/Player"},Second:{First:"Level/Player",Second:null}}
+  GiveAsync {} -> Success: {First:{First:"Level/Player",Second:"Level/Player"},Second:{First:"Level/Player",Second:null}}
 matrix Variant NodePath: W<W<W<T>>>
   Take {"value": "{Value: {Value: {Value: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}}}"} -> Success: ok
-  Give {} -> Success: {Value:{Value:{Value:Level/Player}}}
-  GiveAsync {} -> Success: {Value:{Value:{Value:Level/Player}}}
+  Give {} -> Success: {Value:{Value:{Value:"Level/Player"}}}
+  GiveAsync {} -> Success: {Value:{Value:{Value:"Level/Player"}}}
 matrix Variant NodePath: W<List<W<T>>>
   Take {"value": "{Value: [{Value: {variantType: \u0022NodePath\u0022, value: \u0022Level/Player\u0022}}]}"} -> Success: ok
-  Give {} -> Success: {Value:[{Value:Level/Player}]}
-  GiveAsync {} -> Success: {Value:[{Value:Level/Player}]}
+  Give {} -> Success: {Value:[{Value:"Level/Player"}]}
+  GiveAsync {} -> Success: {Value:[{Value:"Level/Player"}]}
 matrix Variant NodePath: object member
-  Give {} -> Success: {Value:Level/Player}
-  GiveAsync {} -> Success: {Value:Level/Player}
+  Give {} -> Success: {Value:"Level/Player"}
+  GiveAsync {} -> Success: {Value:"Level/Player"}
 matrix Variant NodePath: T omitted default
   TakeOptional {} -> Success: ok
   Give {} -> Success: null
@@ -11945,7 +11945,7 @@ matrix Array`1: T
   Take {"value": "[[1, 2, 3], [4, 5, 6]]"} -> Success: ok
   Give {} -> Success: 2 results\n(1, 2, 3)\n(4, 5, 6)
   GiveAsync {} -> Success: 2 results\n(1, 2, 3)\n(4, 5, 6)
-  Take {"value": "2 results\n(1, 2, 3)\n(4, 5, 6)"} -> Error: Parameter validation failed for tool 'Take': 'value': expected Array<Vector3>. Expected [Vector3]
+  Take {"value": "2 results\n(1, 2, 3)\n(4, 5, 6)"} -> Error: Parameter validation failed for tool 'Take': 'value': the text of a result that was shortened or has several values is no value: give one whole value. Expected [Vector3]
 matrix Array`1: T[]
   Take {"value": "[[[1, 2, 3], [4, 5, 6]], [[1, 2, 3], [4, 5, 6]]]"} -> Success: ok
   Give {} -> Success: 2 results\n["(1, 2, 3)","(4, 5, 6)"]\n["(1, 2, 3)","(4, 5, 6)"]
@@ -12268,9 +12268,9 @@ exotic Action gives a delegate
 exotic MethodInfo gives a method
   Give {} -> Success: Void Declared()
 exotic ExoticMetadata gives a class of them
-  Give {} -> Success: {Kind:System.String,Good:1}
+  Give {} -> Success: {Kind:"System.String",Good:1}
 exotic ExoticMetadata is not the runtime's metadata
-  Give {} -> Success: {Kind:System.String,Good:1}
+  Give {} -> Success: {Kind:"System.String",Good:1}
 exotic List<Type> gives types
   Give {} -> Success: 2 results\nSystem.String\nGodot.Node3D
 exotic ExoticShapes takes {One: {$type: "ExoticSquare", Edge: 2}, Two: {$type: "ExoticSquare", Label: "x"}, Many: [{$type: "ExoticSquare", Edge: 3}]}
@@ -12290,7 +12290,7 @@ exotic ExoticShape refuses {$type: "ExoticSelf"}
 exotic ExoticShape refuses {$type: "ExoticSquar", Edge: 2}
   Take {"value": "{$type: \u0022ExoticSquar\u0022, Edge: 2}"} -> Error: Parameter validation failed for tool 'Take': 'value': no concrete type named 'ExoticSquar' derives from ExoticShape (did you mean 'ExoticSquare'?). Expected ExoticShape {Label string}
 exotic ExoticShapes gives the concrete members
-  Give {} -> Success: {One:{Label:"",Sides:4,Edge:2},Two:null,Many:null,Any:"(1, 2, 3)"}
+  Give {} -> Success: {One:{$type:ExoticSquare,Label:"",Sides:4,Edge:2},Two:null,Many:null,Any:"(1, 2, 3)"}
 exotic ExoticShadow takes {Same: 6}
   Take {"value": "{Same: 6}"} -> Success: ok
 exotic ExoticShadow takes {Value: "x"}
@@ -12323,7 +12323,7 @@ exotic ExoticConverted refuses {Minutes: 5}
 exotic ExoticConverted gives through its converter
   Give {} -> Success: 5m
 exotic EngineTypeBox<ExoticConverted> gives through its converter in a class
-  Give {} -> Success: {Value:5m}
+  Give {} -> Success: {Value:"5m"}
 exotic ExoticRecord takes {A: 1, At: [2, 3], Note: "n"}
   Take {"value": "{A: 1, At: [2, 3], Note: \u0022n\u0022}"} -> Success: ok
 exotic ExoticRecord round trip
@@ -12444,6 +12444,7 @@ exotic Variant refuses {variantType: "Rid", value: 5}
 exotic Variant takes {variantType: "Callable", other: 1}
   Take {"value": "{variantType: \u0022Callable\u0022, other: 1}"} -> Success: ok
 exotic Variant in JSON
+exotic the game's own resource where JSON has a Resource
 exotic Variant gives nothing
   Give {} -> Success: null
 exotic EngineTypeBox<Variant> gives nothing in a class
@@ -12495,6 +12496,6 @@ exotic EngineTypeBox<Duration> takes {Value: "7m"}
 exotic Duration gives the game's text
   Give {} -> Success: 5m
 exotic EngineTypeBox<Duration> gives the game's text in a class
-  Give {} -> Success: {Value:5m}
+  Give {} -> Success: {Value:"5m"}
 exotic Duration refuses soon
   Take {"value": "soon"} -> Error: Parameter validation failed for tool 'Take': 'value': a duration is written as "5m". Expected Duration — Duration: write as "5m"

@@ -202,7 +202,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Refuses<Func<int>>("{}");
             Gives<Action>("a delegate", () => Declared, "com.IvanMurzak.Godot.MCP.Tests.Project.Harness.EngineTypeExotic.Declared");
             Gives("a method", () => ((Action)Declared).Method, "Void Declared()");
-            Gives("a class of them", () => new ExoticMetadata(), "{Kind:System.String,Good:1}");
+            Gives("a class of them", () => new ExoticMetadata(), "{Kind:\"System.String\",Good:1}");
             Add("ExoticMetadata is not the runtime's metadata", async binding =>
             {
                 EngineTypeSlot<ExoticMetadata>.Value = new ExoticMetadata();
@@ -220,7 +220,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Refuses<ExoticShape>("{Label: \"x\"}", "ExoticShape", "$type");
             Refuses<ExoticShape>("{$type: \"ExoticSelf\"}", "ExoticSelf");
             Refuses<ExoticShape>("{$type: \"ExoticSquar\", Edge: 2}", "ExoticSquar");
-            Gives("the concrete members", () => new ExoticShapes { One = new ExoticSquare { Edge = 2 }, Any = new Vector3(1, 2, 3) }, "{One:{Label:\"\",Sides:4,Edge:2},Two:null,Many:null,Any:\"(1, 2, 3)\"}");
+            Gives("the concrete members", () => new ExoticShapes { One = new ExoticSquare { Edge = 2 }, Any = new Vector3(1, 2, 3) }, "{One:{$type:ExoticSquare,Label:\"\",Sides:4,Edge:2},Two:null,Many:null,Any:\"(1, 2, 3)\"}");
 
             Takes<ExoticShadow>("{Same: 6}", v => v.Same, 6);
             Takes<ExoticShadow>("{Value: \"x\"}", v => v.Value, "x");
@@ -245,7 +245,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Takes<ExoticConverted>("5m", v => v.Minutes, 5);
             Refuses<ExoticConverted>("{Minutes: 5}", "ExoticTextConverter");
             Gives("through its converter", () => new ExoticConverted { Minutes = 5 }, "5m");
-            Gives("through its converter in a class", () => new EngineTypeBox<ExoticConverted> { Value = new ExoticConverted { Minutes = 5 } }, "{Value:5m}");
+            Gives("through its converter in a class", () => new EngineTypeBox<ExoticConverted> { Value = new ExoticConverted { Minutes = 5 } }, "{Value:\"5m\"}");
 
             Takes<ExoticRecord>("{A: 1, At: [2, 3], Note: \"n\"}", v => v, new ExoticRecord(1, new Vector2(2, 3)) { Note = "n" });
             RoundTrips(() => new ExoticRecord(1, new Vector2(2, 3)) { Note = "n" });

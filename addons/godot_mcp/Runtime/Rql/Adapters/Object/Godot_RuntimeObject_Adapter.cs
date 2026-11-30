@@ -35,13 +35,15 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
         /// A Godot class (Node3D, StandardMaterial3D …): <c>id</c> is its identity, so in a result it reads as its reference
         /// (<c>{$ref: Node3D#12, name: …}</c>, the form <c>ref("Node3D#12")</c> takes back) instead of every C# member
         /// (Multiplayer peers, StringName internals …). A project's own class (a script node, a data Resource) keeps its own
-        /// members, written out in a result (a game has no query tool to read them otherwise); only the engine's are hidden.
+        /// members, written out in a result that is the object (a game has no query tool to read them otherwise; inside another value it is
+        /// its reference, as every object); only the engine's are hidden.
         /// </summary>
         protected override void Members(MemberTable<GodotObject> m)
         {
             m.Add<ulong>("id", o => o.GetInstanceId(), description: "Godot instance id (the number in $ref)")
              .Add<string>("class", o => o.GetClass(), description: "Godot class name, e.g. \"OmniLight3D\"")
              .Add<string?>("name", o => NameOf(o), description: "a node's name, a resource's path (or its name)");
+            m.Display("name");
             var godot = typeof(GodotObject).Assembly;
             if (m.Untyped.Type.Assembly != godot)
             {
@@ -51,7 +53,6 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             // The C# Name is a StringName; "name" reads it as text (and the two names would clash case-insensitively).
             m.HideWhere(member => member.Name == "Name" && member.Type == typeof(StringName));
             m.Identity("id");
-            m.Display("name");
         }
 
         internal static string? NameOf(GodotObject o) => o switch

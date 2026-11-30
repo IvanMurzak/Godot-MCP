@@ -229,7 +229,7 @@ RQL is the value layer of every tool, in the editor and in a game (`Runtime/Rql/
 binding and the in-game engine `GodotRqlRuntime`), so an exported game ships `Rql.*.dll` (a few hundred KB):
 
 ```xml
-<PackageReference Include="com.IvanMurzak.Rql" Version="0.5.1-dev.68ce9a2" />
+<PackageReference Include="com.IvanMurzak.Rql" Version="0.5.1-dev.bc816f8" />
 ```
 
 An older install wrote RQL with the editor-only condition; `install-plugin` drops it.

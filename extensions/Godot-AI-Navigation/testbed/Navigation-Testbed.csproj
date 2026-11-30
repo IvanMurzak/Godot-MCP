@@ -26,9 +26,9 @@
 
   <ItemGroup>
     <!-- Core MCP pins (the godot_mcp addon depends on these); keep in lockstep with the addon. -->
-    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.2-dev.88481e0" />
-    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="8.26.2-dev.88481e0" />
-    <PackageReference Include="com.IvanMurzak.Rql" Version="0.5.1-dev.68ce9a2" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.2-dev.218c1cc" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="8.26.2-dev.218c1cc" />
+    <PackageReference Include="com.IvanMurzak.Rql" Version="0.5.1-dev.bc816f8" />
     <PackageReference Include="com.IvanMurzak.CodeExec" Version="0.5.1" />
     <PackageReference Include="com.IvanMurzak.CodeExec.Roslyn" Version="0.5.1" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />

@@ -345,6 +345,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             await Takes("TakeNodeRef", Text($"godot.find(\"{TargetName}\")"), "id:" + node);
             await Takes("TakeNodeRef", Text("Level/Player"), "path:Level/Player");
             await Takes("TakeNodeRef", "{\"path\": \"Level/Player\"}", "path:Level/Player");
+            await Takes("TakeNodeRef", Text("12-3"), "path:12-3"); // names, no ids 9 and 2
+            await Takes("TakeNodeRef", Text("2/1"), "path:2/1");
+            await Refuses("TakeResourceRef", Text("12-3"), "12-3");
             await Refuses("TakeNodeRef", Text("res://a.tres"), "is a file path");
             await Takes("TakeResourceRef", Text("res://a.tres"), "path:res://a.tres");
             await Takes("TakeResourceRef", "{\"resourcePath\": \"res://a.tres\", \"instanceId\": 0}", "path:res://a.tres");

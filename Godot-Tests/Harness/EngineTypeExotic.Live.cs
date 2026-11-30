@@ -134,7 +134,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 var wrong = new (string json, Variant.Type type)[]
                 {
                     ("null", Variant.Type.Nil), ("{\"variantType\":\"Nil\"}", Variant.Type.Nil), ("5", Variant.Type.Int), ("\"(1, 2, 3)\"", Variant.Type.String),
-                    ("{\"variantType\":\"Vector3\",\"value\":[1,2,3]}", Variant.Type.Vector3), ("\"{variantType: \\\"Vector3\\\", value: [1, 2, 3]}\"", Variant.Type.Vector3), ("\"[1\"", Variant.Type.String),
+                    ("{\"variantType\":\"Vector3\",\"value\":[1,2,3]}", Variant.Type.Vector3), ("\"{variantType: \\\"Vector3\\\", value: [1, 2, 3]}\"", Variant.Type.Vector3), ("\"[1\"", Variant.Type.String), ("\"2020-01-02\"", Variant.Type.String), ("\"-5\"", Variant.Type.Int),
                 }.Where(c => Read(c.json).VariantType != c.type).Select(c => c.json + " is " + Read(c.json).VariantType).ToList();
                 try { wrong.Add("accepted " + Read("\"{variantType: \\\"Vektor3\\\", value: 1}\"").VariantType); }
                 catch (System.Text.Json.JsonException refused) { if (!refused.Message.Contains("Vektor3")) wrong.Add(refused.Message); }
@@ -181,7 +181,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Takes<List<Duration>>("[\"5m\", \"6m\"]", v => v[1], new Duration(6), live: true);
             Takes<EngineTypeBox<Duration>>("{Value: \"7m\"}", v => v.Value, new Duration(7), live: true);
             Gives("the game's text", () => new Duration(5), "5m", live: true);
-            Gives("the game's text in a class", () => new EngineTypeBox<Duration> { Value = new Duration(5) }, "{Value:5m}", live: true);
+            Gives("the game's text in a class", () => new EngineTypeBox<Duration> { Value = new Duration(5) }, "{Value:\"5m\"}", live: true);
             Refuses<Duration>(true, "soon", "a duration is written as");
         }
 

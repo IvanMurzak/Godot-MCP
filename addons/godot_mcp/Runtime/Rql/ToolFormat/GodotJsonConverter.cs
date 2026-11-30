@@ -90,6 +90,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
                 if (reader.TokenType != JsonTokenType.String) return base.Read(ref reader, type, options);
                 var copy = reader;
                 var json = JsonElement.ParseValue(ref copy);
+                if (GodotRqlHost.IsArithmetic(json)) return global::Godot.Variant.From(json.GetString()!);
                 if (!GodotRqlHost.IsVariantLiteral(json)) return base.Read(ref reader, type, options);
                 reader = copy;
                 return Evaluate(json);
@@ -98,6 +99,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             public override object? ReadAsPropertyName(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
             {
                 var json = JsonSerializer.SerializeToElement(reader.GetString());
+                if (GodotRqlHost.IsArithmetic(json)) return global::Godot.Variant.From(json.GetString()!);
                 return GodotRqlHost.IsVariantLiteral(json) ? Evaluate(json) : base.ReadAsPropertyName(ref reader, type, options);
             }
 

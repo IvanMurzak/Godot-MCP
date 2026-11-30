@@ -68,9 +68,9 @@
     testbed in lockstep.
   -->
   <ItemGroup>
-    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.2-dev.88481e0" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.2-dev.218c1cc" />
     <!-- RQL is editor-only: its runtime assets stay private, so a consumer's game export ships no RQL DLL. -->
-    <PackageReference Include="com.IvanMurzak.Rql" Version="0.5.1-dev.68ce9a2" PrivateAssets="runtime;contentfiles;analyzers;build" />
+    <PackageReference Include="com.IvanMurzak.Rql" Version="0.5.1-dev.bc816f8" PrivateAssets="runtime;contentfiles;analyzers;build" />
   </ItemGroup>
 
   <!--

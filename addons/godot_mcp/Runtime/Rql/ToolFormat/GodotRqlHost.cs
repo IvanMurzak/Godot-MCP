@@ -134,6 +134,19 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             catch (Exception) { return false; } // no expression: the text itself
         }
 
+        /// <summary>Whether <paramref name="json"/> is text that RQL would calculate (<c>12-3</c>, <c>2020-01-02</c>, <c>2/1</c>); a negative number is one.</summary>
+        internal static bool IsArithmetic(JsonElement json)
+        {
+            if (json.ValueKind != JsonValueKind.String) return false;
+            try { return global::Rql.RqlParser.ParseValue(Text(json)) is global::Rql.OpExpr { Op: not "neg" }; }
+            catch (Exception) { return false; } // no expression
+        }
+
+        /// <summary>The text as an RQL string.</summary>
+        internal static JsonElement Quoted(JsonElement text) => JsonSerializer.SerializeToElement(JsonSerializer.Serialize(Text(text), Plain));
+
+        private static readonly JsonSerializerOptions Plain = new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
         /// <summary>A JSON string's text; "" for one with half a surrogate pair, which System.Text.Json refuses to read (it is no data and no literal).</summary>
         internal static string Text(JsonElement json)
         {

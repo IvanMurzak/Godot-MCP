@@ -534,6 +534,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 if (give == null) continue;
                 (status, text) = await EngineTypeCases.CallAsync(tools, give.Name, "{}");
                 if (status != ResponseStatus.Success) return $"{give.Name} failed: {text}";
+                // In the editor a resource is named by its path, which these have none of: its reference names it.
+                if (row.ObjectId is { } id && text.Contains(id + "()", StringComparison.Ordinal)) continue;
                 if (shape.Texts.FirstOrDefault(t => !text.Contains(t, StringComparison.Ordinal)) is { } missing) return $"{give.Name}: no {missing} in {text}";
             }
             // The text of a Variant is its value's: which type of value it was is not in it.
