@@ -53,25 +53,10 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
 
         private static string More(int count) => count.ToString(CultureInfo.InvariantCulture);
 
-        // GDScript's is_same (the same native collection, not an equal one): C# has no binding of it.
-        private static Expression? _isSame;
-
-        private static bool IsSame(Variant a, Variant b)
-        {
-            if (a.VariantType != b.VariantType) return false;
-            if (_isSame == null)
-            {
-                var expression = new Expression();
-                expression.Parse("is_same(a, b)", new[] { "a", "b" });
-                _isSame = expression;
-            }
-            return _isSame.Execute(new global::Godot.Collections.Array { a, b }).AsBool();
-        }
-
         private static JsonNode Guarded(Variant container, Func<JsonNode> encode)
         {
             foreach (var outer in Outer)
-                if (IsSame(outer, container)) return JsonValue.Create("…");
+                if (GodotExpressions.IsSame(outer, container)) return JsonValue.Create("…");
             Outer.Add(container);
             try { return encode(); }
             finally { Outer.RemoveAt(Outer.Count - 1); }

@@ -63,6 +63,11 @@ handshake + tool dispatch, and in-game runtime-error capture:
   the in-game binding here, through the editor's by `scripts/smoke_csharp_exec.py` and engine-free in xUnit, and again
   without the binding (`GodotJsonConverter`), plus prompt arguments and every `NodeRef` / `ResourceRef` form; known gaps are
   listed as `KnownIssues`.
+- `Harness/EngineTypeExotic*.cs` — what the matrix has no row for: odd user types, freed and queued nodes, cycles, Variant kinds, a
+  game's own `IRqlModule` (`EngineTypeGameModule.cs`). A known issue that holds fails the run, so the lists cannot go stale;
+  the run prints its coverage counts. `GODOT_MCP_HARNESS_FILTER=<text>` runs only the cases whose name holds it.
+- `Harness/CrashSweep.*` — the crash sweep (below); a sample of it runs in the harness (game and editor).
+- `Harness/Goldens.*` — the golden recorder (below).
 - `Harness/Faulty.gd` — a small call chain whose innermost frame calls a nonexistent
   method, producing a genuine engine GDScript runtime error with a deep multi-frame
   backtrace (issue #163) on Godot 4.5+.
@@ -81,6 +86,22 @@ degradation (no engine logger, frames null) while the C# channel still captures.
 After the game, the same job boots a headless **editor** twice against that server for the live editor smokes:
 `scripts/smoke_rql.py` (RQL tools) and `scripts/smoke_csharp_exec.py` (`csharp-exec`: Code-Exec + Roslyn; its
 fixture game type is written by `--prepare` before the C# build). Both run on every matrix version.
+
+## Crash sweep and goldens (local, not in CI)
+
+Both take a copy of this project with the addon, imported and built with the SDK of the Godot binary ("Local run" below):
+
+```bash
+python scripts/crash_sweep.py --godot <mono console binary> --project <copy> --env game     # ~15 s
+python scripts/crash_sweep.py --godot <mono console binary> --project <copy> --env editor   # ~100 s
+python scripts/goldens.py     --godot <mono console binary> --project <copy>                # compare; --record writes them
+```
+
+The sweep takes every public type of GodotSharp (and GodotSharpEditor) through RQL in child processes: read, write (editor), show,
+describe, recurse, free, use as argument and result. A crash, hang, exception, engine error line or leaked orphan node fails it;
+`fixtures/crash-sweep-known.json` lists the findings that are the engine's own, with the reason.
+`GODOT_MCP_SWEEP_PLANT_CRASH` / `_HANG` = the name of an operation prove that it finds one. The goldens
+(`fixtures/goldens/`, Godot 4.5.1) are tools/list, the type texts and every answer, for the proof that a refactor changes no byte an agent sees.
 
 ## Local run
 

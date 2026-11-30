@@ -313,8 +313,6 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             string? error = null;
             if (!OnMain(() => TryEvaluate(value, type, out result, out error)))
                 throw Refused(parameter, error, target);
-            // RQL makes a T[] of a list where a T[,] is expected.
-            if (result != null && !target.IsInstanceOfType(result)) throw Refused(parameter, "a " + TypeModel.FriendlyName(target) + " takes no list", target);
             converted = result;
             return true;
         }
@@ -334,17 +332,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
                 error = null;
                 return true;
             }
-            try
-            {
-                if (Engine.TryEvaluateValue(text, type, out result, out error)) return true; // the declared type: "null" is a value of a Vector3?
-            }
-            // A value that a collection or a setter of the engine refuses by throwing: an error of this parameter, as any refusal.
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                result = null;
-                error = (ex as TargetInvocationException)?.InnerException?.Message ?? ex.Message;
-                return false;
-            }
+            if (Engine.TryEvaluateValue(text, type, out result, out error)) return true; // the declared type: "null" is a value of a Vector3?
             // A reference that did not resolve is an error, never a name or a path.
             if (!isText || ReferenceCall.IsMatch(text)) return false;
             // Text is a value of a Variant: a list or object literal that is refused must not become one.

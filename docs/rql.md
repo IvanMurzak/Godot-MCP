@@ -209,6 +209,15 @@ ReflectorNet's JSON schemas and results) is gone, and an old config's `toolForma
 - Installation: the `configurePlugin` callback `GodotMcpPlugin` gives the `GodotMcpConnection` constructor runs
   `RqlInstaller.Install` and the configuration it returns, after building each plugin; a failure means no connection.
 
+## A game's own types
+
+A public `IRqlModule` in the game's assemblies (any namespace but the addon's `com.IvanMurzak.Godot.MCP.*`) is found in the editor
+and in the running game, so a game type with its own `RqlTypeAdapter` reads the same in both. The addon's and its extensions'
+modules are editor-only and left out of a game, also of one run from the editor. `[Obsolete]` members and `[NonSerialized]`
+fields are no RQL members of any type; `[RqlIgnore]`, `[RqlReadOnly]` and the other RQL attributes apply as in RQL. A member whose
+getter makes Godot print an error in an ordinary state (`Godot_GuardedMembers_Adapter`) answers without asking Godot then.
+A Variant argument of a type its literal cannot say is `{variantType: "Vector3", value: [1, 2, 3]}`.
+
 ## Hot reload
 
 The RQL assemblies are NuGet dependencies, which the addon's resolver loads into the default (non-collectible) load
@@ -245,6 +254,8 @@ the reload still unloads.
   of a game run from the editor (skipped where the runner cannot start the game).
 - `scripts/smoke_rql_semantics.py` (run by `smoke_rql.py`): boolean conditions, Godot class names in `$type` / `$ref` /
   `is`, hints naming `rql-mutate`, group `items`, list equality, the `max_targets` range and `unchanged` receipts.
+- `scripts/crash_sweep.py` and `scripts/goldens.py` (local, [`Godot-Tests/README.md`](../Godot-Tests/README.md)): every public Godot
+  type through RQL in child processes, and the byte-for-byte record of what an agent sees.
 - The extension suite (`test_extensions.yml`, `scripts/extension_live.py`) runs every extension's live manifest in
   the default `Rql` format: each module's guide examples in order, read-backs, and rejected values (`expectFailure`).
 

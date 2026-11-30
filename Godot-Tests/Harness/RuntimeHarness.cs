@@ -400,6 +400,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 report.EngineTypeCasesRun = run;
                 report.RqlToolValueFailures.AddRange(failures.Select(f => "engine types: " + f));
                 GD.Print($"[harness] engine types: run={run} skipped={skipped} failures={failures.Count}.");
+                GD.Print("[harness] engine types coverage: " + EngineTypeMatrix.Coverage(live: true));
                 foreach (var failure in failures) GD.Print("[harness] engine types FAIL " + failure);
             }
             catch (Exception ex)

@@ -24,11 +24,12 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
     /// </summary>
     internal static class GodotVariants
     {
-        /// <summary>The CLR value of a Variant (null for Nil); a Godot array reads as a live view of the values its Variants hold.</summary>
+        /// <summary>The CLR value of a Variant (null for Nil and a freed object); a Godot array reads as a live view of the values its Variants hold.</summary>
         public static object? ToClr(Variant v) => v.VariantType switch
         {
             Variant.Type.Nil => null,
             Variant.Type.Array => Elements(v.AsGodotArray()),
+            Variant.Type.Object => GodotExpressions.IsValid(v) ? v.Obj : null,
             _ => v.Obj,
         };
 

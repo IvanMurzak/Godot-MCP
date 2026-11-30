@@ -476,6 +476,36 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             "tuple", "object member", "T wrong", "List<T> wrong element",
         };
 
+        static (EngineTypeRow row, string shape) Cell(string name)
+        {
+            var at = name.IndexOf(": ", StringComparison.Ordinal);
+            return (Rows.Single(r => r.Type == name[..at]), name[(at + 2)..]);
+        }
+
+        /// <summary>The counts of the table: how many cells of which kind there are.</summary>
+        public static string Coverage(bool live)
+        {
+            var names = Names(live).ToList();
+            var holding = names.Where(n => KnownIssue(n) == null).Select(n => Cell(n)).Select(c => c.row.Shape(c.shape)).ToList();
+            var exotic = EngineTypeExotic.All.Where(c => live || !c.Live).ToList();
+            return $"types={Rows.Count(r => live || !r.Live)} shapes={names.Select(n => Cell(n).shape).Distinct().Count()} cells={names.Count} "
+                + $"(argument taken {holding.Count(s => s.Refused == null && !s.ResultOnly)}, refused {holding.Count(s => s.Refused != null)}, result {holding.Count}, round trip {holding.Count(s => s.RoundTrip)}, "
+                + $"unsupported {names.Count - holding.Count}) without the binding={names.Count(IsJsonCell)} cases={EngineTypeCases.All.Count(c => live || !c.Live)} "
+                + $"(unsupported {EngineTypeCases.All.Count(c => c.KnownIssue != null)}) exotic={exotic.Count} (unsupported {exotic.Count(c => c.KnownIssue != null)})";
+        }
+
+        /// <summary>The argument types of one cell as tools/list shows them.</summary>
+        public static async Task<string> TypeTextAsync(IToolBinding binding, string name)
+        {
+            var (row, shape) = Cell(name);
+            var reflector = new Reflector();
+            var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, new ToolRunnerCollection(reflector, null)) { ToolBinding = binding };
+            var take = row.Shape(shape).Take;
+            tools.AddTool(take.Name, RunTool.CreateFromStaticMethod(reflector, null, take.Name, take));
+            var listed = (await tools.RunListTool(new RequestListTool())).Value!.Single();
+            return $"{name}\n  {listed.Description?.Replace("\r\n", "\n").Replace("\n", "\n  ")}\n  {listed.InputSchema.GetRawText()}";
+        }
+
         /// <summary>
         /// What is wrong with one cell; null = it holds: the schema says what is required, the argument reaches the method, the
         /// result reaches the agent (sync and async), and what was returned is accepted back.

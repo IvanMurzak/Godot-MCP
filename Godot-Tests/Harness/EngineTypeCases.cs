@@ -153,6 +153,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             if (live) await Check("references", () => ReferencesFailureAsync(tools));
             await Check("results", () => ResultsFailureAsync(tools));
             await Check("late tools", () => LateToolsFailureAsync(tools));
+            OnMainThread = false;
             return (run, skipped, failures);
         }
 
@@ -173,7 +174,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             {
                 var (run, skipped, failures) = await RunAllAsync(
                     tools => Editor.Rql.ToolFormat.RqlToolBinding.Instance.Install(tools, Editor.Rql.ToolFormat.RqlToolBinding.Instance.Escaping), live: true);
-                return $"failures={failures.Count} run={run} skipped={skipped}\n" + string.Join("\n", failures);
+                return $"failures={failures.Count} run={run} skipped={skipped}\n{EngineTypeMatrix.Coverage(live: true)}\n" + string.Join("\n", failures);
             }
             finally
             {
@@ -323,6 +324,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             return null;
         }
 
+        /// <summary>Gets every call and its answer (<c>Goldens</c>).</summary>
+        internal static Action<string>? Observe;
+
         /// <summary>Make the calls on the calling thread.</summary>
         internal static bool OnMainThread;
 
@@ -335,7 +339,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             var call = OnMainThread ? tools.RunCallTool(new RequestCallTool(tool, args)) : Task.Run(() => tools.RunCallTool(new RequestCallTool(tool, args)));
             if (await Task.WhenAny(call, Task.Delay(TimeSpan.FromSeconds(30))) != call) return (ResponseStatus.Error, "did not finish within 30 s");
             var response = (await call).Value!;
-            return (response.Status, string.Join("\n", response.Content.Select(c => c.Text)));
+            var text = string.Join("\n", response.Content.Select(c => c.Text));
+            Observe?.Invoke($"{tool} {json} -> {response.Status}: {text}");
+            return (response.Status, text);
         }
 
         // Exact equality, member by member for the suite's classes and collections (Equals is exact, unlike IsEqualApprox).
