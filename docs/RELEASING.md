@@ -287,9 +287,9 @@ in this repo):
 
 | Package | Version | Role |
 | --- | --- | --- |
-| `com.IvanMurzak.McpPlugin` | `8.26.2-dev.218c1cc` | MCP plugin client (transitively pulls `McpPlugin.Common`) |
-| `com.IvanMurzak.McpPlugin.Rql` | `8.26.2-dev.218c1cc` | RQL layer of McpPlugin: tool schemas, arguments and results |
-| `com.IvanMurzak.Rql` | `0.5.1-dev.bc816f8` | RQL, the value layer of every tool, editor and game (licensed separately under PolyForm Shield) |
+| `com.IvanMurzak.McpPlugin` | `8.26.2-dev.f2e6bc8` | MCP plugin client (transitively pulls `McpPlugin.Common`) |
+| `com.IvanMurzak.McpPlugin.Rql` | `8.26.2-dev.f2e6bc8` | RQL layer of McpPlugin: tool schemas, arguments and results |
+| `com.IvanMurzak.Rql` | `0.5.1-dev.e415d6c` | RQL, the value layer of every tool, editor and game (licensed separately under PolyForm Shield) |
 | `com.IvanMurzak.CodeExec` + `com.IvanMurzak.CodeExec.Roslyn` | `0.5.1` | Code-Exec runtime + source-only Roslyn adapter behind `csharp-exec` (PolyForm Shield) |
 | `Microsoft.CodeAnalysis.CSharp` | `4.12.0` | Roslyn for `csharp-exec`; 4.12 keeps its dependencies at the .NET 8 framework versions |
 

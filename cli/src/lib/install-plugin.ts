@@ -345,17 +345,9 @@ function patchConsumerCsproj(
   }
 
   warnings.push(...removedPackageWarnings(retired.changes, csprojPath));
-  // The first addon without the retired packages: an extension package of the time before depends on them, so they would
-  // come back transitively.
+  // The first addon without the retired packages.
   const crossed = retired.changes.length > 0 || pkgPatched.changes.some((c) => c.action === 'added' && COMPANION_PACKAGES.some((p) => p.package === c.id));
-  const pinned = crossed ? pinnedExtensions(pkgPatched.text) : [];
-  const gone = RETIRED_PACKAGES.filter((r) => !deps.refs.some((ref) => ref.id === r.package)).map((r) => r.package).join(', ');
-  if (pinned.length > 0 && gone !== '') {
-    warnings.push(
-      `Pinned extensions can still bring ${gone} (compile errors CS0433: a type exists in both): ${pinned.join(', ')}. ` +
-        'Set their Version to "*", or to a version released after this addon.',
-    );
-  }
+  if (crossed) warnings.push(...pinnedExtensionWarnings(pkgPatched.text, deps.refs));
 
   return {
     csprojPath,
@@ -384,6 +376,17 @@ function removedPackageWarnings(changes: readonly CsprojPatchChange[], csprojPat
   });
 }
 
+/** An extension package of the time before depends on the retired packages, so it brings them back transitively. */
+function pinnedExtensionWarnings(csprojText: string, refs: readonly { id: string }[]): string[] {
+  const gone = RETIRED_PACKAGES.filter((r) => !refs.some((ref) => ref.id === r.package)).map((r) => r.package).join(', ');
+  const pinned = pinnedExtensions(csprojText);
+  if (pinned.length === 0 || gone === '') return [];
+  return [
+    `Pinned extensions can still bring ${gone} (compile errors CS0433: a type exists in both): ${pinned.join(', ')}. ` +
+      'Set their Version to "*", or to a version released after this addon.',
+  ];
+}
+
 /**
  * Take the retired packages out of a project whose addon has no use for them, without reinstalling the addon: `update` of an
  * older godot-cli brings the new addon but knows nothing of them. Nothing for an addon that does not say what it needs.
@@ -394,7 +397,7 @@ export function removeRetiredPackages(projectPath: string, dryRun: boolean): { c
   if (csprojPath === null || deps.origin !== 'addon-manifest') return { changes: [], warnings: [] };
   const { text, changed, changes } = removeRetiredPackageReferences(fs.readFileSync(csprojPath, 'utf-8'), deps.refs);
   if (changed && !dryRun) fs.writeFileSync(csprojPath, text);
-  return { changes, warnings: dryRun ? [] : removedPackageWarnings(changes, csprojPath) };
+  return { changes, warnings: dryRun || !changed ? [] : [...removedPackageWarnings(changes, csprojPath), ...pinnedExtensionWarnings(text, deps.refs)] };
 }
 
 /** The extension packages a csproj takes at a concrete version, as `id version`. */

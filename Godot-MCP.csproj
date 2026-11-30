@@ -16,10 +16,10 @@
     below come from prerelease-packages/ (Directory.Build.props).
   -->
   <ItemGroup>
-    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.2-dev.218c1cc" />
-    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="8.26.2-dev.218c1cc" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.2-dev.f2e6bc8" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="8.26.2-dev.f2e6bc8" />
     <!-- RQL is the value layer of every tool, in the editor and in a game (GodotMcpRuntime), so it ships in exports too. -->
-    <PackageReference Include="com.IvanMurzak.Rql" Version="0.5.1-dev.bc816f8" />
+    <PackageReference Include="com.IvanMurzak.Rql" Version="0.5.1-dev.e415d6c" />
   </ItemGroup>
 
   <!--

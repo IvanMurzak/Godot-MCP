@@ -10,7 +10,6 @@
 #nullable enable
 using System;
 using com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters;
-using com.IvanMurzak.Godot.MCP.Reflection;
 using Rql.Execution;
 
 namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
@@ -35,8 +34,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
 
             RefuseSignalLiterals(ctx.Engine.Mutations);
 
-            foreach (var adapter in ObsoleteMembers_Adapter.All(GodotAssemblyUtils.AllAssemblies)) ctx.AddAdapter(adapter);
-            ctx.AddAdapter(new Godot_GuardedMembers_Adapter())
+            ctx.AddAdapter(new Object_Adapter())
+               .AddAdapter(new Godot_GuardedMembers_Adapter())
                .AddAdapter(new Godot_FontFile_Adapter())
                .AddAdapter(new Clr_Delegate_Adapter());
 

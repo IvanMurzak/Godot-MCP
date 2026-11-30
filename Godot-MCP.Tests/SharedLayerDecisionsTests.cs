@@ -105,7 +105,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [InlineData("Optional", "{}", "none")]
         [InlineData("Optional", "{\"v\": [1, 2]}", "(1, 2)")]
         [InlineData("Required", "{\"v\": null}", "!'v': null is not allowed. Expected Vector2 — ")]
-        [InlineData("Required", "{\"v\": \"null\"}", "!'v': null is not allowed for Vector2. Expected Vector2 — ")]
+        [InlineData("Required", "{\"v\": \"null\"}", "!'v': null is not allowed for Vector2: expected (x, y) or [x, y]. Expected Vector2 — ")]
         [InlineData("Json", "{\"e\": {\"a\": [1, \"b\", null]}}", "{\"a\": [1, \"b\", null]}")]
         [InlineData("Json", "{\"e\": \"text\"}", "\"text\"")]
         [InlineData("Node", "{\"n\": {\"a\": [1, true]}}", "{\"a\":[1,true]}")]
@@ -151,6 +151,17 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             EngineTypeCases.CallAsync(tools, "Required", "{\"v\": \"ref(1)\"}").GetAwaiter().GetResult();
             Assert.True(hops > 0);
         }
+
+        [Theory]
+        [InlineData("12-3", true)]
+        [InlineData("2020-01-02", true)]
+        [InlineData("2/1", true)]
+        [InlineData("-5", false)]
+        [InlineData("5", false)]
+        [InlineData("[1, 2]", false)]
+        [InlineData("ref(\"Node3D#12\").Health + 5", false)] // meant as an expression
+        public void ANameThatReadsAsArithmeticIsText(string text, bool arithmetic) =>
+            Assert.Equal(arithmetic, GodotRqlHost.IsArithmetic(JsonSerializer.SerializeToElement(text)));
 
         /// <summary>The editor plugin makes its reflector (prompts, resources) before its engine is installed, and again when it reconnects.</summary>
         [Fact]

@@ -50,14 +50,14 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         // Implemented again (the package's is not virtual).
         bool IToolBinding.TryConvert(MethodInfo method, ParameterInfo parameter, JsonElement value, out object? converted)
         {
-            var type = parameter.ParameterType;
+            var type = Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType;
             // "12-3" is the name or the text, not the id or the number 9 (RQL has that rule for object).
             if ((type == typeof(global::Godot.Variant) || type == typeof(NodeRef) || type == typeof(ResourceRef)) && GodotRqlHost.IsArithmetic(value))
                 return TryConvert(method, parameter, GodotRqlHost.Quoted(value), out converted);
             if (type == typeof(global::Godot.Variant))
             {
                 // Null, and the text "null", is a value of it (Nil).
-                if (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined || (value.ValueKind == JsonValueKind.String && GodotRqlHost.Text(value).Trim() == "null"))
+                if (type == parameter.ParameterType && value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined || (value.ValueKind == JsonValueKind.String && GodotRqlHost.Text(value).Trim() == "null"))
                 {
                     converted = default(global::Godot.Variant);
                     return true;

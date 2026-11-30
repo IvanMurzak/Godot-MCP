@@ -137,8 +137,9 @@ export async function updateProject(opts: UpdateProjectOptions): Promise<UpdateP
     // installPlugin reports its own csproj warnings; these would only repeat them.
     const csprojPath = findConsumerCsproj(projectPath, []);
     const extensions = opts.noExtensions || csprojPath === null ? [] : planExtensions(csprojPath);
-    // An outdated addon's install does it; a current one may have been installed by a godot-cli that did not.
-    const retired = addon?.status === 'current' ? removeRetiredPackages(projectPath, opts.dryRun === true) : { changes: [], warnings: [] };
+    // An outdated addon's install does it; the installed one may have come from a godot-cli that did not (local files only, so
+    // also when the latest version could not be looked up).
+    const retired = addon?.status === 'current' || addon?.status === 'unknown' ? removeRetiredPackages(projectPath, opts.dryRun === true) : { changes: [], warnings: [] };
     const packages = retired.changes.map(({ id, version }): ProjectUpdateItem => ({ kind: 'package', name: id, packageId: id, from: version, to: null, status: 'outdated' }));
     const items = [...(addon ? [addon] : []), ...packages, ...extensions];
     const updated: ProjectUpdateItem[] = [];

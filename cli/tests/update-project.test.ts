@@ -108,13 +108,13 @@ describe('updateProject', () => {
   it('takes a retired package out of a project whose addon is current (an older godot-cli updated it)', async () => {
     const id = RETIRED_PACKAGES[0].package;
     const retired = `<PackageReference Include="${id}" Version="5.7.0" />`;
-    const root = project('2.0.0', retired);
+    const root = project('2.0.0', `${retired}\n<PackageReference Include="${CSG}" Version="1.0.0" />`);
     const csproj = path.join(root, 'Game.csproj');
     const manifest = path.join(root, 'addons', 'godot_mcp', 'nuget-deps.json');
 
     // The addon does not say what it needs: nothing is taken away.
     const silent = await updateProject({ godotProjectPath: root, version: '2.0.0' });
-    expect(silent.kind === 'success' && silent.items.map((item) => item.kind)).toEqual(['plugin']);
+    expect(silent.kind === 'success' && silent.items.map((item) => item.kind)).toEqual(['plugin', 'extension']);
 
     fs.writeFileSync(manifest, JSON.stringify({ schemaVersion: 1, packageReferences: [{ id: 'com.IvanMurzak.McpPlugin', version: '9.0.0' }] }));
     const check = await updateProject({ godotProjectPath: root, version: '2.0.0', dryRun: true });
@@ -128,6 +128,7 @@ describe('updateProject', () => {
     if (result.kind !== 'success') throw result.error;
     expect(result.updated.map((item) => item.name)).toEqual([id]);
     expect(result.warnings.join()).toContain(`Removed ${id} 5.7.0 from Game.csproj`);
+    expect(result.warnings.filter((w) => w.includes('CS0433') && w.includes(`${CSG} 1.0.0`))).toHaveLength(1);
     expect(fs.readFileSync(csproj, 'utf-8')).not.toContain(retired);
 
     // An older addon that needs it keeps it.

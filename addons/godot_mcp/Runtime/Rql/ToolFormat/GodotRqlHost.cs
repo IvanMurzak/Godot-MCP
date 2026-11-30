@@ -48,7 +48,11 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         public RqlEngine GetEngine() => _engine();
 
         /// <summary>The engine is gone (plugin teardown): a late call of a tool must not make a new one.</summary>
-        internal void Close() => _engine = NoEngine;
+        internal void Close()
+        {
+            _engine = NoEngine;
+            _reflector = null;
+        }
 
         internal static RqlEngine NoEngine() => throw new InvalidOperationException("RQL engine is not installed");
 
@@ -146,9 +150,12 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
         internal static bool IsArithmetic(JsonElement json)
         {
             if (json.ValueKind != JsonValueKind.String) return false;
-            try { return global::Rql.RqlParser.ParseValue(Text(json)) is global::Rql.OpExpr { Op: not "neg" }; }
+            try { return global::Rql.RqlParser.ParseValue(Text(json)) is global::Rql.OpExpr { Op: not "neg" } sum && sum.Args.All(IsPlain); }
             catch (Exception) { return false; } // no expression
         }
+
+        // Words and numbers; with a call in it (ref(…), godot.find(…)) it is meant as an expression.
+        private static bool IsPlain(global::Rql.Expr part) => part is global::Rql.LitExpr or global::Rql.PathExpr { On: null } || part is global::Rql.OpExpr op && op.Args.All(IsPlain);
 
         /// <summary>The text as an RQL string.</summary>
         internal static JsonElement Quoted(JsonElement text) => JsonSerializer.SerializeToElement(JsonSerializer.Serialize(Text(text), Plain));

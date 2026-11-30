@@ -541,7 +541,7 @@ Vector3 wrong: bool
 Vector3 wrong: null
   {"value": null} -> Error: Parameter validation failed for tool 'TakeVector3': 'value': null is not allowed. Expected Vector3 — Vector3: write as [x, y, z] or "(x, y, z)" in quotes or {x: 1, y: 2, z: 3}
 Vector3 wrong: null text
-  {"value": "null"} -> Error: Parameter validation failed for tool 'TakeVector3': 'value': null is not allowed for Vector3. Expected Vector3 — Vector3: write as [x, y, z] or "(x, y, z)" in quotes or {x: 1, y: 2, z: 3}
+  {"value": "null"} -> Error: Parameter validation failed for tool 'TakeVector3': 'value': null is not allowed for Vector3: expected (x, y, z) or [x, y, z]. Expected Vector3 — Vector3: write as [x, y, z] or "(x, y, z)" in quotes or {x: 1, y: 2, z: 3}
 Vector3 wrong: omitted
   {} -> Success: ok
 Vector3I wrong: fraction
@@ -569,7 +569,7 @@ Transform3D wrong: three components
 Array wrong: short element
   {"value": [[1, 2, 3], [4, 5]]} -> Error: Parameter validation failed for tool 'TakeArray': 'value': [1]: expected (x, y, z) or [x, y, z]. Expected [Vector3]
 Array wrong: null element
-  {"value": [[1, 2, 3], null]} -> Error: Parameter validation failed for tool 'TakeArray': 'value': [1]: null is not allowed for Vector3. Expected [Vector3]
+  {"value": [[1, 2, 3], null]} -> Error: Parameter validation failed for tool 'TakeArray': 'value': [1]: null is not allowed for Vector3: expected (x, y, z) or [x, y, z]. Expected [Vector3]
 List wrong: one object instead of a list
   {"value": {"x": 1, "y": 2, "z": 3}} -> Error: Parameter validation failed for tool 'TakeList': 'value': an object literal cannot become List<Vector3>. Expected [Vector3]
 Map wrong: short value
@@ -577,7 +577,7 @@ Map wrong: short value
 Holder wrong: short member
   {"value": {"Position": [1, 2]}} -> Error: Parameter validation failed for tool 'TakeHolder': 'value': 'Position': expected (x, y, z) or [x, y, z]. Expected EngineTypeHolder {Position Vector3, Tint Color, Pivot Vector3, Path [Vector3], Velocity Vector3}
 Holder wrong: null member
-  {"value": {"Position": null}} -> Error: Parameter validation failed for tool 'TakeHolder': 'value': 'Position': null is not allowed for Vector3. Expected EngineTypeHolder {Position Vector3, Tint Color, Pivot Vector3, Path [Vector3], Velocity Vector3}
+  {"value": {"Position": null}} -> Error: Parameter validation failed for tool 'TakeHolder': 'value': 'Position': null is not allowed for Vector3: expected (x, y, z) or [x, y, z] (leave the key out). Expected EngineTypeHolder {Position Vector3, Tint Color, Pivot Vector3, Path [Vector3], Velocity Vector3}
 Holder wrong: unknown member
   {"value": {"Positon": [1, 2, 3]}} -> Error: Parameter validation failed for tool 'TakeHolder': 'value': no member 'Positon' on EngineTypeHolder. Expected EngineTypeHolder {Position Vector3, Tint Color, Pivot Vector3, Path [Vector3], Velocity Vector3}
 ReadonlyMember wrong: read-only member

@@ -30,9 +30,9 @@ and our source compiles against *that* exact version.
 
   <!-- Only the MCP / query stack is a package dependency (the consumer already has it); pins = the core's. -->
   <ItemGroup>
-    <PackageReference Include="com.IvanMurzak.McpPlugin"   Version="8.26.2-dev.218c1cc" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin"   Version="8.26.2-dev.f2e6bc8" />
     <!-- RQL is editor-only: its runtime assets stay private, so a consumer's game export ships no RQL DLL. -->
-    <PackageReference Include="com.IvanMurzak.Rql"         Version="0.5.1-dev.bc816f8" PrivateAssets="runtime;contentfiles;analyzers;build" />
+    <PackageReference Include="com.IvanMurzak.Rql"         Version="0.5.1-dev.e415d6c" PrivateAssets="runtime;contentfiles;analyzers;build" />
   </ItemGroup>
 
   <!-- (3) GodotSharp is needed to COMPILE locally but must NOT be a package dependency. -->

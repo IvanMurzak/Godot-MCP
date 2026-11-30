@@ -66,9 +66,9 @@ Requirements:
 
 Important install note: Godot compiles every .cs file under your project into one assembly, so your
 project's .csproj must declare the six NuGet package references the addon depends on:
-  com.IvanMurzak.McpPlugin        version 8.26.2-dev.218c1cc
-  com.IvanMurzak.McpPlugin.Rql    version 8.26.2-dev.218c1cc
-  com.IvanMurzak.Rql              version 0.5.1-dev.bc816f8
+  com.IvanMurzak.McpPlugin        version 8.26.2-dev.f2e6bc8
+  com.IvanMurzak.McpPlugin.Rql    version 8.26.2-dev.f2e6bc8
+  com.IvanMurzak.Rql              version 0.5.1-dev.e415d6c
   com.IvanMurzak.CodeExec         version 0.5.1
   com.IvanMurzak.CodeExec.Roslyn  version 0.5.1
   Microsoft.CodeAnalysis.CSharp   version 4.12.0
