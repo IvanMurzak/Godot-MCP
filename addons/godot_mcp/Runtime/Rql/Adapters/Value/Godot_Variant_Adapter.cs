@@ -9,6 +9,7 @@
 */
 #nullable enable
 using System;
+using System.Linq;
 using System.Text.Json.Nodes;
 using Godot;
 using Rql.Execution;
@@ -23,7 +24,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
     /// </summary>
     public sealed class Godot_Variant_Adapter : RqlTypeAdapter<Variant>
     {
-        public override string Description => "Variant: any value (number — a whole number on its own is an int —, text, bool, vector, color, object, list, map)";
+        public override string Description => "Variant: any value (number — a whole number on its own is an int —, text, bool, vector, color, object, list, map); " +
+            "another type by name: {variantType: \"Vector3\", value: [1, 2, 3]}";
 
         protected override JsonNode? Encode(Variant value, EncodeContext context) => context.EncodeValue(GodotVariants.ToClr(value));
 
@@ -32,6 +34,21 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             result = null;
             reason = null;
             if (target != typeof(Variant)) return AdapterOutcome.NotHandled;
+            if (value is ObjectValue literal && literal.TryGetValue("variantType", out var name) && literal.Keys.All(k => k is "variantType" or "value"))
+            {
+                if (!(name is string text) || !Enum.TryParse<Variant.Type>(text, ignoreCase: true, out var type) || type == Variant.Type.Max || !Enum.IsDefined(type))
+                {
+                    reason = $"no variantType '{name}' ({string.Join(", ", Enum.GetNames<Variant.Type>().Where(n => n != nameof(Variant.Type.Max)))})";
+                    return AdapterOutcome.Failed;
+                }
+                literal.TryGetValue("value", out value);
+                if (type == Variant.Type.Nil && value != null) reason = "Nil has no value";
+                else if (type != Variant.Type.Nil && !kernel.TryCoerce(value, GodotVariants.ClrType(type), out value, out var why)) reason = "'value': " + why;
+                else if (type != Variant.Type.Nil && type != Variant.Type.Object && value == null) reason = $"a {type} has a value";
+                if (reason != null) return AdapterOutcome.Failed;
+                result = GodotVariants.ToVariant(value);
+                return AdapterOutcome.Ok;
+            }
             try
             {
                 result = GodotVariants.ToVariant(Input(value));

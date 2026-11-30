@@ -77,6 +77,20 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             }
         }
 
+        public static IEnumerable<object[]> ExoticCases => EngineTypeExotic.All.Where(c => !c.Live && c.KnownIssue == null).Select(c => new object[] { c.Name });
+
+        [Theory]
+        [MemberData(nameof(ExoticCases))]
+        public async Task Exotic(string name)
+        {
+            var c = EngineTypeExotic.All.Single(x => x.Name == name);
+            foreach (var (accessors, tools) in Shared)
+            {
+                var failure = await c.Run(tools.ToolBinding!);
+                Assert.True(failure == null, accessors + ": " + failure);
+            }
+        }
+
         public static IEnumerable<object[]> Accessors => new[] { new object[] { AccessorMode.Compiled }, new object[] { AccessorMode.Reflection } };
 
         public static IEnumerable<object[]> JsonCells => EngineTypeMatrix.Names(live: false).Where(EngineTypeMatrix.IsJsonCell).Select(n => new object[] { n });

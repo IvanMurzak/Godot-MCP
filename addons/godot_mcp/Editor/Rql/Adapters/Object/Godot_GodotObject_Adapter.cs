@@ -39,7 +39,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
 
         protected override void Members(MemberTable<GodotObject> m)
         {
-            m.Add<ulong>("id", o => o.GetInstanceId(), description: "Godot instance id (the number in $ref)")
+            m.Add<object>("id", GodotRqlRuntime.ShownId, description: "Godot instance id (the number in $ref)")
              .Add<string>("class", o => o.GetClass(), description: "Godot class name, e.g. \"OmniLight3D\" (GDExtension classes too)");
             m.Untyped.AddMixedMap("props",
                 o => GodotVariants.Properties((GodotObject)o).Keys,

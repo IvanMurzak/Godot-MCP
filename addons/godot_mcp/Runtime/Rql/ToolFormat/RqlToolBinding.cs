@@ -296,6 +296,11 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             {
                 if (target == typeof(JsonElement)) return false; // null is a value of it
                 // Refused here: ReflectorNet's conversion would refuse it too, with a message about its own types.
+                if (type == typeof(global::Godot.Variant))
+                {
+                    converted = default(global::Godot.Variant); // null is a value of it (Nil)
+                    return true;
+                }
                 if (type.IsValueType && Nullable.GetUnderlyingType(type) == null) throw Refused(parameter, "null is not allowed", target);
                 return true;
             }
@@ -308,6 +313,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             string? error = null;
             if (!OnMain(() => TryEvaluate(value, type, out result, out error)))
                 throw Refused(parameter, error, target);
+            // RQL makes a T[] of a list where a T[,] is expected.
+            if (result != null && !target.IsInstanceOfType(result)) throw Refused(parameter, "a " + TypeModel.FriendlyName(target) + " takes no list", target);
             converted = result;
             return true;
         }
@@ -321,9 +328,17 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             // An object as a result shows it ({"$ref": "Node3D#12", "name": …}) is that object.
             if (value.ValueKind == JsonValueKind.Object && value.TryGetProperty("$ref", out var reference) && reference.ValueKind == JsonValueKind.String)
                 text = "ref(" + JsonSerializer.Serialize(reference.GetString()) + ")";
+            if (type == typeof(global::Godot.Variant) && text.Trim() == "null")
+            {
+                result = default(global::Godot.Variant);
+                error = null;
+                return true;
+            }
             if (Engine.TryEvaluateValue(text, type, out result, out error)) return true; // the declared type: "null" is a value of a Vector3?
             // A reference that did not resolve is an error, never a name or a path.
             if (!isText || ReferenceCall.IsMatch(text)) return false;
+            // Text is a value of a Variant: a list or object literal that is refused must not become one.
+            if (type == typeof(global::Godot.Variant) && text.TrimStart() is ['{' or '[', ..] && IsExpression(text)) return false;
             // Not an expression (e.g. "Root/Lamp" reads as a division): the text itself is the value.
             if (Engine.TryEvaluateValue(JsonSerializer.Serialize(text), type, out result, out var textError)) return true;
             // No expression ("res://x.tres"), or one of nothing ("Root/Lamp"): the reason is why the text is refused.
@@ -373,6 +388,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
 
         private JsonNode? PresentJson(object value)
         {
+            if (IsNull(value)) return null;
             var presented = Engine.Present(value, expand: 0); // an object is its reference, also in the editor (whole values write its members)
             if (!presented.Ok) throw new JsonException(Show(presented));
             if (presented.HasValue) return presented.Value;
@@ -424,12 +440,20 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             }
         }
 
+        /// <summary>A Variant that holds nothing (Nil, a freed object): an adapter cannot encode a value as null.</summary>
+        private static bool IsNull(object value) => value is global::Godot.Variant variant && GodotVariants.ToClr(variant) == null;
+
         /// <summary>
         /// <paramref name="value"/> as RQL text: one object (not a list) as the object itself, without a "1 result" header;
         /// a list as rows. False (with the error text) when RQL could not present it. On the main thread.
         /// </summary>
         private bool Present(object value, out string text)
         {
+            if (IsNull(value))
+            {
+                text = "null";
+                return true;
+            }
             var presented = Engine.Present(value);
             if (!presented.Ok) { text = Show(presented); return false; }
             text = Engine.Types.Info(value.GetType()).Kind != TypeKind.List && presented.Items is { Count: 1 } one

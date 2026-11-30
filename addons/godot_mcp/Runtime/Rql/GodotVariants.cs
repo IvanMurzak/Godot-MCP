@@ -73,6 +73,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
                 case Color x: return x;
                 case Rid x: return x;
                 case Callable x: return x;
+                case Signal x: return x;
                 case StringName x: return x;
                 case NodePath x: return x;
                 case GodotObject x: return x;
@@ -87,6 +88,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
                 case string[] x: return x;
                 case Vector2[] x: return x;
                 case Vector3[] x: return x;
+                case Vector4[] x: return x;
                 case Color[] x: return x;
                 case IDictionary map:
                 {
@@ -147,8 +149,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
             Variant.Type.PackedStringArray => typeof(string[]),
             Variant.Type.PackedVector2Array => typeof(Vector2[]),
             Variant.Type.PackedVector3Array => typeof(Vector3[]),
+            Variant.Type.PackedVector4Array => typeof(Vector4[]),
             Variant.Type.PackedColorArray => typeof(Color[]),
-            _ => typeof(object), // Nil (a Variant property), Signal, Packed types newer than 4.3
+            _ => typeof(object), // Nil (a Variant property), Signal
         };
 
         // A typed array of resources or nodes (Array[Resource], Array[Texture2D], Array[Node3D], a script class) takes a list of

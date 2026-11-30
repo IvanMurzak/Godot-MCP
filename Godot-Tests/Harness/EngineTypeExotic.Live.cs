@@ -1,0 +1,155 @@
+/*
+┌──────────────────────────────────────────────────────────────────┐
+│  Author: Ivan Murzak (https://github.com/IvanMurzak)             │
+│  Repository: GitHub (https://github.com/IvanMurzak/Godot-MCP)    │
+│  Copyright (c) 2026 Ivan Murzak                                  │
+│  Licensed under the Apache License, Version 2.0.                 │
+│  See the LICENSE file in the project root for more information.  │
+└──────────────────────────────────────────────────────────────────┘
+*/
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using com.IvanMurzak.McpPlugin.Common.Model;
+using GameOfTheHarness;
+using Godot;
+using Rql.Execution;
+
+namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
+{
+    /// <summary>The cases that need a running Godot.</summary>
+    public static partial class EngineTypeExotic
+    {
+        static Node Freed()
+        {
+            var node = new Node3D();
+            node.Free();
+            return node;
+        }
+
+        static Variant FreedVariant()
+        {
+            var node = new Node3D();
+            Variant variant = node;
+            node.Free();
+            return variant;
+        }
+
+        const string NullOfAnAdapter = Library + "an Encode adapter cannot answer null: a Nil Variant inside a value is written as the struct";
+
+        static void Live()
+        {
+            Gives("a freed node", Freed, "null", live: true);
+            Gives("a freed node in a list", () => new List<Node> { Freed() }, "1 result\nnull", live: true);
+            Gives("a freed node in a class", () => new EngineTypeBox<Node> { Value = Freed() }, "{Value:null}", live: true);
+            Gives("a freed node in a map", () => new Dictionary<string, Node> { ["a"] = Freed() }, "{a:null}", live: true);
+            Gives<object>("a freed node as an object", Freed, "null", live: true);
+            Gives("a freed node", FreedVariant, "null", live: true);
+            Gives("a freed node in a Godot array", () => new global::Godot.Collections.Array { FreedVariant() }, "1 result\nnull", known: NullOfAnAdapter, live: true);
+            Gives("a freed node in a Godot dictionary", () => new global::Godot.Collections.Dictionary { ["a"] = FreedVariant() }, "{a:null}", live: true);
+            Gives("a freed node in a class", () => new EngineTypeBox<Variant> { Value = FreedVariant() }, "{Value:null}", known: NullOfAnAdapter, live: true);
+            Add("Node refuses a freed node's reference", async binding =>
+            {
+                var (status, text) = await EngineTypeCases.CallAsync(Tools<Node>(binding), "Take", Json($"ref(\"Node3D#{FreedId()}\")"));
+                return status == ResponseStatus.Error ? EngineTypeCases.RefusalFailure(text, "'value'", "does not resolve") : "accepted: " + text;
+            }, live: true);
+
+            Add("Node2D queued for deletion", async binding =>
+            {
+                // On the main thread, so within the frame that frees it at its end.
+                var node = new Node2D { Name = "EngineTypeQueued" };
+                EngineTypeCases.Target!.AddChild(node);
+                node.QueueFree();
+                EngineTypeSlot<Node2D>.Value = node;
+                var tools = Tools<Node2D>(binding);
+                var queued = await tools.RunCallTool(new RequestCallTool("Give", new Dictionary<string, System.Text.Json.JsonElement>()));
+                var text = string.Join("|", queued.Value!.Content.Select(c => c.Text));
+                if (!text.Contains("EngineTypeQueued", StringComparison.Ordinal)) return "queued: " + text;
+                var tree = EngineTypeCases.Target!.GetTree();
+                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                (_, text) = await EngineTypeCases.CallAsync(tools, "Give", "{}");
+                return text == "null" ? null : "freed: " + text;
+            }, live: true);
+
+            Gives("itself twice", SelfArray, "2 results\n[…,…]\n[…,…]", live: true);
+            Gives<Variant>("an array in itself twice", () => SelfArray(), "[…,…]", live: true);
+            Gives("a dictionary in itself twice", SelfMap, "{a:…,b:…}", live: true);
+            Gives<Variant>("a dictionary in itself twice", () => SelfMap(), "{a:…,b:…}", live: true);
+            Gives("typed", () => new global::Godot.Collections.Dictionary<string, Vector3> { ["a"] = new(1, 2, 3) }, "{a:\"(1, 2, 3)\"}", live: true);
+            Gives("values", () => new global::Godot.Collections.Dictionary { ["a"] = 1, [2] = new Vector2(1, 2) }, "{a:1,\"2\":\"(1, 2)\"}", live: true);
+
+            Takes<Variant>("null", v => v.VariantType, Variant.Type.Nil, live: true);
+            Takes<Variant>("{variantType: \"Nil\"}", v => v.VariantType, Variant.Type.Nil, live: true);
+            Refuses<Variant>(true, "{variantType: \"Vector3\", value: [1, 2]}", "Vector3");
+            Refuses<Variant>(true, "{variantType: \"Vektor3\", value: [1, 2, 3]}", "Vektor3");
+            Refuses<Variant>(true, "{variantType: \"Rid\", value: 5}", "RID");
+            Takes<Variant>("{variantType: \"Callable\", other: 1}", v => v.VariantType, Variant.Type.Dictionary, live: true);
+            Gives<Variant>("nothing", () => default, "null", live: true);
+            Gives("nothing in a class", () => new EngineTypeBox<Variant>(), "{Value:null}", known: NullOfAnAdapter, live: true);
+            Gives("nothing in an array", () => new global::Godot.Collections.Array { default }, "1 result\nnull", known: NullOfAnAdapter, live: true);
+            Gives<Variant>("nothing in an array in it", () => new global::Godot.Collections.Array { default }, "[null]", live: true);
+            Gives<Variant>("a rid", () => new Rid(), "RID(0)", live: true);
+            Gives<Variant>("a signal", () => new Signal(EngineTypeCases.Target!, "ready"), "{Owner:Node3D#n(EngineTypeTarget),Name:ready}", live: true);
+            Gives<Variant>("a callable", () => new Callable(EngineTypeCases.Target!, "queue_free"), "{Target:Node3D#n(EngineTypeTarget),Method:queue_free}", live: true);
+            Gives("no rid", () => new Rid(), "RID(0)", live: true);
+            Gives("a signal", () => new Signal(EngineTypeCases.Target!, "ready"), "{Owner:Node3D#n(EngineTypeTarget),Name:ready}", live: true);
+            Gives("a callable", () => new Callable(EngineTypeCases.Target!, "queue_free"), "{Target:Node3D#n(EngineTypeTarget),Method:queue_free}", live: true);
+            Gives("a lambda", () => Callable.From(() => { }), "{Target:null,Method:null}", live: true);
+            Gives("a callable of nothing", () => new Callable(), "{Target:null,Method:null}", live: true);
+            Gives("a callable of a freed node", FreedCallable, "{Target:null,Method:queue_free}", live: true);
+            Gives("an awaiter", () => EngineTypeCases.Target!.ToSignal(EngineTypeCases.Target!, "renamed"), "{IsCompleted:false}", live: true);
+            Refuses<Signal>(true, "{Name: \"ready\"}", "Signal");
+            Refuses<Callable>(true, "queue_free", "Callable");
+            Refuses<SignalAwaiter>(true, "{signal: \"ready\"}", "SignalAwaiter");
+            Refuses<Rid>(true, "{Id: 5}", "RID");
+
+            Takes<Duration>("5m", v => v, new Duration(5), live: true);
+            Takes<List<Duration>>("[\"5m\", \"6m\"]", v => v[1], new Duration(6), live: true);
+            Takes<EngineTypeBox<Duration>>("{Value: \"7m\"}", v => v.Value, new Duration(7), live: true);
+            Gives("the game's text", () => new Duration(5), "5m", live: true);
+            Gives("the game's text in a class", () => new EngineTypeBox<Duration> { Value = new Duration(5) }, "{Value:5m}", known: Library + "an object member of a class is written without its type's adapter (Encoder.Inline)", live: true);
+            Refuses<Duration>(true, "soon", "a duration is written as");
+        }
+
+        static Callable FreedCallable()
+        {
+            var node = new Node3D();
+            var callable = new Callable(node, "queue_free");
+            node.Free();
+            return callable;
+        }
+
+        static void Refuses<T>(bool live, string text, params string[] parts)
+        {
+            Refuses<T>(text, parts);
+            if (live) _all[^1] = _all[^1] with { Live = true };
+        }
+
+        static ulong FreedId()
+        {
+            var node = new Node3D();
+            var id = node.GetInstanceId();
+            node.Free();
+            return id;
+        }
+
+        static global::Godot.Collections.Array SelfArray()
+        {
+            var array = new global::Godot.Collections.Array();
+            array.Add(array);
+            array.Add(array);
+            return array;
+        }
+
+        static global::Godot.Collections.Dictionary SelfMap()
+        {
+            var map = new global::Godot.Collections.Dictionary();
+            map["a"] = map;
+            map["b"] = map;
+            return map;
+        }
+    }
+}

@@ -65,6 +65,26 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
 
     public struct EngineTypePair<T> { public T First; public T Second; }
 
+    public class EngineTypeProperty<T> { public T Value { get; set; } = default!; }
+
+    public class EngineTypeInit<T> { public T Value { get; init; } = default!; }
+
+    public class EngineTypeCtor<T>
+    {
+        public EngineTypeCtor(T value) { Value = value; }
+        public T Value { get; }
+    }
+
+    public record EngineTypePositional<T>(T Value);
+
+    public record struct EngineTypeRecordStruct<T>(T Value);
+
+    public readonly struct EngineTypeReadonly<T>
+    {
+        public EngineTypeReadonly(T value) { Value = value; }
+        public T Value { get; }
+    }
+
     public record EngineTypeRecord
     {
         public Vector3 Position { get; init; }

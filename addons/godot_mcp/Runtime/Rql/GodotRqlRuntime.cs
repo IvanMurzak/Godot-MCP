@@ -9,10 +9,13 @@
 */
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using com.IvanMurzak.Godot.MCP.Connection;
+using com.IvanMurzak.Godot.MCP.Reflection;
 using com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters;
 using com.IvanMurzak.Godot.MCP.Editor.Rql.Modules;
 using com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat;
@@ -38,7 +41,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         public static AccessorMode Accessors => RuntimeFeature.IsDynamicCodeSupported ? AccessorMode.Compiled : AccessorMode.Reflection;
 
         /// <summary>A new in-game engine. Every call must run on the main thread (the binding marshals its own calls).</summary>
-        public static RqlEngine CreateEngine(AccessorMode? accessors = null)
+        /// <param name="assemblies">Where the game's own modules are looked for; null = every loaded assembly.</param>
+        public static RqlEngine CreateEngine(AccessorMode? accessors = null, IEnumerable<Assembly>? assemblies = null)
         {
             var engine = new RqlEngine(accessors ?? Accessors)
             {
@@ -47,13 +51,25 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
                 TypeDisplayName = RqlHostNames.GodotClassName,
             };
             engine.ResolveStableRef = ResolveStableRef;
-            foreach (var failed in engine.AddModules(new[] { typeof(GodotValuesModule) }).Where(r => !r.Ok))
+            foreach (var failed in engine.AddModules(GameModules(assemblies ?? GodotAssemblyUtils.AllAssemblies).Prepend(typeof(GodotValuesModule))).Where(r => !r.Ok))
                 GodotMcpLog.Warning($"[Godot-MCP] RQL module skipped: {failed}");
             engine.AddAdapter(new Godot_RuntimeObject_Adapter());
             engine.AddFunction("godot.find", FindNode,
                 "godot.find(name): the node with that name or path below the current scene (\"Level/Player\"), or an absolute path (\"/root/Main\")");
             return engine;
         }
+
+        /// <summary>
+        /// The game's own <see cref="IRqlModule"/>s, so an adapter for a game type holds in the editor and in the game. The addon's
+        /// and its extensions' modules (all editor-only, <c>#if TOOLS</c>) are left out: a game run from the editor compiles them
+        /// too, and must take and show values as the exported game does.
+        /// </summary>
+        internal static IEnumerable<Type> GameModules(IEnumerable<Assembly> assemblies) => assemblies
+            .Where(assembly => !GodotAssemblyUtils.IsSkippedForDiscovery(assembly, typeof(GodotRqlRuntime).Assembly))
+            .SelectMany(assembly => TypeModel.LoadableTypes(assembly))
+            .Where(type => typeof(IRqlModule).IsAssignableFrom(type) && !(type.Namespace ?? "").StartsWith(AddonNamespace, StringComparison.Ordinal));
+
+        private const string AddonNamespace = "com.IvanMurzak.Godot.MCP.";
 
         /// <summary>
         /// A tool binding over <paramref name="engine"/> whose calls run on the game's main thread (ReflectorNet's
@@ -79,6 +95,15 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         {
             if (!ulong.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var instanceId)) return null;
             return ObjectById(instanceId);
+        }
+
+        /// <summary>
+        /// The instance id as RQL shows it: a number, or text for one RQL's numbers (doubles) cannot hold exactly (every Resource's).
+        /// </summary>
+        internal static object ShownId(GodotObject o)
+        {
+            var id = o.GetInstanceId();
+            return id <= 1UL << 53 ? id : id.ToString(CultureInfo.InvariantCulture);
         }
 
         /// <summary>The live Godot object with this instance id, or null.</summary>

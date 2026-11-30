@@ -28,14 +28,23 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
         public void Configure(RqlModuleContext ctx)
         {
             // Never expose native handles (garbage or a crash when read) nor plumbing members by type.
-            ctx.ExcludeTypes(t => t == typeof(IntPtr) || t == typeof(UIntPtr) || t.IsPointer || t == typeof(System.Threading.CancellationToken)
-                                  || t == typeof(global::Godot.Signal));
+            ctx.ExcludeTypes(t => t == typeof(IntPtr) || t == typeof(UIntPtr) || t.IsPointer || t.IsFunctionPointer || t == typeof(System.Threading.CancellationToken)
+                                  || t == typeof(global::Godot.Signal)
+                                  || t.Namespace is "Godot.NativeInterop" or "Godot.Bridge");
 
             RefuseSignalAwaiterLiterals(ctx.Engine.Mutations);
 
+            ctx.AddAdapter(new Object_Adapter())
+               .AddAdapter(new Clr_Member_Adapter())
+               .AddAdapter(new Clr_Assembly_Adapter())
+               .AddAdapter(new Clr_Module_Adapter())
+               .AddAdapter(new Clr_Delegate_Adapter());
+
             // Values
             ctx.AddAdapter(new Godot_Variant_Adapter())
-               .AddAdapter(new Godot_Array_Adapter())
+               .AddAdapter(new Godot_Array_Adapter(ctx.Engine.Defaults))
+               .AddAdapter(new Godot_Elements_Adapter(ctx.Engine.Defaults))
+               .AddAdapter(new Godot_Dictionary_Adapter(ctx.Engine.Defaults))
                .AddAdapter(new Godot_ObjectList_Adapter<global::Godot.Resource>())
                .AddAdapter(new Godot_ObjectList_Adapter<global::Godot.Node>())
                .AddAdapter(new Godot_StringName_Adapter())

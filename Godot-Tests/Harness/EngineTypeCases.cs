@@ -95,12 +95,16 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         /// </summary>
         public static async Task<(int run, int skipped, List<string> failures)> RunAllAsync(Action<McpToolManager> install, bool live)
         {
+            // Only the cases whose name holds this, each printed before it runs (to find the one that hangs or crashes).
+            var filter = System.Environment.GetEnvironmentVariable("GODOT_MCP_HARNESS_FILTER") is { Length: > 0 } text ? text : null;
             var tools = CreateTools(install);
             var failures = new List<string>();
             int run = 0, skipped = 0;
             async Task Check(string name, Func<Task<string?>> body)
             {
+                if (filter != null && !name.Contains(filter, StringComparison.Ordinal)) return;
                 run++;
+                if (filter != null) Console.Error.WriteLine("[harness] " + name);
                 string? failure;
                 try { failure = await body(); }
                 catch (Exception ex) { failure = "threw " + ex.GetType().Name + ": " + ex.Message; }
@@ -118,6 +122,11 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             }
             foreach (var name in EngineTypeMatrix.Names(live).Where(EngineTypeMatrix.IsJsonCell))
                 await Check("without the binding " + name, () => EngineTypeMatrix.JsonFailureAsync((RqlToolBinding)tools.ToolBinding!, name));
+            foreach (var c in EngineTypeExotic.All)
+            {
+                if (c.KnownIssue != null || c.Live && !live) { skipped++; continue; }
+                await Check("exotic " + c.Name, () => c.Run(tools.ToolBinding!));
+            }
             await Check("prompt", () => PromptFailureAsync((RqlToolBinding)tools.ToolBinding!));
             if (live) await Check("references", () => ReferencesFailureAsync(tools));
             await Check("results", () => ResultsFailureAsync(tools));
@@ -163,9 +172,15 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 return Same(expected, received) ? null : $"{c.Json}: expected {Show(expected)}, the method received {Show(received)}";
             }
             if (status != ResponseStatus.Error) return $"{c.Json} accepted as {Show(received)}";
-            if (!ReferenceEquals(received, EngineTypeTools.NotCalled)) return $"{c.Json}: the method ran with {Show(received)}";
-            if (ForeignErrors.FirstOrDefault(f => text.Contains(f, StringComparison.Ordinal)) is { } foreign) return $"{c.Json}: foreign error text '{foreign}': {text}";
-            return c.Error.FirstOrDefault(e => !text.Contains(e, StringComparison.Ordinal)) is { } missing ? $"{c.Json}: the error does not name {missing}: {text}" : null;
+            return RefusalFailure(text, c.Error) is { } unclear ? $"{c.Json}: {unclear}" : null;
+        }
+
+        /// <summary>What is wrong with the text of a refusal; null = it holds every part and speaks of RQL types only.</summary>
+        internal static string? RefusalFailure(string text, params string[] parts)
+        {
+            if (!ReferenceEquals(EngineTypeTools.Received, EngineTypeTools.NotCalled)) return "the method ran with " + Show(EngineTypeTools.Received);
+            if (ForeignErrors.FirstOrDefault(f => text.Contains(f, StringComparison.Ordinal)) is { } foreign) return $"foreign error text '{foreign}': {text}";
+            return parts.FirstOrDefault(e => !text.Contains(e, StringComparison.Ordinal)) is { } missing ? $"the error does not name {missing}: {text}" : null;
         }
 
         /// <summary>Returned values (sync and async) reach the agent as RQL text.</summary>
@@ -299,9 +314,12 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         {
             if (a == null || b == null) return a == null && b == null;
             if (a is GodotObject || a is string) return a.Equals(b);
+            if (a is Variant v && b is Variant w) return v.VariantType == w.VariantType && Same(v.Obj, w.Obj);
             if (a is NodePath or StringName or global::Godot.Collections.Array or global::Godot.Collections.Dictionary) return a.GetType() == b.GetType() && a.ToString() == b.ToString();
             if (a is IDictionary m && b is IDictionary n)
                 return m.Count == n.Count && m.Keys.Cast<object>().All(k => n.Contains(k) && Same(m[k], n[k]));
+            if (a is System.Runtime.CompilerServices.ITuple s && b is System.Runtime.CompilerServices.ITuple t)
+                return s.Length == t.Length && Enumerable.Range(0, s.Length).All(i => Same(s[i], t[i]));
             if (a is IEnumerable x && b is IEnumerable y)
             {
                 var left = x.Cast<object?>().ToList();
