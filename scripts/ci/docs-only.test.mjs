@@ -82,7 +82,11 @@ test("no file outside the docs names a skipped path as a string", () => {
   assert.deepEqual(named.filter(isDocsPath), []);
 
   // path.join(root, "docs", ...) is how this repo builds paths, so a new one needs a look at the list.
-  assert.deepEqual(grep("-lE", "['\"`]docs['\"`]"), ["cli/package.json"]); // its npm `files`: cli/docs
+  assert.deepEqual(grep("-lE", "['\"`]docs['\"`]"), [
+    "Godot-MCP.Tests/DocsExamplesTests.cs", // reads docs/custom-tools*.md and docs/migration-reflectornet*.md: not in DOCS
+    "cli/package.json", // its npm `files`: cli/docs
+  ]);
+  for (const page of ["docs/custom-tools.md", "docs/custom-tools.ja.md", "docs/migration-reflectornet.md"]) assert.equal(isDocsPath(page), false, page);
 });
 
 test("isDocsOnly needs at least one file and every file on the list", () => {
