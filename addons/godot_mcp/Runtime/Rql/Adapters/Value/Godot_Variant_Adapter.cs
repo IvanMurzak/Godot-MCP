@@ -28,7 +28,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             "another type by name: {variantType: \"Vector3\", value: [1, 2, 3]}";
 
         /// <summary>Nil and a freed object are null (never read: before Godot 4.5 that makes a wrapper around freed memory, and the game crashes when it ends).</summary>
-        protected override bool? Alive(Variant value) => GodotVariants.ToClr(value) != null;
+        protected override bool? Alive(Variant value) =>
+            value.VariantType != Variant.Type.Nil && (value.VariantType != Variant.Type.Object || GodotVariants.ToClr(value) != null);
 
         protected override JsonNode? Encode(Variant value, EncodeContext context) => context.EncodeValue(GodotVariants.ToClr(value));
 
