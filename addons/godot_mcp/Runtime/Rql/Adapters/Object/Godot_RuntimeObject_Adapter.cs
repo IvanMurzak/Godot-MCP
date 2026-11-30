@@ -43,7 +43,6 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             m.Add<ulong>("id", o => o.GetInstanceId(), description: "Godot instance id (the number in $ref)")
              .Add<string>("class", o => o.GetClass(), description: "Godot class name, e.g. \"OmniLight3D\"")
              .Add<string?>("name", o => NameOf(o), description: "a node's name, a resource's path (or its name)");
-            m.Display("name");
             var godot = typeof(GodotObject).Assembly;
             if (m.Untyped.Type.Assembly != godot)
             {
@@ -53,6 +52,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             // The C# Name is a StringName; "name" reads it as text (and the two names would clash case-insensitively).
             m.HideWhere(member => member.Name == "Name" && member.Type == typeof(StringName));
             m.Identity("id");
+            m.Display("name"); // not of a project's class: one with a name is a summary where JSON wants it
         }
 
         internal static string? NameOf(GodotObject o) => o switch
