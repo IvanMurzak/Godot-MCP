@@ -129,7 +129,7 @@ Parameter validation failed for tool 'Echo a quest': 'quest': 'Stage': expected 
 
 ### مبدل JSON
 
-یک `[JsonConverter]` روی نوع شما (یا روی یک عضو یا enum) شکل متنی مقدار را در هر جایی که بیاید تعیین می‌کند. عامل متن `JsonException` شما را می‌خواند. مبدل کلاس پایه برای کلاس‌های مشتق اعمال نمی‌شود. مبدلی که فقط با `Reflector.JsonSerializer.AddConverter` ثبت شده برای promptها و resourceهاست، نه برای ابزارها.
+یک `[JsonConverter]` روی نوع شما (یا روی یک عضو یا enum) شکل متنی مقدار را در هر جایی که بیاید تعیین می‌کند. عامل متن `JsonException` شما را می‌خواند. مبدل کلاس پایه کلاس‌های مشتق را هم می‌نویسد، اما آن‌ها را نمی‌خواند. مبدلی که فقط با `Reflector.JsonSerializer.AddConverter` ثبت شده برای promptها و resourceهاست، نه برای ابزارها.
 
 </div>
 

@@ -115,7 +115,7 @@ Parameter validation failed for tool 'Echo a quest': 'quest': 'Stage': expected 
 
 ### JSON converter
 
-आपके type (या किसी member या enum) पर `[JsonConverter]` तय करता है कि value जहाँ भी आए, उसका text रूप क्या होगा। आपका `JsonException` agent को दिखता है। base class का converter derived classes पर लागू नहीं होता। केवल `Reflector.JsonSerializer.AddConverter` से register किया गया converter prompts और resources पर लागू होता है, tools पर नहीं।
+आपके type (या किसी member या enum) पर `[JsonConverter]` तय करता है कि value जहाँ भी आए, उसका text रूप क्या होगा। आपका `JsonException` agent को दिखता है। base class का converter derived classes को भी लिखता है, पर उन्हें पढ़ता नहीं। केवल `Reflector.JsonSerializer.AddConverter` से register किया गया converter prompts और resources पर लागू होता है, tools पर नहीं।
 
 ```csharp
 using System;

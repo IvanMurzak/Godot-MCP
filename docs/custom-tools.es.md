@@ -115,7 +115,7 @@ Parameter validation failed for tool 'Echo a quest': 'quest': 'Stage': expected 
 
 ### Un convertidor JSON
 
-Un `[JsonConverter]` en tu tipo (o en un miembro o un enum) decide su forma de texto dondequiera que aparezca el valor. El agente lee el `JsonException` que lances. Un convertidor en una clase base no se aplica a las derivadas. Un convertidor registrado solo con `Reflector.JsonSerializer.AddConverter` se aplica a prompts y resources, no a herramientas.
+Un `[JsonConverter]` en tu tipo (o en un miembro o un enum) decide su forma de texto dondequiera que aparezca el valor. El agente lee el `JsonException` que lances. Un convertidor en una clase base también escribe las derivadas, pero no las lee. Un convertidor registrado solo con `Reflector.JsonSerializer.AddConverter` se aplica a prompts y resources, no a herramientas.
 
 ```csharp
 using System;

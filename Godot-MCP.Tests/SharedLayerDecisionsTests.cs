@@ -1,0 +1,120 @@
+/*
+┌──────────────────────────────────────────────────────────────────┐
+│  Author: Ivan Murzak (https://github.com/IvanMurzak)             │
+│  Repository: GitHub (https://github.com/IvanMurzak/Godot-MCP)    │
+│  Copyright (c) 2026 Ivan Murzak                                  │
+│  Licensed under the Apache License, Version 2.0.                 │
+│  See the LICENSE file in the project root for more information.  │
+└──────────────────────────────────────────────────────────────────┘
+*/
+#nullable enable
+using System;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using com.IvanMurzak.Godot.MCP.Editor.Rql;
+using com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat;
+using com.IvanMurzak.Godot.MCP.Tests.Project.Harness;
+using com.IvanMurzak.McpPlugin;
+using com.IvanMurzak.McpPlugin.Common.Model;
+using Godot;
+using Rql.Execution;
+using Xunit;
+
+namespace com.IvanMurzak.Godot.MCP.Tests
+{
+    public sealed class SharedLayerTextConverter : JsonConverter<SharedLayerBase>
+    {
+        public override SharedLayerBase Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => new SharedLayerBase { Name = "read:" + reader.GetString() };
+        public override void Write(Utf8JsonWriter writer, SharedLayerBase value, JsonSerializerOptions options) => writer.WriteStringValue("written:" + value.Name);
+    }
+
+    [JsonConverter(typeof(SharedLayerTextConverter))]
+    public class SharedLayerBase { public string Name = ""; }
+
+    public class SharedLayerDerived : SharedLayerBase { public int Extra; }
+
+    public sealed class SharedLayerWeight { public int Grams; }
+
+    public sealed class SharedLayerWeightConverter : JsonConverter<SharedLayerWeight>
+    {
+        public override SharedLayerWeight Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => new SharedLayerWeight { Grams = int.Parse(reader.GetString()!.TrimEnd('g')) };
+        public override void Write(Utf8JsonWriter writer, SharedLayerWeight value, JsonSerializerOptions options) => writer.WriteStringValue(value.Grams + "g");
+    }
+
+    /// <summary>What Godot took over from the shared layer (McpPlugin.Rql) and how Godot's types behave in it, over both accessor modes.</summary>
+    [Collection(RqlToolBindingCollection.Name)] // serial: warnings and the binding are process-wide
+    public sealed class SharedLayerDecisionsTests
+    {
+        public static string Optional(Vector2? v) => v?.ToString() ?? "none";
+        public static string Required(Vector2 v) => v.ToString();
+        public static string Json(JsonElement e) => e.GetRawText();
+        public static string Node(JsonNode? n) => n?.ToJsonString() ?? "none";
+        public static SharedLayerBase Base(SharedLayerBase b) => b;
+        public static SharedLayerDerived Derived(SharedLayerDerived d) => d;
+        public static SharedLayerWeight Weight(SharedLayerWeight w) => new SharedLayerWeight { Grams = w.Grams * 2 };
+
+        private static McpToolManager Tools(AccessorMode accessors, bool binding = true, JsonConverter? converter = null)
+        {
+            var engine = GodotRqlRuntime.CreateEngine(accessors);
+            var rql = new GodotToolBinding(new GodotRqlHost(() => engine, mainThread: null));
+            var reflector = rql.Host.CreateReflector();
+            if (converter != null) reflector.JsonSerializer.AddConverter(converter);
+            var tools = new McpToolManager(Microsoft.Extensions.Logging.Abstractions.NullLogger<McpToolManager>.Instance, reflector, new ToolRunnerCollection(reflector, null));
+            foreach (var method in typeof(SharedLayerDecisionsTests).GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
+                tools.AddTool(method.Name, RunTool.CreateFromStaticMethod(reflector, null, method.Name, method));
+            if (binding) rql.Install(tools, ToolTextEscaping.Minimal);
+            return tools;
+        }
+
+        [Theory]
+        [InlineData("Optional", "{\"v\": null}", "none")]
+        [InlineData("Optional", "{\"v\": \"null\"}", "none")] // the text null for T?
+        [InlineData("Optional", "{}", "none")]
+        [InlineData("Optional", "{\"v\": [1, 2]}", "(1, 2)")]
+        [InlineData("Required", "{\"v\": null}", "!'v': null is not allowed. Expected Vector2 — ")]
+        [InlineData("Required", "{\"v\": \"null\"}", "!'v': null is not allowed for Vector2. Expected Vector2 — ")]
+        [InlineData("Json", "{\"e\": {\"a\": [1, \"b\", null]}}", "{\"a\": [1, \"b\", null]}")]
+        [InlineData("Json", "{\"e\": \"text\"}", "\"text\"")]
+        [InlineData("Node", "{\"n\": {\"a\": [1, true]}}", "{\"a\":[1,true]}")]
+        [InlineData("Node", "{\"n\": null}", "none")]
+        [InlineData("Base", "{\"b\": \"x\"}", "written:read:x")]
+        [InlineData("Derived", "{\"d\": {\"Name\": \"x\", \"Extra\": 2}}", "written:x")] // a base's [JsonConverter] does not read a derived class, and writes it (RQL's ADR-0017)
+        public void Answers(string tool, string json, string expected)
+        {
+            foreach (var accessors in new[] { AccessorMode.Compiled, AccessorMode.Reflection })
+            {
+                var (status, text) = EngineTypeCases.CallAsync(Tools(accessors), tool, json).GetAwaiter().GetResult();
+                if (expected.StartsWith('!'))
+                {
+                    Assert.True(status == ResponseStatus.Error, text);
+                    Assert.True(text.Contains(expected.Substring(1), StringComparison.Ordinal), text);
+                }
+                else
+                {
+                    Assert.True(status == ResponseStatus.Success, text);
+                    Assert.Equal(expected, text);
+                }
+            }
+        }
+
+        /// <summary>System.Text.Json refuses to read half a surrogate pair: it is no literal (EvaluateVariant is the editor harness's).</summary>
+        [Theory]
+        [InlineData("\"\\ud83d x\"")]
+        [InlineData("\"{\\ud83d}\"")]
+        public void HalfASurrogatePairIsNoVariantLiteral(string json) => Assert.False(GodotRqlHost.IsVariantLiteral(JsonDocument.Parse(json).RootElement));
+
+        /// <summary>docs/migration: a converter registered on the reflector is for McpPlugin's own JSON (prompts, resources), not for tools.</summary>
+        [Theory]
+        [InlineData(true, "{\"w\": {\"Grams\": 5}}", "{Grams:10}")]
+        [InlineData(true, "{\"w\": \"5g\"}", null)]
+        [InlineData(false, "{\"w\": \"5g\"}", "10g")]
+        public void ARegisteredConverterIsForPlainJson(bool binding, string json, string? expected)
+        {
+            var (status, text) = EngineTypeCases.CallAsync(Tools(AccessorMode.Compiled, binding, new SharedLayerWeightConverter()), "Weight", json).GetAwaiter().GetResult();
+            Assert.Equal(expected != null ? ResponseStatus.Success : ResponseStatus.Error, status);
+            if (expected != null) Assert.Contains(expected, text);
+        }
+    }
+}

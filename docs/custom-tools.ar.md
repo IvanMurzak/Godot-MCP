@@ -129,7 +129,7 @@ Parameter validation failed for tool 'Echo a quest': 'quest': 'Stage': expected 
 
 ### محوّل JSON
 
-تحدّد `[JsonConverter]` على نوعك (أو على عضو أو enum) شكله النصي أينما وردت القيمة. ويقرأ الوكيل نص `JsonException` الذي ترميه. محوّل الصنف الأساس لا ينطبق على الأصناف المشتقة. والمحوّل المسجَّل عبر `Reflector.JsonSerializer.AddConverter` فقط ينطبق على prompts وresources لا على الأدوات.
+تحدّد `[JsonConverter]` على نوعك (أو على عضو أو enum) شكله النصي أينما وردت القيمة. ويقرأ الوكيل نص `JsonException` الذي ترميه. محوّل الصنف الأساس يكتب الأصناف المشتقة أيضًا لكنه لا يقرؤها. والمحوّل المسجَّل عبر `Reflector.JsonSerializer.AddConverter` فقط ينطبق على prompts وresources لا على الأدوات.
 
 </div>
 

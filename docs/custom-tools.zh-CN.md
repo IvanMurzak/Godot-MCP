@@ -115,7 +115,7 @@ Parameter validation failed for tool 'Echo a quest': 'quest': 'Stage': expected 
 
 ### JSON 转换器
 
-类型（或成员、枚举）上的 `[JsonConverter]` 决定该值在任何位置的文本形式。你抛出的 `JsonException` 会原样显示给代理。基类上的转换器不适用于派生类。仅通过 `Reflector.JsonSerializer.AddConverter` 注册的转换器只用于 prompt 和 resource，不用于工具。
+类型（或成员、枚举）上的 `[JsonConverter]` 决定该值在任何位置的文本形式。你抛出的 `JsonException` 会原样显示给代理。基类上的转换器也会写出派生类，但不会读取它们。仅通过 `Reflector.JsonSerializer.AddConverter` 注册的转换器只用于 prompt 和 resource，不用于工具。
 
 ```csharp
 using System;

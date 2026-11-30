@@ -115,7 +115,7 @@ Parameter validation failed for tool 'Echo a quest': 'quest': 'Stage': expected 
 
 ### JSON コンバーター
 
-型（またはメンバー、enum）に付けた `[JsonConverter]` が、値がどこに現れてもそのテキスト形式を決めます。投げた `JsonException` の文はエージェントに表示されます。基底クラスのコンバーターは派生クラスには適用されません。`Reflector.JsonSerializer.AddConverter` で登録しただけのコンバーターは prompt と resource に適用され、ツールには適用されません。
+型（またはメンバー、enum）に付けた `[JsonConverter]` が、値がどこに現れてもそのテキスト形式を決めます。投げた `JsonException` の文はエージェントに表示されます。基底クラスのコンバーターは派生クラスも書き出しますが、読み取りはしません。`Reflector.JsonSerializer.AddConverter` で登録しただけのコンバーターは prompt と resource に適用され、ツールには適用されません。
 
 ```csharp
 using System;
