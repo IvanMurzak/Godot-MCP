@@ -54,7 +54,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         [global::Rql.RqlIgnore] public int Ignored = 2;
         [global::Rql.RqlReadOnly] public int Locked = 3;
         [NonSerialized] public int Transient = 4;
-        [Obsolete("old")] public int Old { get; set; } = 5;
+        [Obsolete("old")] public int Old { get => OldValue; set => OldValue = value; }
+        internal int OldValue = 5;
         [JsonIgnore] public int NotInJson { get; set; } = 6;
         [JsonPropertyName("renamed")] public int Named { get; set; } = 7;
     }
@@ -233,8 +234,14 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             });
 
             Gives("what it may", () => new ExoticMarked(), "{Good:1,Locked:3,NotInJson:6,Named:7}");
+            Takes<ExoticMarked>("{Transient: 5, Old: 6}", v => new[] { v.Transient, v.OldValue }, new[] { 5, 6 });
+            Add("ExoticMarked is offered without what is left out", async binding =>
+            {
+                var listed = (await Tools<ExoticMarked>(binding).RunListTool(new RequestListTool())).Value!.Single(t => t.Name == "Take").Description!;
+                return listed.Contains("{Good int, NotInJson int, Named int}", StringComparison.Ordinal) ? null : listed;
+            });
             Takes<ExoticMarked>("{Good: 5, NotInJson: 8, Named: 9}", v => new[] { v.Good, v.NotInJson, v.Named }, new[] { 5, 8, 9 });
-            foreach (var hidden in new[] { "Ignored", "Locked", "Transient", "Old" }) Refuses<ExoticMarked>("{" + hidden + ": 5}", $"'{hidden}'");
+            foreach (var hidden in new[] { "Ignored", "Locked" }) Refuses<ExoticMarked>("{" + hidden + ": 5}", $"'{hidden}'");
             const string converter = Library + "[JsonConverter] of a game's type is not used (DEV-331)";
             Takes<ExoticConverted>("5m", v => v.Minutes, 5, known: converter);
             Gives("through its converter", () => new ExoticConverted { Minutes = 5 }, "5m", known: converter);

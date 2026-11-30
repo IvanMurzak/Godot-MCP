@@ -96,14 +96,6 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
             return ObjectById(instanceId);
         }
 
-        /// <summary>
-        /// Why <paramref name="value"/> is no Godot object, null when it may be one: RQL makes an instance of any type a list is
-        /// given for (and drops it), which for a node is a leaked one.
-        /// </summary>
-        internal static string? ListProblem(object? value, Type target) =>
-            value is System.Collections.IEnumerable && value is not string && value is not System.Collections.IDictionary && value is not GodotObject
-                ? $"expected {RqlHostNames.GodotClassName(target) ?? target.Name}, got a list" : null;
-
         /// <summary>The live Godot object with this instance id, or null.</summary>
         internal static GodotObject? ObjectById(ulong instanceId) =>
             GodotObject.IsInstanceIdValid(instanceId) ? GodotObject.InstanceFromId(instanceId) : null;

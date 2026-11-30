@@ -75,7 +75,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 {
                     if (_skip.Contains("type " + types[i].FullName)) continue; // done before the last crash
                     Say("@type " + types[i].FullName);
-                    await Sweep(types[i]);
+                    // Outside an operation: the sweep's own fault, not a crash of the last one.
+                    try { await Sweep(types[i]); }
+                    catch (Exception ex) { Say($"@fail type {types[i].FullName}: the sweep threw {ex.GetType().Name}: {ex.Message.Replace('\n', ' ').Replace('\r', ' ')}"); }
                     Say("@done " + types[i].FullName);
                     if (i / shards % 20 == 0)
                     {
@@ -98,6 +100,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             if (_failures == null) Console.Error.WriteLine(line);
             else if (line.StartsWith("@op ", StringComparison.Ordinal)) _op = line[4..];
             else if (line.StartsWith("@fail ", StringComparison.Ordinal)) _failures.Add(line[6..]);
+            // Every class of the sample can be made.
+            else if (line.StartsWith("@note ", StringComparison.Ordinal) && _op.StartsWith("create ", StringComparison.Ordinal) && !_op.EndsWith("SignalAwaiter", StringComparison.Ordinal)) _failures.Add(_op + ": " + line[6..]);
         }
 
         static readonly string[] SampleTypes =
@@ -122,7 +126,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
 #endif
             try
             {
-                foreach (var type in Types(sweep._editor, string.Join(",", SampleTypes))) await sweep.Sweep(type);
+                var types = Types(sweep._editor, string.Join(",", SampleTypes));
+                foreach (var missing in SampleTypes.Where(n => types.All(t => t.Name.Split('`')[0] != n))) sweep._failures.Add("no type " + missing);
+                foreach (var type in types) await sweep.Sweep(type);
             }
             finally
             {
@@ -156,7 +162,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         /// <summary>Run one named operation, unless it crashed or hung before; what it throws is a failure.</summary>
         bool Op(string name, Func<string?> body)
         {
-            if (name == Env("GODOT_MCP_SWEEP_PLANT_CRASH") && !_skip.Contains(name)) { Say("@op " + name); System.Runtime.InteropServices.Marshal.WriteInt32((IntPtr)8, 1); }
+            if (name == Env("GODOT_MCP_SWEEP_PLANT_CRASH") && !_skip.Contains(name)) { Say("@op " + name); System.Runtime.InteropServices.Marshal.WriteInt32((IntPtr)0x123456789000, 1); }
             if (name == Env("GODOT_MCP_SWEEP_PLANT_HANG") && !_skip.Contains(name)) { Say("@op " + name); System.Threading.Thread.Sleep(-1); }
             if (_skip.Contains(name)) return false;
             _ops++;
@@ -201,6 +207,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                     Op($"json freed {name}", () => { _binding.ToJson(live); return null; });
                 }
             }
+            Op($"settle {name}", () => null);
             if (_editor) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); // queued frees, deferred calls
             var left = Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount) - orphans;
             if (left > 0) Say($"@fail orphans {name}: {left}");
@@ -297,21 +304,31 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 });
 #if TOOLS
                 if (!write || !member.CanWrite || instance is not GodotObject o) continue;
-                if (literal != null) Op($"write own {name}.{member.Name}", () => Write(o, member.Name, literal));
+                if (literal != null) Op($"write own {name}.{member.Name}", () => Write(o, member, literal));
                 if (Default(member.Type) is { } none && none != literal)
                 {
-                    if (Op($"write default {name}.{member.Name}", () => Write(o, member.Name, none)) && literal != null && GodotObject.IsInstanceValid(o))
-                        Op($"write back {name}.{member.Name}", () => Write(o, member.Name, literal));
+                    if (Op($"write default {name}.{member.Name}", () => Write(o, member, none)) && literal != null && GodotObject.IsInstanceValid(o))
+                        Op($"write back {name}.{member.Name}", () => Write(o, member, literal));
                 }
 #endif
             }
         }
 
 #if TOOLS
-        string? Write(GodotObject o, string member, string literal)
+        string _written = "";
+
+        string? Write(GodotObject o, MemberAccessor accessor, string literal)
         {
+            var member = accessor.Name;
+            _written = member;
             var result = RqlGodot.Mutate($"ref({JsonSerializer.Serialize(_engine.RefOf(o))}) | set {member} = {literal}");
             Say((result.Ok ? "@wrote " : "@refused ") + member + " " + string.Join("; ", result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Code)));
+            // The same without RQL: what the engine prints then is its own answer to the value.
+            Say($"@plain write {_written}");
+            if (result.Ok && _engine.TryEvaluateValue(literal, accessor.Type, out var value, out _) && GodotObject.IsInstanceValid(o))
+                try { accessor.SetValue(o, value); }
+                catch (Exception) { }
+            Say("@endplain");
             return result.Diagnostics.Any(d => d.Code == "internal-error") ? string.Join("; ", result.Diagnostics.Select(d => d.Message)) : null;
         }
 #endif
@@ -442,6 +459,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             var shapes = (Shape[])Shapes.MakeGenericMethod(type).Invoke(null, null)!;
             if (IsName(type)) shapes = shapes[..1];
             else if (type == typeof(Signal)) { } // a Godot array takes no default Signal: its C# API throws
+            else if (type.Assembly != typeof(GodotObject).Assembly) { } // one that drops an editor object frees it on the finalizer thread
             else if (IsVariant(type))
             {
                 try { shapes = shapes.Concat((Shape[])VariantShapes.MakeGenericMethod(type).Invoke(null, null)!).ToArray(); }

@@ -154,7 +154,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
             Variant.Type.PackedVector3Array => typeof(Vector3[]),
             Variant.Type.PackedVector4Array => typeof(Vector4[]),
             Variant.Type.PackedColorArray => typeof(Color[]),
-            _ => typeof(object), // Nil (a Variant property), Signal
+            Variant.Type.Signal => typeof(Signal),
+            _ => typeof(object), // Nil (a Variant property)
         };
 
         // A typed array of resources or nodes (Array[Resource], Array[Texture2D], Array[Node3D], a script class) takes a list of

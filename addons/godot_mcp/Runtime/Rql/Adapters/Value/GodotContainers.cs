@@ -27,10 +27,15 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
         // Godot collections are encoded on the main thread only.
         private static readonly List<Variant> Outer = new();
 
+        // RQL's own limits of nested collections (an adapter's answer is not counted by it): how deep, and how many values in all.
+        private const int MaxDepth = 32, MaxValues = 100_000;
+        private static int _values;
+
         public static JsonNode Encode(global::Godot.Collections.Array array, int maxItems, EncodeContext context) => Guarded(array, () =>
         {
             var json = new JsonArray();
             var shown = Math.Min(array.Count, maxItems);
+            _values += shown;
             for (var i = 0; i < shown; i++) json.Add(context.EncodeValue(GodotVariants.ToClr(array[i])));
             if (array.Count > shown) json.Add("…+" + More(array.Count - shown));
             return json;
@@ -44,6 +49,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             {
                 if (shown == maxItems) break;
                 if (!json.TryAdd(entry.Key.ToString(), null)) continue;
+                _values++;
                 json[entry.Key.ToString()] = context.EncodeValue(GodotVariants.ToClr(entry.Value));
                 shown++;
             }
@@ -55,6 +61,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
 
         private static JsonNode Guarded(Variant container, Func<JsonNode> encode)
         {
+            if (Outer.Count == 0) _values = 0;
+            if (Outer.Count >= MaxDepth || _values > MaxValues) return JsonValue.Create("…");
             foreach (var outer in Outer)
                 if (GodotExpressions.IsSame(outer, container)) return JsonValue.Create("…");
             Outer.Add(container);

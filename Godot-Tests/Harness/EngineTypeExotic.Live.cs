@@ -15,6 +15,7 @@ using System.Threading.Tasks;
 using com.IvanMurzak.McpPlugin.Common.Model;
 using GameOfTheHarness;
 using Godot;
+using Rql;
 using Rql.Execution;
 
 namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
@@ -78,6 +79,43 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Gives<Variant>("an array in itself twice", () => SelfArray(), "[…,…]", live: true);
             Gives("a dictionary in itself twice", SelfMap, "{a:…,b:…}", live: true);
             Gives<Variant>("a dictionary in itself twice", () => SelfMap(), "{a:…,b:…}", live: true);
+            // Not in itself, but the same one twice on every level, thirty levels deep; and a chain of three thousand.
+            Bounded("shared arrays", () => Nested(30, inner => new global::Godot.Collections.Array { inner, inner }));
+            Bounded("shared dictionaries", () => Nested(30, inner => new global::Godot.Collections.Dictionary { ["a"] = inner, ["b"] = inner }));
+            Bounded("a long chain", () => Nested(3000, inner => new global::Godot.Collections.Array { inner }));
+            Add("AnimationPlayer: a paused one keeps its position", async binding =>
+            {
+                var animation = new Animation { Length = 2 };
+                var library = new AnimationLibrary();
+                library.AddAnimation("walk", animation);
+                var player = new AnimationPlayer();
+                EngineTypeCases.Target!.AddChild(player);
+                player.AddAnimationLibrary("", library);
+                player.Play("walk");
+                player.Seek(1.25, update: true);
+                player.Pause();
+                var position = $"ref(\"AnimationPlayer#{player.GetInstanceId()}\").CurrentAnimationPosition";
+                var (status, text) = await EngineTypeCases.CallAsync(Tools<double>(binding), "Take", Json(position));
+                var got = EngineTypeTools.Received;
+                player.Free();
+                // Shown whole, a stopped player would make Godot print an error for these two.
+                var implicitly = ((Editor.Rql.ToolFormat.RqlToolBinding)binding).EngineProvider!().Types.Info(typeof(AnimationPlayer)).Members
+                    .Where(m => m.Name.StartsWith("CurrentAnimation", StringComparison.Ordinal) && !m.ExplicitOnly).Select(m => m.Name).ToArray();
+                if (implicitly is not ["CurrentAnimation"]) return "read implicitly: " + string.Join(", ", implicitly);
+                return status == ResponseStatus.Success && Equals(got, 1.25) ? null : $"{status}: {text} {EngineTypeCases.Show(got)}";
+            }, live: true);
+            Refuses<Variant>(true, "{variantType: \"Signal\", value: \"ready\"}", "Signal");
+            Refuses<Variant>(true, "{variantType: \"Signal\", value: 5}", "Signal");
+
+            Add("Node3D.Quaternion takes no zero quaternion", binding =>
+            {
+                var engine = ((Editor.Rql.ToolFormat.RqlToolBinding)binding).EngineProvider!();
+                engine.Mutations.Enabled = true; // a game's engine does not write
+                var target = EngineTypeCases.Target!;
+                var result = engine.Execute($"ref(\"Node3D#{target.GetInstanceId()}\") | set Quaternion = \"(0, 0, 0, 0)\"", null, new QueryOptions { AllowMutation = true });
+                var text = string.Join("; ", result.Diagnostics.Select(d => d.Message));
+                return Task.FromResult(!result.Ok && text.Contains("length 0 is no rotation", StringComparison.Ordinal) && target.Quaternion == Quaternion.Identity ? null : $"{result.Ok} {text} {target.Quaternion}");
+            }, live: true);
             Gives("typed", () => new global::Godot.Collections.Dictionary<string, Vector3> { ["a"] = new(1, 2, 3) }, "{a:\"(1, 2, 3)\"}", live: true);
             Gives("values", () => new global::Godot.Collections.Dictionary { ["a"] = 1, [2] = new Vector2(1, 2) }, "{a:1,\"2\":\"(1, 2)\"}", live: true);
 
@@ -116,6 +154,23 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Gives("the game's text in a class", () => new EngineTypeBox<Duration> { Value = new Duration(5) }, "{Value:5m}", known: Library + "an object member of a class is written without its type's adapter (Encoder.Inline)", live: true);
             Refuses<Duration>(true, "soon", "a duration is written as");
         }
+
+        static Variant Nested(int levels, Func<Variant, Variant> around)
+        {
+            Variant value = 1;
+            for (var i = 0; i < levels; i++) value = around(value);
+            return value;
+        }
+
+        /// <summary>The value is shown, cut, within a few seconds.</summary>
+        static void Bounded(string what, Func<Variant> value) => Add("Variant gives a part of " + what, async binding =>
+        {
+            EngineTypeSlot<Variant>.Value = value();
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var (status, text) = await EngineTypeCases.CallAsync(Tools<Variant>(binding), "Give", "{}");
+            EngineTypeSlot<Variant>.Value = default;
+            return status == ResponseStatus.Success && text.Contains('…') && watch.Elapsed.TotalSeconds < 10 ? null : $"{status} in {watch.Elapsed.TotalSeconds:F0} s: {text[..Math.Min(text.Length, 200)]}";
+        }, live: true);
 
         static Callable FreedCallable()
         {

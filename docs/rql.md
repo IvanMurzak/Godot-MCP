@@ -212,9 +212,9 @@ ReflectorNet's JSON schemas and results) is gone, and an old config's `toolForma
 ## A game's own types
 
 A public `IRqlModule` in the game's assemblies (any namespace but the addon's `com.IvanMurzak.Godot.MCP.*`) is found in the editor
-and in the running game, so a game type with its own `RqlTypeAdapter` reads the same in both. The addon's and its extensions'
+and in the running game (an assembly is looked at once it is loaded: touch a class library of yours before `Build()`), so a game type with its own `RqlTypeAdapter` reads the same in both. The addon's and its extensions'
 modules are editor-only and left out of a game, also of one run from the editor. `[Obsolete]` members and `[NonSerialized]`
-fields are no RQL members of any type; `[RqlIgnore]`, `[RqlReadOnly]` and the other RQL attributes apply as in RQL. A member whose
+fields of any type are read only when named; `[RqlIgnore]`, `[RqlReadOnly]` and the other RQL attributes apply as in RQL. A member whose
 getter makes Godot print an error in an ordinary state (`Godot_GuardedMembers_Adapter`) answers without asking Godot then.
 A Variant argument of a type its literal cannot say is `{variantType: "Vector3", value: [1, 2, 3]}`.
 

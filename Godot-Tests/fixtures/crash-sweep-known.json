@@ -1,7 +1,9 @@
 {
- "^editor write (own|default|back) [^:]*: engine: (?!.*(?:common_parent|[Uu]ndo|history|freed|disposed))": "the engine's own answer to an asked value it refuses (the receipt shows the value that holds)",
- "^\\w+ (read|encode|show|json|give \\w+( \\w+)?|recurse|literal|describe|store \\w+( \\w+)?) Godot\\.GltfNode.*engine: Basis .* must be normalized": "GltfNode with the degenerate transform the sweep wrote: its Rotation getter refuses it",
- "^\\w+ (create|add|free|after) Godot\\.[^:]*: engine:": "the engine's own message about the bare object (made, put in the tree or freed by the sweep, no RQL in it)",
- "^editor write (default|back|own) Godot\\.\\w*(Dialog|Palette)\\.[^:]*: engine: Parameter \"common_parent\"": "a dialog the sweep itself put into the edited scene (cause not found): not seen with AddChild, with plain undo actions or with rql-mutate on a dialog a script added",
- "Caller thread can't call this function": "an editor object whose last reference was a Godot array the sweep dropped: the garbage collector frees it off the main thread (GodotObject.Finalize in the backtrace)"
+ "^editor write (default|back|own) Godot\\.\\w*(Dialog|Palette)\\.[^:]*: engine: Parameter \\\"common_parent\\\" is null": "a dialog the sweep itself put into the edited scene (cause not found): not seen with AddChild, with plain undo actions or with rql-mutate on a dialog a script added",
+ "^\\w+ [^:]* Godot\\.GltfNode\\b.*engine: Basis .* must be normalized": "GltfNode with the degenerate transform the sweep wrote: its Rotation getter refuses it",
+ "^\\w+ (create|add|free) Godot\\.[^:]*: engine:": "the engine's own message about the bare object (made, put in the tree or freed by the sweep, no RQL in it)",
+ "^editor .*: engine: Caller thread can't call this function in this node .*\\[finalizer\\]": "an editor object (RefCounted) whose last reference the garbage collector drops: .NET frees it on the finalizer thread, which the editor's destructor refuses",
+ "^(editor|game) (read|write \\w+) Godot\\.\\w+\\.\\w+: engine: .* (is deprecated|property is deprecated)": "a deprecated member read or written by its name (never read otherwise)",
+ "^editor write (default|back) Godot\\.\\w+\\.(VrsMinRadius|VrsStrength|ZoomStep): engine: (VRS |Condition \\\"p_scroll_zoom_factor)": "the engine's own answer to a value it refuses, printed for the first write only (the receipt shows the value that holds)",
+ "^editor write (default|back) Godot\\.\\w+\\.(MultiplayerPeer|Animation): engine: (No multiplayer peer is assigned|There is no animation with name)": "the engine's own message when the object without a peer or animation is read back for the receipt, as asked"
 }
