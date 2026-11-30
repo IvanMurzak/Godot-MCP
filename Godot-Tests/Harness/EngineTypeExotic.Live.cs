@@ -191,7 +191,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Gives("an awaiter", () => EngineTypeCases.Target!.ToSignal(EngineTypeCases.Target!, "renamed"), "{IsCompleted:false}", live: true);
             Refuses<Signal>(true, "{Name: \"ready\"}", "Signal");
             Refuses<Signal>(true, "{}", "engine object", "Connect(");
-            Refuses<EngineTypeBox<Signal>>(true, "{Value: {}}", "no member 'Value'"); // no member type
+            Refuses<EngineTypeBox<Signal>>(true, "{Value: {}}", "excluded"); // no member type
             Refuses<global::Godot.Collections.Array<Signal>>(true, "[{}]", "engine object");
             Refuses<Callable>(true, "queue_free", "Callable");
 #if TOOLS

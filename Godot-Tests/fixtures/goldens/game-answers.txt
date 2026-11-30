@@ -12500,7 +12500,7 @@ exotic Signal refuses {Name: "ready"}
 exotic Signal refuses {}
   Take {"value": "{}"} -> Error: Parameter validation failed for tool 'Take': 'value': Signal is an engine object and cannot be built from an object literal; a signal is named by the node that has it (call Connect(signal, target, method)). Expected Signal {}
 exotic EngineTypeBox<Signal> refuses {Value: {}}
-  Take {"value": "{Value: {}}"} -> Error: Parameter validation failed for tool 'Take': 'value': no member 'Value' on EngineTypeBox. Expected EngineTypeBox<Signal> {}
+  Take {"value": "{Value: {}}"} -> Error: Parameter validation failed for tool 'Take': 'value': EngineTypeBox<Signal> is excluded by the host. Expected EngineTypeBox<Signal> {}
 exotic Array<Signal> refuses [{}]
   Take {"value": "[{}]"} -> Error: Parameter validation failed for tool 'Take': 'value': [0]: Signal is an engine object and cannot be built from an object literal; a signal is named by the node that has it (call Connect(signal, target, method)). Expected [Signal]
 exotic Callable refuses queue_free

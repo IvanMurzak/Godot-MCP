@@ -32,7 +32,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
                                   || t == typeof(global::Godot.Signal)
                                   || t.Namespace is "Godot.NativeInterop" or "Godot.Bridge");
 
-            RefuseSignalLiterals(ctx.Engine.Mutations);
+            RefuseAwaiterLiterals(ctx.Engine.Mutations);
 
             ctx.AddAdapter(new Object_Adapter())
                .AddAdapter(new Godot_GuardedMembers_Adapter())
@@ -80,20 +80,18 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
         /// <summary>
         /// RQL builds a class without a parameterless constructor through another one (ADR-0015), also while a mutation is only
         /// being planned (dry runs). SignalAwaiter is the one such class of GodotSharp whose constructor acts on the engine; a
-        /// subclass runs it too. A Signal literal names no owner. A kind or advice the host set keeps its say.
+        /// subclass runs it too. A kind or advice the host set keeps its say.
         /// </summary>
-        private static void RefuseSignalLiterals(MutationPolicy mutations)
+        private static void RefuseAwaiterLiterals(MutationPolicy mutations)
         {
             var kind = mutations.LiteralKindOf;
             var hint = mutations.LiteralRefusalHint;
-            mutations.LiteralKindOf = type => kind?.Invoke(type) ?? (SignalAdvice(type) != null ? LiteralKind.Engine : (LiteralKind?)null);
-            mutations.LiteralRefusalHint = type => hint?.Invoke(type) ?? SignalAdvice(type);
+            mutations.LiteralKindOf = type => kind?.Invoke(type) ?? (AwaiterAdvice(type) != null ? LiteralKind.Engine : (LiteralKind?)null);
+            mutations.LiteralRefusalHint = type => hint?.Invoke(type) ?? AwaiterAdvice(type);
         }
 
-        /// <summary>The advice ending the refusal of a signal type's literal; null for another type.</summary>
-        private static string? SignalAdvice(Type type) =>
-            typeof(global::Godot.SignalAwaiter).IsAssignableFrom(type) ? "its constructor connects to the signal, so only C# code creates one"
-            : type == typeof(global::Godot.Signal) ? "a signal is named by the node that has it (call Connect(signal, target, method))"
-            : null;
+        /// <summary>The advice ending the refusal of an awaiter's literal; null for another type.</summary>
+        private static string? AwaiterAdvice(Type type) =>
+            typeof(global::Godot.SignalAwaiter).IsAssignableFrom(type) ? "its constructor connects to the signal, so only C# code creates one" : null;
     }
 }
