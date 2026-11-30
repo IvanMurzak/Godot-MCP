@@ -90,7 +90,7 @@ global using global::System.Threading.Tasks;
                 + "`using FileAccess = Godot.FileAccess;`:\n" + string.Join("\n", ambiguous));
         }
 
-        // The BCL plus every assembly beside the test (GodotSharp, McpPlugin, ReflectorNet, RQL, Code-Exec, …).
+        // The BCL plus every assembly beside the test (GodotSharp, McpPlugin, RQL, Code-Exec, …).
         static IEnumerable<MetadataReference> References()
         {
             var platform = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? string.Empty)

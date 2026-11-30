@@ -116,7 +116,7 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
             var config = ResolveConfig(builder);
 
             // 2) Guarantee a main-thread dispatcher in the running SceneTree (unless the developer owns one),
-            //    and route ReflectorNet's MainThread.Instance through it, so tool handlers can marshal Godot
+            //    and route McpPlugin's MainThread.Instance through it, so tool handlers can marshal Godot
             //    API calls onto the main thread via MainThread.Instance.Run(...). MUST happen before any tool
             //    runs; doing it at build time keeps the contract simple.
             if (builder.InstallDispatcher)
@@ -321,7 +321,7 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
 
         /// <summary>
         /// Ensure a <see cref="MainThreadDispatcher"/> Node exists in the running game's
-        /// <see cref="SceneTree"/> and that <see cref="GodotMainThread"/> is installed as ReflectorNet's
+        /// <see cref="SceneTree"/> and that <see cref="GodotMainThread"/> is installed as McpPlugin's
         /// <c>MainThread.Instance</c>.
         ///
         /// <para>

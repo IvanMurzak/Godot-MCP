@@ -21,7 +21,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
 {
     /// <summary>
     /// Reflection tool family (<c>reflection-method-*</c>) — the Godot analog of Unity-MCP's
-    /// <c>Tool_Reflection</c>. ReflectorNet finds and describes the methods (<see cref="TypeUtils.AllTypes"/>,
+    /// <c>Tool_Reflection</c>. McpPlugin finds and describes the methods (<see cref="TypeUtils.AllTypes"/>,
     /// <see cref="MethodRef"/>, <see cref="MethodData"/>) across every loaded assembly (static + instance, public +
     /// private); the call's target and arguments are RQL values (<c>RqlValue</c>, converted by the in-game RQL engine).
     ///
@@ -38,7 +38,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
     {
         static IEnumerable<Type> AllTypes => TypeUtils.AllTypes;
 
-        // ReflectorNet describes the methods it finds (MethodData, the JSON schema of their parameters); values go through RQL.
+        // Describes the methods found (MethodData, the JSON schema of their parameters); values go through RQL.
         static Reflector? _reflector;
         static Reflector Reflector => _reflector ??= new Reflector();
 

@@ -44,7 +44,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         // Texts of McpPlugin's plain conversion and of System.Text.Json: an agent must never see them.
         static readonly string[] ForeignErrors =
         {
-            "SerializedMember", "Unable to convert value to parameter", "Original exception", "ReflectorNet", "System.Text.Json",
+            "SerializedMember", "Unable to convert value to parameter", "Original exception", "Reflector", "System.Text.Json",
             "JsonSerializer", "The JSON value", "type mismatch. Expected '",
         };
 

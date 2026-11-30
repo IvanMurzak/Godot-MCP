@@ -20,7 +20,7 @@ namespace com.IvanMurzak.Godot.MCP.Data
     /// path, or — for an already-loaded resource — by its instance id.
     ///
     /// Plain data model — holds no live <see cref="global::Godot.Resource"/> handle and touches no Godot
-    /// API, so it serializes/deserializes via ReflectorNet off the main thread. Loading the resource
+    /// API, so it converts off the main thread. Loading the resource
     /// (<c>ResourceLoader.Load</c>) is the caller's responsibility, on the main thread.
     /// </summary>
     [System.Serializable]

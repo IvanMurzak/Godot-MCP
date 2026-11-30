@@ -480,7 +480,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                 .WithSkillFileGenerator<GodotSkillFileGenerator>()
                 // Prune the heavy assemblies so neither the tool/prompt/resource scan NOR the
                 // IReflectorModule discovery below ever type-enumerates them. Mirrors the Unity reference's
-                // .IgnoreAssemblies(...) prefix list (BCL, the reused McpPlugin/ReflectorNet/R3/SignalR
+                // .IgnoreAssemblies(...) prefix list (BCL, the reused McpPlugin/R3/SignalR
                 // stack, the Godot engine assemblies, and this repo's own test assembly). This MUST come
                 // before .WithReflectorModulesFromAssembly(...) — discovery honors the prune, so an ignored
                 // hosting assembly is never walked for modules.
@@ -492,7 +492,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                 .WithSkillsFromAssembly(assemblies)
                 // Auto-discover IReflectorModule implementors across all loaded assemblies so any
                 // assembly (including Godot-MCP extensions added later, unknown ahead of time) can
-                // contribute ReflectorNet JSON/reflection converters, serialization-blacklist entries, and
+                // contribute JSON converters and
                 // scan-ignore rules without a hardcoded extension list — the Godot equivalent of the M8
                 // "extension-contributed converters" mechanism. Discovery honors the .IgnoreAssemblies(...)
                 // prune above (heavy assemblies are never type-enumerated) and runs strictly before the
@@ -1574,7 +1574,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
         /// only DISPATCHES the HubConnection teardown (it does not wait), so the SignalR HttpClient /
         /// SocketsHttpHandler connection-pool timer + WebSocket receive loop are still running when the
         /// collectible <see cref="System.Runtime.Loader.AssemblyLoadContext"/> unloads — pinning it. The other
-        /// root (ReflectorNet's static MainThread.Instance) is cleared in <c>GodotMcpPlugin.Teardown</c>.
+        /// root (McpPlugin's static MainThread.Instance) is cleared in <c>GodotMcpPlugin.Teardown</c>.
         /// This method bounded-JOINS the dispatched teardown via <see cref="IConnection.WaitForImmediateTeardown"/>
         /// (McpPlugin 6.8.x), so the transport's threads/handles are released BEFORE the unload. The disposal
         /// runs on the thread pool, so the bounded main-thread wait cannot deadlock the editor main = unload

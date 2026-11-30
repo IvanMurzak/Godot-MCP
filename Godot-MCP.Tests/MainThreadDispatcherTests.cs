@@ -333,7 +333,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public async Task GodotMainThread_RunAsync_BeforeInstance_DoesNotThrowSynchronously_AndCompletesOnDrain()
         {
-            // GodotMainThread.Dispatch is the unguarded caller that the #169 throw bit: ReflectorNet's
+            // GodotMainThread.Dispatch is the unguarded caller that the #169 throw bit: McpPlugin's
             // MainThread.Instance.Run(...) from a tool handler. Off the main thread, with no instance yet, it
             // must return a pending task (not throw), and that task must complete once a dispatcher arrives.
             GodotMainThread.Install();

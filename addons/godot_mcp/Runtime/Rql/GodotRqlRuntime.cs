@@ -71,7 +71,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         private const string AddonNamespace = "com.IvanMurzak.Godot.MCP.";
 
         /// <summary>
-        /// A tool binding over <paramref name="engine"/> whose calls run on the game's main thread (ReflectorNet's
+        /// A tool binding over <paramref name="engine"/> whose calls run on the game's main thread (McpPlugin's
         /// <c>MainThread</c>, which <c>GodotMcpRuntime</c> routes through its dispatcher). A call made ON Godot's main thread
         /// runs inline: <c>GodotMcpRuntime.Build</c> installs the binding (and builds every tool's signature) from
         /// <c>_Ready</c>, before the deferred dispatcher has entered the tree, so queueing it there would wait forever.

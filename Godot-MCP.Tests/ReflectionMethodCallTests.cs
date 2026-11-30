@@ -42,7 +42,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
 
     /// <summary>
     /// The in-game csharp-exec and reflection-method-call value paths through the in-game RQL binding: parameters as RQL
-    /// values (named, converted to the declared or the method's types), results presented by RQL; no ReflectorNet model in
+    /// values (named, converted to the declared or the method's types), results presented by RQL; no reflection model in
     /// the signatures. Engine-free: Godot objects as targets / values need the runtime harness.
     /// </summary>
     public sealed class ReflectionMethodCallTests
@@ -87,7 +87,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         private static string Args(string method, string more = "") => "{" + Filter.Replace("{0}", method) + (more.Length > 0 ? ", " + more : "") + "}";
 
         [Fact]
-        public void TheSchemaHasNoReflectorNetValueModel()
+        public void TheSchemaHasNoReflectionValueModel()
         {
             var listed = Tools().RunListTool(new RequestListTool()).Result.Value!.Single(t => t.Name == Tool_Reflection.ReflectionMethodCallToolId);
             Assert.DoesNotContain("SerializedMember", listed.InputSchema.GetRawText());

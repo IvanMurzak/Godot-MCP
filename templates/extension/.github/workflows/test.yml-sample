@@ -70,8 +70,8 @@ jobs:
             echo "::error::package declares a GodotSharp/SourceGenerators dependency — must be PrivateAssets=all"; exit 1
           fi
           grep -q 'id="com.IvanMurzak.McpPlugin"'   "$nuspec" || { echo "::error::missing McpPlugin dep";   exit 1; }
-          grep -q 'id="com.IvanMurzak.ReflectorNet"' "$nuspec" || { echo "::error::missing ReflectorNet dep"; exit 1; }
-          echo "OK: source-only, only MCP/reflection deps."
+          grep -q 'id="com.IvanMurzak.Rql"'         "$nuspec" || { echo "::error::missing Rql dep";         exit 1; }
+          echo "OK: source-only, only MCP / RQL deps."
 
       - name: Align testbed Godot.NET.Sdk to the matrix version
         run: |

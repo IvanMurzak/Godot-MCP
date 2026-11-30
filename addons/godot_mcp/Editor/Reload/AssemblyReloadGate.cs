@@ -20,7 +20,7 @@ namespace com.IvanMurzak.Godot.MCP.Reload
     /// Godot's <c>HotReloadAssemblyWatcher</c> reloads the project assembly about 0.5 s after the built DLL changes, no
     /// matter what the plugin is doing. The unload only succeeds when nothing of this (collectible) assembly is still
     /// running or referenced; a tool call in flight is exactly that: a thread-pool thread blocked inside the tool method
-    /// on <c>MainThread.Run</c>, and, once it finishes, ReflectorNet / System.Text.Json caching the result's types again
+    /// on <c>MainThread.Run</c>, and, once it finishes, McpPlugin / System.Text.Json caching the result's types again
     /// after teardown cleared them. Either keeps the old assembly alive, Godot retries three times and gives up, and the
     /// plugin stays offline until the editor restarts.
     /// </para>

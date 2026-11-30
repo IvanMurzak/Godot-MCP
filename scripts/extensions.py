@@ -13,7 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SEMVER = re.compile(r'^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')
 # The only package dependencies an extension may declare (the MCP stack and the RQL module API); their pins must
 # equal the core's.
-CORE_DEPENDENCIES = ('com.IvanMurzak.McpPlugin', 'com.IvanMurzak.ReflectorNet', 'com.IvanMurzak.Rql')
+CORE_DEPENDENCIES = ('com.IvanMurzak.McpPlugin', 'com.IvanMurzak.Rql')
+# The core's pins an extension or template csproj must repeat where it has them (testbeds compile the addon, which needs McpPlugin.Rql).
+CORE_PINS = (*CORE_DEPENDENCIES, 'com.IvanMurzak.McpPlugin.Rql')
 # A source that names RQL (using Rql / Rql.Execution, [Rql…] attributes) before any `#if TOOLS`: RQL is editor-only.
 RQL_OUTSIDE_TOOLS = re.compile(r'\A(?:(?!#if TOOLS).)*?\bRql', re.S)
 
@@ -154,16 +156,16 @@ def pin_folders(root=ROOT):
 
 
 def core_pin_drift(root=ROOT):
-    """Extension/template csproj pins of CORE_DEPENDENCIES that differ from Godot-MCP.csproj.
+    """Extension/template csproj pins of CORE_PINS that differ from Godot-MCP.csproj.
 
-    A lower ReflectorNet pin than the McpPlugin in use requires is a NU1605 downgrade error,
+    A lower Rql pin than the McpPlugin.Rql in use requires is a NU1605 downgrade error,
     and a pin above the core's cannot restore in a consumer that pins the core versions.
     Reads the committed files only: a chain run's Directory.Build.targets override applies
     to core and extensions alike.
     """
-    core = package_pins(root / 'Godot-MCP.csproj', CORE_DEPENDENCIES)
-    if set(core) != set(CORE_DEPENDENCIES):
-        raise ValueError(f'Godot-MCP.csproj must pin {CORE_DEPENDENCIES}; found {sorted(core)}')
+    core = package_pins(root / 'Godot-MCP.csproj', CORE_PINS)
+    if set(core) != set(CORE_PINS):
+        raise ValueError(f'Godot-MCP.csproj must pin {CORE_PINS}; found {sorted(core)}')
     drift = []
     # Fail closed: a moved or empty module folder must not turn the scan into a silent pass.
     for folder in pin_folders(root):

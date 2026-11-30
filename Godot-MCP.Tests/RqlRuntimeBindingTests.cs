@@ -129,7 +129,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             Assert.True(r.Status == ResponseStatus.Success, text);
             Assert.StartsWith("{Name:Orc,", text);
             Assert.Contains("Position:\"(2, 4, 6)\"", text);
-            Assert.DoesNotContain("\"x\"", text); // not ReflectorNet's JSON
+            Assert.DoesNotContain("\"x\"", text); // not plain JSON
         }
 
         [Theory]

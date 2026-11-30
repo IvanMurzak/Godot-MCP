@@ -5,7 +5,7 @@ Export-build package guard for the Godot-MCP addon.
 Builds Godot-MCP.csproj in Godot's export configurations (no `TOOLS`) and checks which NuGet assemblies land in the
 output, the proof behind docs/ARCHITECTURE.md "Editor-only NuGet packages":
 
-  * default export        -> McpPlugin + ReflectorNet + RQL (the value layer of in-game tools), and NO Code-Exec or Roslyn;
+  * default export        -> McpPlugin + RQL (the value layer of in-game tools), and NO Code-Exec, Roslyn or retired package;
   * `-p:GodotMcpCodeExecInGame=true` (the in-game csharp-exec opt-in)
                           -> also Code-Exec + Roslyn, and the in-game tool compiled in.
 
@@ -30,7 +30,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CSPROJ = REPO_ROOT / "Godot-MCP.csproj"
 ADDON_ASSEMBLY = "Godot-MCP.dll"
 
-REQUIRED = ("McpPlugin.dll", "ReflectorNet.dll", "Rql.Execution.dll", "Rql.Parser.dll", "Rql.Contracts.dll")
+REQUIRED = ("McpPlugin.dll", "McpPlugin.Common.dll", "McpPlugin.Rql.dll", "Rql.Execution.dll", "Rql.Parser.dll", "Rql.Contracts.dll")
+# An assembly whose code moved into McpPlugin: next to it every type would exist twice.
+RETIRED = "reflectornet.dll"
 CODE_EXEC = re.compile(r"^com\.IvanMurzak\.CodeExec.*\.dll$", re.IGNORECASE)
 ROSLYN = re.compile(r"^Microsoft\.CodeAnalysis.*\.dll$", re.IGNORECASE)
 # The in-game tool's type name, present in the addon assembly's metadata only when it is compiled in.
@@ -41,6 +43,7 @@ def check_output(out_dir: Path, code_exec: bool) -> list[str]:
     """The failed checks for one build output folder (empty = all hold)."""
     names = sorted(p.name for p in out_dir.glob("*.dll"))
     failures = [f"missing {name}" for name in (ADDON_ASSEMBLY, *REQUIRED) if name not in names]
+    failures += [f"unexpected assembly of a retired package {n}" for n in names if n.lower() == RETIRED]
     if code_exec:
         if not any(CODE_EXEC.match(n) for n in names):
             failures.append("missing com.IvanMurzak.CodeExec*.dll")

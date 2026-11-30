@@ -1,12 +1,12 @@
-"""Set the core MCP / reflection / query pins of the extensions in lockstep.
+"""Set the core MCP / query pins of the extensions in lockstep.
 
-The pins (com.IvanMurzak.McpPlugin, com.IvanMurzak.ReflectorNet, com.IvanMurzak.Rql = the RQL module API)
-must EQUAL the core addon's (Godot-MCP.csproj); `extensions.core_pin_drift` fails CI otherwise. Run this in
+The pins (com.IvanMurzak.McpPlugin and its RQL layer com.IvanMurzak.McpPlugin.Rql, always one version; com.IvanMurzak.Rql
+= the RQL module API) must EQUAL the core addon's (Godot-MCP.csproj); `extensions.core_pin_drift` fails CI otherwise. Run this in
 the change that moves the core pins. `--only all` (the default) edits every csproj `core_pin_drift` checks:
 each module and templates/extension. A module list edits only those modules.
 
   python scripts/update_core.py --mcp-plugin 6.11.0
-  python scripts/update_core.py --mcp-plugin 6.11.0 --reflector-net 5.4.0 --what-if
+  python scripts/update_core.py --mcp-plugin 6.11.0 --rql 0.2.0 --what-if
   python scripts/update_core.py --rql 0.2.0 --only Godot-AI-Animation
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ import argparse
 import re
 
 from extension_release import selection
-from extensions import CORE_DEPENDENCIES, ROOT, pin_folders, read_text, write_text
+from extensions import ROOT, pin_folders, read_text, write_text
 
 # A NuGet version (x.y.z[-pre][+meta]); anything else would break the Version="..." attribute.
 VERSION = re.compile(r'[0-9A-Za-z.+-]+')
@@ -46,16 +46,14 @@ def update(csprojs, pins, what_if=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--mcp-plugin')
-    parser.add_argument('--reflector-net')
     parser.add_argument('--rql')
     parser.add_argument('--only', default='all', help='all (modules + template) or comma-separated module names/package IDs')
     parser.add_argument('--what-if', action='store_true', help='print the changes without writing them')
     args = parser.parse_args(argv)
-    # CORE_DEPENDENCIES order: McpPlugin, ReflectorNet, Rql.
     pins = {package: version for package, version in
-            zip(CORE_DEPENDENCIES, (args.mcp_plugin, args.reflector_net, args.rql)) if version}
+            (('com.IvanMurzak.McpPlugin', args.mcp_plugin), ('com.IvanMurzak.McpPlugin.Rql', args.mcp_plugin), ('com.IvanMurzak.Rql', args.rql)) if version}
     if not pins:
-        parser.error('pass --mcp-plugin, --reflector-net and/or --rql')
+        parser.error('pass --mcp-plugin and/or --rql')
     if not all(VERSION.fullmatch(version) for version in pins.values()):
         parser.error('a version may hold only letters, digits and . - +')
     try:
