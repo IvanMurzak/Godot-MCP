@@ -103,6 +103,9 @@ namespace com.IvanMurzak.Godot.MCP.Dialogic
             }
             var error = ResourceSaver.Save(resource, resPath);
             if (error != Error.Ok) throw new InvalidOperationException($"could not save '{resPath}': {error}");
+            // Godot replaces the resource cached under the path; a C# wrapper of it that a GC has just found dead, but not finalized yet,
+            // makes it print "Handle is not initialized" (a GC right before the next line did so in almost every call).
+            GC.WaitForPendingFinalizers();
             resource.TakeOverPath(resPath);
             EditorInterface.Singleton.GetResourceFilesystem()?.UpdateFile(resPath);
         }
