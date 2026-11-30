@@ -39,7 +39,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
         /// </summary>
         protected override void Members(MemberTable<GodotObject> m)
         {
-            m.Add<object>("id", GodotRqlRuntime.ShownId, description: "Godot instance id (the number in $ref)")
+            m.Add<ulong>("id", o => o.GetInstanceId(), description: "Godot instance id (the number in $ref)")
              .Add<string>("class", o => o.GetClass(), description: "Godot class name, e.g. \"OmniLight3D\"")
              .Add<string?>("name", o => NameOf(o), description: "a node's name, a resource's path (or its name)");
             // The table's type is the one its virtual members are declared on (MemberTable does not expose it).

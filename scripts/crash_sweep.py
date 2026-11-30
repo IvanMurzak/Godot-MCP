@@ -52,6 +52,7 @@ class Shard:
         self.ops = 0
         self.types = 0
         self.ended = False
+        self.failed_starts = 0
 
     def run(self) -> "Shard":
         for restart in range(MAX_RESTARTS):
@@ -101,7 +102,7 @@ class Shard:
                 self.done.append(line[6:])
                 op = None
             elif line.startswith("@fail "):
-                name, _, failure = line[6:].partition(": ")
+                name, failure = (op, line[8 + len(op):]) if op and line[6:].startswith(op + ": ") else line[6:].split(": ", 1)
                 self.findings.append((name, failure))
             elif line.startswith("@note "):
                 self.notes.append(line[6:])
@@ -117,9 +118,14 @@ class Shard:
             self.ended = True
             return False
         if op is None:
-            self.findings.append((current or "start", f"the process ended between operations (exit {code})"))
-            if current is None or restart > 5 and not self.done:
-                return False
+            if current is None:  # it did not start (editors that open one project at the same time get in each other's way)
+                self.failed_starts += 1
+                if self.failed_starts > 3:
+                    self.findings.append(("start", f"the process ends before the sweep starts (exit {code})"))
+                    return False
+                time.sleep(3 + self.index)
+                return True
+            self.findings.append((current, f"the process ended between operations (exit {code})"))
             self.done.append(current)
             return True
         self.findings.append((op, "HANG" if hung[0] else f"CRASH (exit {code & 0xffffffff:#x})"))

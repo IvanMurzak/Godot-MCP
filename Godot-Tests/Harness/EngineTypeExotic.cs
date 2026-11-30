@@ -64,6 +64,14 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         public override ExoticConverted Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => new() { Minutes = int.Parse(reader.GetString()!.TrimEnd('m')) };
         public override void Write(Utf8JsonWriter writer, ExoticConverted value, JsonSerializerOptions options) => writer.WriteStringValue(value.Minutes + "m");
     }
+    public class ExoticPicky : List<int>
+    {
+        public new void Add(int value)
+        {
+            if (Count > 0) throw new InvalidOperationException("only one");
+            base.Add(value);
+        }
+    }
     public class ExoticNotCollection : IEnumerable<int>
     {
         public int Size;
@@ -157,7 +165,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
 
         static void UserTypes()
         {
-            Takes<ExoticWriteOnly>("{Shown: 1, Secret: 5}", v => v.Read(), 5, known: Library + "a set-only property is no member");
+            Takes<ExoticWriteOnly>("{Shown: 1, Secret: 5}", v => v.Read(), 5);
             Refuses<ExoticWriteOnly>("{Shown: 1, Nope: 5}", "'Nope'");
             Gives("the readable part", () => new ExoticWriteOnly { Shown = 4, Secret = 5 }, "{Shown:4}");
 
@@ -179,12 +187,15 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Refuses<ExoticHandles>("{Token: {}}", "'Token'");
             Gives("no handle", () => new ExoticHandles(), "{Good:1}");
             Refuses<IntPtr>("5");
+            Refuses<ExoticPicky>("[1, 2]", "only one");
+            Refuses<int[,,]>("[[1]]");
+            Takes<ExoticPicky>("[1]", v => v[0], 1);
             Gives("a pointer", () => (IntPtr)5, "5");
             Refuses<Type>("System.String");
             Gives("a type", () => typeof(string), "System.String");
 
-            Gives("itself", () => { var a = new ExoticSelf { Name = "a" }; a.All = new() { a }; return a; }, "{Name:a,Next:null,All:[{Name:a,Next:null,All:…}]}");
-            Gives("a cycle of two", () => { var a = new ExoticSelf { Name = "a" }; a.Next = new ExoticSelf { Name = "b", Next = a }; return a; }, "{Name:a,Next:{Name:b,Next:{Name:a,Next:{Name:b,Next:ExoticSelf@n(a),All:null},All:null},All:null},All:null}");
+            Gives("itself", () => { var a = new ExoticSelf { Name = "a" }; a.All = new() { a }; return a; }, "{Name:a,Next:null,All:[ExoticSelf@n(a)]}");
+            Gives("a cycle of two", () => { var a = new ExoticSelf { Name = "a" }; a.Next = new ExoticSelf { Name = "b", Next = a }; return a; }, "{Name:a,Next:{Name:b,Next:ExoticSelf@n(a),All:null},All:null}");
             Gives("a list in itself", () => { var a = new List<object> { 1 }; a.Add(a); return a; }, "2 results\n1\n[1,…]");
             Gives("a map in itself", () => { var a = new Dictionary<string, object> { ["x"] = 1 }; a["self"] = a; return a; }, "{x:1,self:…}");
             Takes<ExoticSelf>("{Name: \"a\", Next: {Name: \"b\", All: [{Name: \"c\"}]}}", v => v.Next!.All![0].Name, "c");
@@ -195,9 +206,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Refuses<Action>("5");
             Refuses<Func<int>>("{}");
             Gives<Action>("a delegate", () => Declared, "com.IvanMurzak.Godot.MCP.Tests.Project.Harness.EngineTypeExotic.Declared");
-            Gives("a method", () => ((Action)Declared).Method, "com.IvanMurzak.Godot.MCP.Tests.Project.Harness.EngineTypeExotic.Declared");
-            Gives("an assembly", () => typeof(Node).Assembly, "GodotSharp");
-            Gives("a class of them", () => new ExoticMetadata(), "{Kind:System.String,Good:1}", known: Library + "an object member of a class is written without its type's adapter (Encoder.Inline)");
+            Gives("a method", () => ((Action)Declared).Method, "Void Declared()");
+            Gives("a class of them", () => new ExoticMetadata(), "{Kind:System.String,Good:1}");
             Add("ExoticMetadata is not the runtime's metadata", async binding =>
             {
                 EngineTypeSlot<ExoticMetadata>.Value = new ExoticMetadata();
@@ -218,9 +228,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Gives("the concrete members", () => new ExoticShapes { One = new ExoticSquare { Edge = 2 }, Any = new Vector3(1, 2, 3) }, "{One:{Label:\"\",Sides:4,Edge:2},Two:null,Many:null,Any:\"(1, 2, 3)\"}");
 
             Takes<ExoticShadow>("{Same: 6}", v => v.Same, 6);
-            const string shadowedField = Library + "a field that hides (new) a base field is not seen: the base field is the member";
-            Takes<ExoticShadow>("{Value: \"x\"}", v => v.Value, "x", known: shadowedField);
-            Gives("the derived members", () => new ExoticShadow(), "{Value:shadow,Same:5}", known: shadowedField);
+            Takes<ExoticShadow>("{Value: \"x\"}", v => v.Value, "x");
+            Gives("the derived members", () => new ExoticShadow(), "{Value:shadow,Same:5}");
             Gives("no indexer", () => new ExoticIndexer(), "{Good:1}");
             Add("ExoticLazy a getter with a side effect is not read", async binding =>
             {
@@ -260,10 +269,15 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             RoundTrips(() => ExoticFlags.Read | ExoticFlags.Run);
             RoundTrips(() => new EngineTypeBox<ExoticFlags> { Value = ExoticFlags.Read | ExoticFlags.Run });
 
-            const string notACollection = Library + "an IEnumerable that is no collection is a list, its members are not seen";
-            Takes<ExoticNotCollection>("{Size: 5}", v => v.Size, 5, known: notACollection);
-            Gives("its members", () => new ExoticNotCollection { Size = 5 }, "{Size:5}", known: notACollection);
-            Gives("a part of an endless sequence", Endless, "?", known: Library + "an infinite IEnumerable is read to its end (the call hangs)");
+            Takes<ExoticNotCollection>("{Size: 5}", v => v.Size, 5);
+            Gives("its members", () => new ExoticNotCollection { Size = 5 }, "{Size:5}");
+            Add("IEnumerable<int> gives a part of an endless sequence", async binding =>
+            {
+                EngineTypeSlot<IEnumerable<int>>.Value = Endless();
+                var (status, text) = await EngineTypeCases.CallAsync(Tools<IEnumerable<int>>(binding), "Give", "{}");
+                return status == ResponseStatus.Success && text.Contains("it may be endless", StringComparison.Ordinal) && text.Contains("\n0\n1\n2\n", StringComparison.Ordinal) && text.Length < 200_000
+                    ? null : $"{status}: {text[..Math.Min(text.Length, 300)]}";
+            });
         }
 
         static void Declared() { }

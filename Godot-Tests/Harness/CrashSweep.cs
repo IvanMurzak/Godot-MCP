@@ -233,7 +233,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             if (type == typeof(EditorInterface)) return EditorInterface.Singleton;
 #endif
             var concrete = ClassDB.ClassExists(native) && !ClassDB.CanInstantiate(native)
-                ? ClassDB.GetInheritersFromClass(native).FirstOrDefault(c => ClassDB.CanInstantiate(c) && !NotMade.Any(n => n.types.IsMatch(c)) && ClassDB.ClassGetApiType(c) is ClassDB.ApiType.Core)
+                ? ClassDB.GetInheritersFromClass(native).FirstOrDefault(c => ClassDB.CanInstantiate(c) && !NotMade.Any(n => n.types.IsMatch(c)) && !c.StartsWith("Editor", StringComparison.Ordinal))
                 : native;
             if (concrete == null || !ClassDB.ClassExists(concrete)) { why = native + ": not instantiable"; return null; }
             if (concrete != native) why = native + " as " + concrete;

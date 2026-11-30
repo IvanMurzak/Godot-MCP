@@ -102,6 +102,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Gives("a callable of a freed node", FreedCallable, "{Target:null,Method:queue_free}", live: true, editor: "{target:null,method:queue_free,valid:false}");
             Gives("an awaiter", () => EngineTypeCases.Target!.ToSignal(EngineTypeCases.Target!, "renamed"), "{IsCompleted:false}", live: true);
             Refuses<Signal>(true, "{Name: \"ready\"}", "Signal");
+            Refuses<Signal>(true, "{}", "engine object", "Connect(");
+            Refuses<EngineTypeBox<Signal>>(true, "{Value: {}}", "no member 'Value'"); // no member type
+            Refuses<global::Godot.Collections.Array<Signal>>(true, "[{}]", "engine object");
             Refuses<Callable>(true, "queue_free", "Callable");
             Refuses<SignalAwaiter>(true, "{signal: \"ready\"}", "SignalAwaiter");
             Refuses<Rid>(true, "{Id: 5}", "RID");

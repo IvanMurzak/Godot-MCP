@@ -98,15 +98,6 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         }
 
         /// <summary>
-        /// The instance id as RQL shows it: a number, or text for one RQL's numbers (doubles) cannot hold exactly (every Resource's).
-        /// </summary>
-        internal static object ShownId(GodotObject o)
-        {
-            var id = o.GetInstanceId();
-            return id <= 1UL << 53 ? id : id.ToString(CultureInfo.InvariantCulture);
-        }
-
-        /// <summary>
         /// Why <paramref name="value"/> is no Godot object, null when it may be one: RQL makes an instance of any type a list is
         /// given for (and drops it), which for a node is a leaked one.
         /// </summary>

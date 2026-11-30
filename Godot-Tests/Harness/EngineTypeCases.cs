@@ -110,15 +110,28 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 catch (Exception ex) { failure = "threw " + ex.GetType().Name + ": " + ex.Message; }
                 if (failure != null) failures.Add(name + ": " + failure);
             }
+            // A known issue that holds is no issue: the list would only hide the next regression.
+            async Task Known(string name, Func<Task<string?>> body)
+            {
+                skipped++;
+                if (filter != null && !name.Contains(filter, StringComparison.Ordinal)) return;
+                try { if (await body() == null) failures.Add(name + ": a known issue that holds now"); }
+                catch (Exception) { }
+            }
             foreach (var c in All)
             {
-                if (c.KnownIssue != null || c.Live && !live) { skipped++; continue; }
-                await Check(c.Name, () => FailureAsync(tools, c));
+                if (c.Live && !live) { skipped++; continue; }
+                if (c.KnownIssue != null) await Known(c.Name, () => FailureAsync(tools, c));
+                else await Check(c.Name, () => FailureAsync(tools, c));
             }
             foreach (var name in EngineTypeMatrix.Names(live))
             {
-                if (EngineTypeMatrix.KnownIssue(name) != null) { skipped++; continue; }
                 OnMainThread = live && !IsOffThreadShape(name);
+                if (EngineTypeMatrix.KnownIssue(name) != null)
+                {
+                    await Known("matrix " + name, () => EngineTypeMatrix.FailureAsync(tools.ToolBinding!, name));
+                    continue;
+                }
                 await Check("matrix " + name, () => EngineTypeMatrix.FailureAsync(tools.ToolBinding!, name));
             }
             OnMainThread = live;
@@ -127,8 +140,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             OnMainThread = false;
             foreach (var c in EngineTypeExotic.All)
             {
-                if (c.KnownIssue != null || c.Live && !live) { skipped++; continue; }
-                await Check("exotic " + c.Name, () => c.Run(tools.ToolBinding!));
+                if (c.Live && !live) { skipped++; continue; }
+                if (c.KnownIssue != null) await Known("exotic " + c.Name, () => c.Run(tools.ToolBinding!));
+                else await Check("exotic " + c.Name, () => c.Run(tools.ToolBinding!));
             }
             await Check("prompt", () => PromptFailureAsync((RqlToolBinding)tools.ToolBinding!));
             if (live) await Check("sweep", async () =>
@@ -271,9 +285,10 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             await Refuses("TakeNodeRef", Text("res://a.tres"), "is a file path");
             await Takes("TakeResourceRef", Text("res://a.tres"), "path:res://a.tres");
             await Takes("TakeResourceRef", "{\"resourcePath\": \"res://a.tres\", \"instanceId\": 0}", "path:res://a.tres");
-            // A number has not the digits of a resource's id: never another object.
-            await Refuses("TakeResourceRef", material.ToString(), "too large");
-            await Refuses("TakeResourceRef", $"{{\"instanceId\": {material}}}", "too large");
+            await Takes("TakeResourceRef", material.ToString(), "id:" + material);
+            await Takes("TakeResourceRef", $"{{\"instanceId\": {material}}}", "id:" + material);
+            // A float has not the digits of a resource's id: never another object.
+            await Refuses("TakeResourceRef", "9.223372036854776e18", "too large");
             await Refuses("TakeResourceRef", Text("Level/Player"), "is not a resource");
             await Takes("TakeResourceRef", "{\"resourcePath\": \"materials/wood.tres\"}", "path:materials/wood.tres");
             await Takes("TakeResourceRef", $"{{\"resourcePath\": \"\", \"instanceId\": \"{material}\"}}", "id:" + material);
@@ -334,6 +349,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 return m.Count == n.Count && m.Keys.Cast<object>().All(k => n.Contains(k) && Same(m[k], n[k]));
             if (a is System.Runtime.CompilerServices.ITuple s && b is System.Runtime.CompilerServices.ITuple t)
                 return s.Length == t.Length && Enumerable.Range(0, s.Length).All(i => Same(s[i], t[i]));
+            if (a is Array p && b is Array q && (p.Rank != q.Rank || Enumerable.Range(0, p.Rank).Any(i => p.GetLength(i) != q.GetLength(i)))) return false;
             if (a is IEnumerable x && b is IEnumerable y)
             {
                 var left = x.Cast<object?>().ToList();

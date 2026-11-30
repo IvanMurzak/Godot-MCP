@@ -145,7 +145,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 shape.Take = ((Func<T[], string>)EngineTypeSlot<T>.TakeParams).Method;
                 return shape;
             };
-            Shapes["T[,]"] = c => Refuses(Of(Text($"[[{c.L}]]"), new[,] { { c.V } }, true, c.Texts), "");
+            Shapes["T[,]"] = c => Of(Text($"[[{c.L}, {c.L}]]"), new[,] { { c.V, c.V } }, true, c.Texts);
+            Shapes["T[,] uneven"] = c => Refuses(Of(Text($"[[{c.L}], []]"), new[,] { { c.V } }, true), "differ in length");
             Shapes["property"] = c => Of(Text($"{{Value: {c.L}}}"), new EngineTypeProperty<T> { Value = c.V }, true, c.Texts, roundTrip: !live);
             Shapes["init member"] = c => Of(Text($"{{Value: {c.L}}}"), new EngineTypeInit<T> { Value = c.V }, true, c.Texts, roundTrip: !live);
             Shapes["ctor member"] = c => Of(Text($"{{Value: {c.L}}}"), new EngineTypeCtor<T>(c.V), true, c.Texts, roundTrip: !live);
@@ -271,7 +272,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         // is not enough: a typed dictionary property would then drop the write silently (GodotVariants.SetProperty). Null,
         // empty and omitted arguments hold.
         static bool IsGodotMap(string name) => (name.StartsWith("Dictionary: ", StringComparison.Ordinal) || name.StartsWith("Dictionary`2: ", StringComparison.Ordinal))
-            && !name.EndsWith(" null", StringComparison.Ordinal) && !name.EndsWith(" empty", StringComparison.Ordinal) && !name.Contains("omitted", StringComparison.Ordinal);
+            && !name.EndsWith(" null", StringComparison.Ordinal) && !name.EndsWith(" empty", StringComparison.Ordinal) && !name.Contains("omitted", StringComparison.Ordinal)
+            && !name.EndsWith(": T wrong", StringComparison.Ordinal) && !name.EndsWith(": object member", StringComparison.Ordinal);
 
         public static string? KnownIssue(string name) => IsGodotMap(name) ? "a Godot.Collections.Dictionary takes no map" : KnownIssues.Where(k => k.name == name).Select(k => k.reason).FirstOrDefault()
             ?? ((name.StartsWith("NodePath: ", StringComparison.Ordinal) || name.StartsWith("StringName: ", StringComparison.Ordinal)) && InlineShapes.Contains(name[(name.IndexOf(": ", StringComparison.Ordinal) + 2)..]) ? InlineSkipsAdapter : null);
@@ -470,7 +472,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         // Their JSON (and a [Flags] enum's, which takes one name only) is System.Text.Json's and ReflectorNet's own (tuples, sets, constructors, matrices), not this converter's.
         static readonly HashSet<string> BoundOnlyShapes = new()
         {
-            "HashSet<T>", "IReadOnlyList<T>", "IEnumerable<T>", "params T[]", "T[,]", "init member", "ctor member", "record", "record struct", "readonly struct",
+            "HashSet<T>", "IReadOnlyList<T>", "IEnumerable<T>", "params T[]", "T[,]", "T[,] uneven", "init member", "ctor member", "record", "record struct", "readonly struct",
             "tuple", "object member", "T wrong", "List<T> wrong element",
         };
 
