@@ -322,7 +322,7 @@ describe('docs single-source: counts + McpPlugin version derive from addon sourc
     const pinMatch = csproj.match(/McpPlugin"\s+Version="([^"]+)"/);
     expect(pinMatch, 'Godot-MCP.csproj must declare a com.IvanMurzak.McpPlugin PackageReference').not.toBeNull();
     const expectedMcpPlugin = pinMatch![1];
-    expect(expectedMcpPlugin).toBe('8.26.2-dev.f2e6bc8');
+    expect(expectedMcpPlugin).toBe('8.26.2-dev.cfb99ed');
 
     // edit.hbs renders `com.IvanMurzak.McpPlugin     version 7.1.1` — tolerate the
     // literal lowercase word `version` and runs of spaces between name and version.
