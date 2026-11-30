@@ -71,16 +71,23 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         {
             public SignalAwaiter? Awaiter { get; set; }
             public IAwaiter<Variant[]>? Any { get; set; }
+            public OwnAwaiter? Own { get; set; }
+        }
+
+        public sealed class OwnAwaiter : SignalAwaiter
+        {
+            public OwnAwaiter(GodotObject source, StringName signal, GodotObject target) : base(source, signal, target) { }
         }
 
         [Theory]
         [InlineData("{Awaiter: {signal: \"ready\"}}")]
+        [InlineData("{Own: {signal: \"ready\"}}")]
         [InlineData("{Any: {$type: \"Godot.SignalAwaiter\", signal: \"ready\"}}")]
         public void A_SignalAwaiter_is_not_built_through_its_constructor(string literal)
         {
             var engine = GodotRqlRuntime.CreateEngine();
             Assert.False(engine.TryEvaluateValue(literal, typeof(Waits), out _, out var error));
-            Assert.EndsWith("SignalAwaiter is an engine object and cannot be built from an object literal; its constructor connects to the signal, so only C# code creates one", error);
+            Assert.EndsWith("Awaiter is an engine object and cannot be built from an object literal; its constructor connects to the signal, so only C# code creates one", error);
         }
 
         [Fact]

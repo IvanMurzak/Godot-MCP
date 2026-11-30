@@ -72,16 +72,18 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
         private const string SignalAwaiterAdvice = "its constructor connects to the signal, so only C# code creates one";
 
         /// <summary>
-        /// RQL builds a class without a parameterless constructor through another one (ADR-0015), while a mutation is only
-        /// planned too. SignalAwaiter is the one such class of GodotSharp whose constructor acts on the engine. A kind the host
-        /// set keeps its say.
+        /// RQL builds a class without a parameterless constructor through another one (ADR-0015), also while a mutation is only
+        /// being planned (dry runs). SignalAwaiter is the one such class of GodotSharp whose constructor acts on the engine; a
+        /// subclass runs it too. A kind or advice the host set keeps its say.
         /// </summary>
         private static void RefuseSignalAwaiterLiterals(MutationPolicy mutations)
         {
             var kind = mutations.LiteralKindOf;
             var hint = mutations.LiteralRefusalHint;
-            mutations.LiteralKindOf = type => kind?.Invoke(type) ?? (type == typeof(global::Godot.SignalAwaiter) ? LiteralKind.Engine : (LiteralKind?)null);
-            mutations.LiteralRefusalHint = type => type == typeof(global::Godot.SignalAwaiter) ? SignalAwaiterAdvice : hint?.Invoke(type);
+            mutations.LiteralKindOf = type => kind?.Invoke(type) ?? (IsSignalAwaiter(type) ? LiteralKind.Engine : (LiteralKind?)null);
+            mutations.LiteralRefusalHint = type => hint?.Invoke(type) ?? (IsSignalAwaiter(type) ? SignalAwaiterAdvice : null);
         }
+
+        private static bool IsSignalAwaiter(Type type) => typeof(global::Godot.SignalAwaiter).IsAssignableFrom(type);
     }
 }
