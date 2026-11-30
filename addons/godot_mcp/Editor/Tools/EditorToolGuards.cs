@@ -93,6 +93,9 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         /// </summary>
         internal static void RebindCachedResource(string oldPath, string? newPath)
         {
+            // A C# wrapper of a cached resource that a GC has found dead, but which is not finalized yet, makes Godot print "Handle is not
+            // initialized" when another resource takes over the path, and can drop the cache entry between the check and the load below.
+            GC.WaitForPendingFinalizers();
             // CacheMode.Reuse returns the cached instance without touching the (moved or deleted) file.
             if (!ResourceLoader.HasCached(oldPath)
                 || ResourceLoader.Load(oldPath, cacheMode: ResourceLoader.CacheMode.Reuse) is not { } cached)

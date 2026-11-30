@@ -120,7 +120,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
 
             private const string Nil = @"{""variantType"":""Nil""}";
 
-            private static bool IsNil(object? value) => value is not global::Godot.Variant variant || !GodotVariants.HasValue(variant);
+            // Whether an object is freed is asked of Godot: on the main thread.
+            private bool IsNil(object? value) => value is not global::Godot.Variant variant || variant.VariantType == global::Godot.Variant.Type.Nil
+                || variant.VariantType == global::Godot.Variant.Type.Object && !Host.OnMainThread(_ => GodotVariants.HasValue(variant));
         }
 
         private sealed class EngineObject : Value

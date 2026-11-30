@@ -137,11 +137,20 @@ describe('installPlugin — retired packages', () => {
     expect(result.csproj.changed).toBe(true);
     expect(result.csproj.packages).toContainEqual({ id: RETIRED, action: 'removed', version: '5.7.0' });
     expect(result.warnings.filter((w) => w.includes(RETIRED))).toEqual([
-      `Removed ${RETIRED} 5.7.0 from Game.csproj: its types are part of com.IvanMurzak.McpPlugin now (same namespaces, your \`using\` lines stay).`,
+      `Removed ${RETIRED} 5.7.0 from Game.csproj: its types are part of com.IvanMurzak.McpPlugin now (same namespaces; converters are an exception: https://github.com/IvanMurzak/Godot-MCP/blob/main/docs/migration-reflectornet.md).`,
     ]);
     const again = await install();
     expect(again.csproj.changed).toBe(false);
     expect(again.csproj.packages.map((p) => p.action)).not.toContain('removed');
+  });
+
+  it('a csproj that cannot be written stops the install before the addon is replaced', async () => {
+    fs.writeFileSync(csprojFile, before0440());
+    fs.chmodSync(csprojFile, 0o444);
+    const result = await installPlugin({ godotProjectPath: path.dirname(csprojFile), source });
+    fs.chmodSync(csprojFile, 0o644);
+    expect(result.kind).toBe('failure');
+    expect(fs.existsSync(path.join(path.dirname(csprojFile), 'addons'))).toBe(false);
   });
 
   it('names the pinned extensions that can bring it back, not the floating ones', async () => {

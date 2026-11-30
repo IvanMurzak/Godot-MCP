@@ -34,7 +34,6 @@ public partial class Tool_MyFeature
 - `[AiToolType(Target = ToolTarget.Runtime)]` किसी family को सिर्फ़ game के लिए बनाता है, `ToolTarget.Editor` सिर्फ़ editor के लिए; default, `Both`, उसे हर जगह register करता है। Game tools: [runtime.md](runtime.hi.md)।
 - `godot-skill-create` system tool आपके लिए ऐसी file लिखता है; अगले build के बाद यह callable हो जाती है।
 
-<a id="c-assembly-reloads"></a>
 ## टूल में आपकी अपनी class
 
 किसी tool के parameters और results आपके project की कोई भी class, struct, record, enum, list या dictionary हो सकते हैं, जिनमें Godot types भी हों। कुछ register नहीं करना पड़ता: RQL public fields और properties पढ़ता है। ये attributes (`using Rql;` और `System.Text.Json` के) इसे बदलते हैं:
@@ -228,6 +227,7 @@ Parameter validation failed for tool 'Mirror a cell': 'cells': [0]: 'J9' is no c
 
 और: [rql.md](rql.md#a-games-own-types)। reflection converter को बदलना: [ReflectorNet से migration](migration-reflectornet.hi.md)।
 
+<a id="c-assembly-reloads"></a>
 ## C# assembly reloads
 
 Built DLL बदलने के लगभग आधे सेकंड बाद Godot प्रोजेक्ट की C# assembly reload करता है (`script-build`, editor का Build button, या terminal में `dotnet build`)। Plugin उसी assembly का हिस्सा है, इसलिए वह unload होता है, फिर से बनता है और कुछ सेकंड में फिर से connect हो जाता है। उस समय चल रही tool call unload को रोक देती, इसलिए plugin reload के आसपास calls को gate करता है:

@@ -12443,6 +12443,28 @@ exotic Variant refuses {variantType: "Rid", value: 5}
   Take {"value": "{variantType: \u0022Rid\u0022, value: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': 'value': a RID is a runtime handle of a server object and cannot be written. Expected Variant — Variant: any value (number — a whole number on its own is an int —, text, bool, vector, color, object, list, map); another type by name: {variantType: "Vector3", value: [1, 2, 3]}
 exotic Variant takes {variantType: "Callable", other: 1}
   Take {"value": "{variantType: \u0022Callable\u0022, other: 1}"} -> Success: ok
+exotic Variant takes a $ref
+  Take {"value": {"$ref": "Node3D#n", "name": "EngineTypeTarget"}} -> Success: ok
+  Take {"value": {"$ref": "Node3D#n", "name": "EngineTypeTarget"}} -> Success: ok
+  Take {"value": [{"$ref": "Node3D#n", "name": "EngineTypeTarget"}]} -> Success: ok
+  Take {"value": {"a": 1}} -> Success: ok
+  Take {"value": {"$ref": "Node3D#n"}} -> Error: Parameter validation failed for tool 'Take': 'value': reference 'Node3D#n' does not resolve to a live object. Expected Variant — Variant: any value (number — a whole number on its own is an int —, text, bool, vector, color, object, list, map); another type by name: {variantType: "Vector3", value: [1, 2, 3]}
+exotic Variant takes [not found]
+  Take {"value": "[not found]"} -> Success: ok
+exotic Variant takes [Level-1]
+  Take {"value": "[Level-1]"} -> Success: ok
+exotic Variant takes [a/b]
+  Take {"value": "[a/b]"} -> Success: ok
+exotic Variant takes [a.b]
+  Take {"value": "[a.b]"} -> Success: ok
+exotic Variant takes [x == 1]
+  Take {"value": "[x == 1]"} -> Success: ok
+exotic Variant takes [Issue#n]
+  Take {"value": "[Issue#n]"} -> Success: ok
+exotic Variant takes {name: Sword-2}
+  Take {"value": "{name: Sword-2}"} -> Success: ok
+exotic Variant? takes null
+  Take {"value": "null"} -> Success: ok
 exotic Variant in JSON
 exotic the game's own resource where JSON has a Resource
 exotic Variant gives nothing

@@ -20,7 +20,7 @@ import type { ProgressCallback } from './types.js';
 export type ProjectUpdateStatus = 'outdated' | 'current' | 'local' | 'unknown' | 'floating' | 'pinned';
 
 export interface ProjectUpdateItem {
-  /** `package`: a retired package the addon no longer needs, `to` null. */
+  /** `package`: one the addon of the project no longer needs (`to` null) or needs (`from` empty when it is missing). */
   kind: 'plugin' | 'extension' | 'package';
   name: string;
   packageId?: string;
@@ -140,7 +140,7 @@ export async function updateProject(opts: UpdateProjectOptions): Promise<UpdateP
     // An outdated addon's install does it; the installed one may have come from a godot-cli that did not (local files only, so
     // also when the latest version could not be looked up).
     const retired = addon?.status === 'current' || addon?.status === 'unknown' ? removeRetiredPackages(projectPath, opts.dryRun === true) : { changes: [], warnings: [] };
-    const packages = retired.changes.map(({ id, version }): ProjectUpdateItem => ({ kind: 'package', name: id, packageId: id, from: version, to: null, status: 'outdated' }));
+    const packages = retired.changes.map((change): ProjectUpdateItem => ({ kind: 'package', name: change.id, packageId: change.id, from: change.action === 'added' ? '' : change.action === 'updated' ? change.from : change.version, to: change.action === 'removed' ? null : change.version, status: 'outdated' }));
     const items = [...(addon ? [addon] : []), ...packages, ...extensions];
     const updated: ProjectUpdateItem[] = [];
 

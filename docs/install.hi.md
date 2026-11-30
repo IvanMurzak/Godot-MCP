@@ -41,7 +41,7 @@ Godot प्रोजेक्ट की हर `.cs` file को एक assembl
 
 <!-- Extension catalog embed करें, वरना dock की Extensions सूची खाली रहेगी। -->
 <ItemGroup>
-  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" />
+  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" Condition="Exists('addons/godot_mcp/extensions.catalog.json')" />
 </ItemGroup>
 ```
 

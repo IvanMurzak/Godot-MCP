@@ -9,6 +9,7 @@
 */
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
 using Godot;
@@ -54,6 +55,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             }
             try
             {
+                // The form results have ({"$ref": "Node3D#12", …}) is the object, also in a list or map; one that resolves to nothing is refused.
+                if (!TryResolve(value, kernel, out value, out reason)) return AdapterOutcome.Failed;
                 result = GodotVariants.ToVariant(Input(value));
                 return AdapterOutcome.Ok;
             }
@@ -61,6 +64,41 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             {
                 reason = ex.Message;
                 return AdapterOutcome.Failed;
+            }
+        }
+
+        private static bool TryResolve(object? value, RqlKernel kernel, out object? resolved, out string? reason)
+        {
+            reason = null;
+            resolved = value;
+            switch (value)
+            {
+                case ObjectValue literal when literal.ContainsKey("$ref"):
+                    return kernel.TryCoerce(literal, typeof(GodotObject), out resolved, out reason);
+                case ObjectValue map:
+                {
+                    var copy = new Dictionary<object, object?>();
+                    foreach (var entry in map)
+                    {
+                        if (!TryResolve(entry.Value, kernel, out var item, out reason)) return false;
+                        copy[entry.Key] = item;
+                    }
+                    resolved = copy;
+                    return true;
+                }
+                case List<object?> list:
+                {
+                    var copy = new List<object?>(list.Count);
+                    foreach (var item in list)
+                    {
+                        if (!TryResolve(item, kernel, out var element, out reason)) return false;
+                        copy.Add(element);
+                    }
+                    resolved = copy;
+                    return true;
+                }
+                default:
+                    return true;
             }
         }
 

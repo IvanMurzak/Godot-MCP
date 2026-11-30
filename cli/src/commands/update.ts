@@ -40,7 +40,8 @@ function runNpmInstall(packageSpec: string): Promise<number> {
 
 function printItem(item: ProjectUpdateItem): void {
   const value =
-    item.kind === 'package' ? `${item.from} (retired: no longer part of the project)`
+    item.kind === 'package' && item.to !== null ? `${item.from || 'missing'} → ${item.to} (needed by the addon)`
+    : item.kind === 'package' ? `${item.from} (retired: no longer part of the project)`
     : item.status === 'outdated' ? `${item.from} → ${item.to}`
     : item.status === 'local' ? `${item.from} (linked, left as is)`
     : item.status === 'unknown' ? `${item.from} (latest version unknown)`

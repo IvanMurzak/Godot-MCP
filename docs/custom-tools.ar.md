@@ -40,7 +40,6 @@ public partial class Tool_MyFeature
 - يجعل `[AiToolType(Target = ToolTarget.Runtime)]` العائلةَ خاصة باللعبة، و`ToolTarget.Editor` خاصة بالمحرر؛ أما الافتراضي `Both` فيسجّلها في كل مكان. أدوات اللعبة: [runtime.ar.md](runtime.ar.md).
 - تكتب أداة النظام `godot-skill-create` مثل هذا الملف نيابةً عنك؛ ويصبح قابلًا للاستدعاء بعد البناء التالي.
 
-<a id="c-assembly-reloads"></a>
 ## صنفك الخاص في أداة
 
 يمكن أن تكون معاملات الأداة ونتائجها أي class أو struct أو record أو enum أو قائمة أو قاموس في مشروعك، وأن تحوي أنواع Godot. لا حاجة إلى تسجيل أي شيء: يقرأ RQL الحقول والخصائص العامة. وتضبط هذه السمات ذلك (`using Rql;` وسمات `System.Text.Json`):
@@ -258,6 +257,7 @@ Parameter validation failed for tool 'Mirror a cell': 'cells': [0]: 'J9' is no c
 
 المزيد: [rql.md](rql.md#a-games-own-types). لاستبدال محوّل انعكاس: [الانتقال من ReflectorNet](migration-reflectornet.ar.md).
 
+<a id="c-assembly-reloads"></a>
 ## إعادة تحميل تجميعة C#
 
 يعيد Godot تحميل تجميعة C# للمشروع بعد نحو نصف ثانية من تغيّر ملف DLL المبني (`script-build`، أو زر Build في المحرر، أو `dotnet build` في الطرفية). المكوّن الإضافي جزء من تلك التجميعة، لذا يُفرَّغ ويُعاد بناؤه ويعيد الاتصال خلال ثوانٍ قليلة. أي استدعاء أداة لا يزال قيد التشغيل حينها سيمنع التفريغ، لذا يضبط المكوّن الإضافي الاستدعاءات حول إعادة التحميل:

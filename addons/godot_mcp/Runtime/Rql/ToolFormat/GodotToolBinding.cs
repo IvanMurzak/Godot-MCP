@@ -58,7 +58,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             if (type == typeof(global::Godot.Variant))
             {
                 // Null, and the text "null", is a value of it (Nil).
-                if (type == parameter.ParameterType && value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined || (value.ValueKind == JsonValueKind.String && GodotRqlHost.Text(value).Trim() == "null"))
+                if (type == parameter.ParameterType && (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined || (value.ValueKind == JsonValueKind.String && GodotRqlHost.Text(value).Trim() == "null")))
                 {
                     converted = default(global::Godot.Variant);
                     return true;

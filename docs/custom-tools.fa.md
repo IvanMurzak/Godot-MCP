@@ -40,7 +40,6 @@ public partial class Tool_MyFeature
 - ‏`[AiToolType(Target = ToolTarget.Runtime)]` یک خانواده را فقط مخصوص بازی می‌کند و `ToolTarget.Editor` فقط مخصوص ویرایشگر؛ پیش‌فرض، `Both`، آن را همه‌جا ثبت می‌کند. ابزارهای بازی: [runtime.fa.md](runtime.fa.md).
 - ابزار سیستمی `godot-skill-create` چنین فایلی را برایتان می‌نویسد؛ پس از بیلد بعدی قابل فراخوانی می‌شود.
 
-<a id="c-assembly-reloads"></a>
 ## کلاس خودتان در یک ابزار
 
 پارامترها و نتایج یک ابزار می‌توانند هر class، struct، record، enum، لیست یا دیکشنری پروژه‌ی شما باشند و نوع‌های Godot را هم در بر بگیرند. چیزی لازم نیست ثبت شود: RQL فیلدها و ویژگی‌های public را می‌خواند. این attributeها (`using Rql;` و attributeهای `System.Text.Json`) آن را تنظیم می‌کنند:
@@ -258,6 +257,7 @@ Parameter validation failed for tool 'Mirror a cell': 'cells': [0]: 'J9' is no c
 
 بیشتر: [rql.md](rql.md#a-games-own-types). جایگزینی یک مبدل بازتابی: [مهاجرت از ReflectorNet](migration-reflectornet.fa.md).
 
+<a id="c-assembly-reloads"></a>
 ## بارگذاری مجدد اسمبلی C#
 
 ‏Godot حدود نیم ثانیه پس از تغییر DLL بیلدشده (`script-build`، دکمه‌ی Build ویرایشگر، یا `dotnet build` در ترمینال) اسمبلی C# پروژه را دوباره بارگذاری می‌کند. پلاگین بخشی از همان اسمبلی است، پس ظرف چند ثانیه unload، دوباره ساخته و دوباره وصل می‌شود. فراخوانی ابزاری که در آن لحظه هنوز در حال اجراست جلوی unload را می‌گیرد، پس پلاگین فراخوانی‌ها را در اطراف بارگذاری مجدد کنترل می‌کند:

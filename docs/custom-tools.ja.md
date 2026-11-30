@@ -34,7 +34,6 @@ public partial class Tool_MyFeature
 - `[AiToolType(Target = ToolTarget.Runtime)]` はファミリーをゲーム専用に、`ToolTarget.Editor` はエディター専用にします。既定の `Both` はどこにでも登録します。ゲーム用ツール: [runtime.md](runtime.ja.md)。
 - `godot-skill-create` システムツールがこのようなファイルを書いてくれます。次のビルド後に呼び出せるようになります。
 
-<a id="c-assembly-reloads"></a>
 ## ツールで独自のクラスを使う
 
 ツールの引数と結果には、プロジェクトの任意の class、struct、record、enum、リスト、辞書を使えます。Godot の型を含んでいてもかまいません。登録は不要で、RQL が public なフィールドとプロパティを読みます。次の属性（`using Rql;` と `System.Text.Json` の属性）で調整できます。
@@ -228,6 +227,7 @@ Parameter validation failed for tool 'Mirror a cell': 'cells': [0]: 'J9' is no c
 
 詳細：[rql.md](rql.md#a-games-own-types)。リフレクションコンバーターの置き換え：[ReflectorNet からの移行](migration-reflectornet.ja.md)。
 
+<a id="c-assembly-reloads"></a>
 ## C# アセンブリのリロード
 
 Godot は、ビルドされた DLL が変わってから約 0.5 秒後に、プロジェクトの C# アセンブリをリロードします(`script-build`、エディターの Build ボタン、またはターミナルでの `dotnet build`)。プラグインはそのアセンブリの一部なので、アンロードされ、再構築され、数秒以内に再接続します。その時点でまだ実行中のツール呼び出しはアンロードをブロックしてしまうため、プラグインはリロードの前後で呼び出しを制御します:

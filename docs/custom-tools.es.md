@@ -34,7 +34,6 @@ public partial class Tool_MyFeature
 - `[AiToolType(Target = ToolTarget.Runtime)]` hace que una familia sea solo del juego, `ToolTarget.Editor` solo del editor; el valor predeterminado, `Both`, la registra en todas partes. Herramientas del juego: [runtime.md](runtime.es.md).
 - La herramienta de sistema `godot-skill-create` escribe ese archivo por ti; se puede llamar tras la siguiente compilación.
 
-<a id="c-assembly-reloads"></a>
 ## Tu propia clase en una herramienta
 
 Los parámetros y resultados de una herramienta pueden ser cualquier class, struct, record, enum, lista o diccionario de tu proyecto, con tipos de Godot dentro. No hay que registrar nada: RQL lee los campos y propiedades públicos. Estos atributos (`using Rql;` y los de `System.Text.Json`) lo ajustan:
@@ -228,6 +227,7 @@ Parameter validation failed for tool 'Mirror a cell': 'cells': [0]: 'J9' is no c
 
 Más: [rql.md](rql.md#a-games-own-types). Para sustituir un convertidor de reflexión: [Desde ReflectorNet](migration-reflectornet.es.md).
 
+<a id="c-assembly-reloads"></a>
 ## Recargas del ensamblado C#
 
 Godot recarga el ensamblado C# del proyecto alrededor de medio segundo después de que cambie la DLL compilada (`script-build`, el botón Build del editor o `dotnet build` en una terminal). El plugin forma parte de ese ensamblado, así que se descarga, se recompila y se reconecta en pocos segundos. Una llamada a herramienta que siga en curso en ese momento bloquearía la descarga, por lo que el plugin controla las llamadas en torno a una recarga:

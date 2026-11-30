@@ -41,7 +41,7 @@ Godot 会把项目中的所有 `.cs` 文件编译成一个程序集，因此项�
 
 <!-- 嵌入扩展目录，否则停靠面板的 Extensions 列表为空。 -->
 <ItemGroup>
-  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" />
+  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" Condition="Exists('addons/godot_mcp/extensions.catalog.json')" />
 </ItemGroup>
 ```
 

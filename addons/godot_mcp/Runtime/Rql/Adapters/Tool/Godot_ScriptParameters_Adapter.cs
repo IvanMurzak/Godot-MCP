@@ -116,6 +116,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
                 double d => (typeof(double), d),
                 long l when l >= int.MinValue && l <= int.MaxValue => (typeof(int), (int)l),
                 long l => (typeof(long), l),
+                ulong u => (typeof(ulong), u),
                 global::Godot.GodotObject o => (o.GetType(), o),
                 _ => null,
             };

@@ -174,12 +174,20 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             catch (InvalidOperationException) { return ""; }
         }
 
-        /// <summary>The Variant a literal stands for; false with the refusal when it is none.</summary>
+        /// <summary>
+        /// The Variant a literal stands for. Text in brackets that is none is the text (<c>[Level-1]</c>); false with the refusal when it
+        /// names a Variant type or calls something.
+        /// </summary>
         internal bool EvaluateVariant(string literal, out object? result, out string? refusal)
         {
             object? value = null;
             var error = OnMainThread(engine => engine.TryEvaluateValue(literal, typeof(global::Godot.Variant), out value, out var why) ? null
                 : Refusal(why, "Variant — " + engine.Types.Info(typeof(global::Godot.Variant)).Description));
+            if (error != null && !literal.Contains("variantType", StringComparison.Ordinal) && !literal.Contains('('))
+            {
+                value = global::Godot.Variant.From(literal);
+                error = null;
+            }
             result = value;
             refusal = error;
             return error == null;

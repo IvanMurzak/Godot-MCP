@@ -78,6 +78,10 @@ export async function installPlugin(opts: InstallPluginOptions): Promise<Install
       message: `Installing godot_mcp addon into ${projectPath}`,
     });
 
+    // A csproj that cannot be written must not leave the new addon beside the old packages.
+    const csprojToPatch = findConsumerCsproj(projectPath, []);
+    if (csprojToPatch !== null) fs.accessSync(csprojToPatch, fs.constants.W_OK);
+
     // 1. Materialize the addon files (download / local copy / skip).
     const materialize = await materializeAddon(projectPath, opts, warnings);
 
@@ -371,7 +375,7 @@ function removedPackageWarnings(changes: readonly CsprojPatchChange[], csprojPat
   return changes.map(({ id, version }) => {
     const retired = RETIRED_PACKAGES.find((r) => r.package.toLowerCase() === id.toLowerCase());
     return `Removed ${id}${version && ` ${version}`} from ${path.basename(csprojPath)}: ` + (retired
-      ? `its types are part of ${retired.movedInto} now (same namespaces, your \`using\` lines stay).`
+      ? `its types are part of ${retired.movedInto} now (same namespaces; converters are an exception: https://github.com/IvanMurzak/Godot-MCP/blob/main/docs/migration-reflectornet.md).`
       : 'the installed addon is older than it and cannot be restored with it.');
   });
 }
@@ -388,16 +392,22 @@ function pinnedExtensionWarnings(csprojText: string, refs: readonly { id: string
 }
 
 /**
- * Take the retired packages out of a project whose addon has no use for them, without reinstalling the addon: `update` of an
- * older godot-cli brings the new addon but knows nothing of them. Nothing for an addon that does not say what it needs.
+ * Finish a project that an older godot-cli (or an interrupted install) brought the new addon to, without reinstalling it: the retired
+ * packages go, and what the addon needs comes. Nothing for an addon that does not say what it needs.
  */
 export function removeRetiredPackages(projectPath: string, dryRun: boolean): { changes: CsprojPatchChange[]; warnings: string[] } {
   const csprojPath = findConsumerCsproj(projectPath, []);
   const deps = resolveAddonNugetDeps(path.join(projectPath, ADDON_REL_DIR));
   if (csprojPath === null || deps.origin !== 'addon-manifest') return { changes: [], warnings: [] };
-  const { text, changed, changes } = removeRetiredPackageReferences(fs.readFileSync(csprojPath, 'utf-8'), deps.refs);
-  if (changed && !dryRun) fs.writeFileSync(csprojPath, text);
-  return { changes, warnings: dryRun || !changed ? [] : [...removedPackageWarnings(changes, csprojPath), ...pinnedExtensionWarnings(text, deps.refs)] };
+  const before = fs.readFileSync(csprojPath, 'utf-8');
+  const retired = removeRetiredPackageReferences(before, deps.refs);
+  const added = addAddonPackageReferences(retired.text, deps.refs);
+  // A project that has none of the marks of the migration keeps its own pins.
+  const halfMigrated = retired.changed || added.changes.some((c) => c.action === 'added' && COMPANION_PACKAGES.some((p) => p.package === c.id));
+  if (!halfMigrated) return { changes: [], warnings: [] };
+  if (!dryRun && added.text !== before) fs.writeFileSync(csprojPath, added.text);
+  const changes = [...retired.changes, ...added.changes.filter((c) => c.action !== 'unchanged')];
+  return { changes, warnings: dryRun ? [] : [...removedPackageWarnings(retired.changes, csprojPath), ...pinnedExtensionWarnings(added.text, deps.refs)] };
 }
 
 /** The extension packages a csproj takes at a concrete version, as `id version`. */

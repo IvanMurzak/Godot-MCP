@@ -41,7 +41,7 @@ Godot はプロジェクト内のすべての `.cs` ファイルをひとつの�
 
 <!-- 拡張カタログを埋め込む。埋め込まないとドックの Extensions 一覧が空になる。 -->
 <ItemGroup>
-  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" />
+  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" Condition="Exists('addons/godot_mcp/extensions.catalog.json')" />
 </ItemGroup>
 ```
 

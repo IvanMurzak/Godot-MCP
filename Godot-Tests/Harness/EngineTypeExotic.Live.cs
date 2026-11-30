@@ -124,6 +124,29 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Refuses<Variant>(true, "{variantType: \"Vektor3\", value: [1, 2, 3]}", "Vektor3");
             Refuses<Variant>(true, "{variantType: \"Rid\", value: 5}", "RID");
             Takes<Variant>("{variantType: \"Callable\", other: 1}", v => v.VariantType, Variant.Type.Dictionary, live: true);
+            Add("Variant takes a $ref", async binding =>
+            {
+                // The form results have, and what main took: the object itself, also in a list; a stale one is refused.
+                var target = EngineTypeCases.Target!;
+                var reference = "{\"$ref\": \"Node3D#" + target.GetInstanceId() + "\", \"name\": \"" + target.Name + "\"}";
+                var wrong = new List<string>();
+                async Task Takes<T>(string json, Func<T, bool> holds)
+                {
+                    var (status, answer) = await EngineTypeCases.CallAsync(Tools<T>(binding), "Take", "{\"value\": " + json + "}");
+                    if (status != ResponseStatus.Success || !holds((T)EngineTypeTools.Received!)) wrong.Add($"{json}: {status} {answer} {EngineTypeCases.Show(EngineTypeTools.Received)}");
+                }
+                await Takes<Variant>(reference, v => v.VariantType == Variant.Type.Object && v.AsGodotObject() == target);
+                await Takes<Variant?>(reference, v => v is { VariantType: Variant.Type.Object } o && o.AsGodotObject() == target);
+                await Takes<List<Variant>>("[" + reference + "]", v => v is [{ VariantType: Variant.Type.Object }] && v[0].AsGodotObject() == target);
+                await Takes<Variant>("{\"a\": 1}", v => v.VariantType == Variant.Type.Dictionary);
+                var (refused, why) = await EngineTypeCases.CallAsync(Tools<Variant>(binding), "Take", "{\"value\": {\"$ref\": \"Node3D#1\"}}");
+                if (refused != ResponseStatus.Error || !why.Contains("does not resolve", StringComparison.Ordinal)) wrong.Add("stale: " + refused + " " + why);
+                return wrong.Count == 0 ? null : string.Join("; ", wrong);
+            }, live: true);
+            // Text in brackets is the text unless it is a literal of a Variant.
+            foreach (var text in new[] { "[not found]", "[Level-1]", "[a/b]", "[a.b]", "[x == 1]", "[Issue#12]", "{name: Sword-2}" })
+                Takes<Variant>(text, v => v.VariantType == Variant.Type.String ? v.AsString() : v.VariantType.ToString(), text, live: true);
+            Takes<Variant?>("null", v => v.HasValue, false, live: true);
             Add("Variant in JSON", binding =>
             {
                 // Prompts, resources, a tool without the binding: nothing both ways, values as RQL has them, a refused literal is no text.

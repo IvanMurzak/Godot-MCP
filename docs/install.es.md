@@ -41,7 +41,7 @@ Godot compila todos los archivos `.cs` del proyecto en un único ensamblado, as�
 
 <!-- Incrusta el catálogo de extensiones; si no, la lista Extensions del dock queda vacía. -->
 <ItemGroup>
-  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" />
+  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" Condition="Exists('addons/godot_mcp/extensions.catalog.json')" />
 </ItemGroup>
 ```
 

@@ -34,7 +34,6 @@ public partial class Tool_MyFeature
 - `[AiToolType(Target = ToolTarget.Runtime)]` 使某个系列仅用于游戏，`ToolTarget.Editor` 则仅用于编辑器；默认值 `Both` 会在所有地方注册。游戏工具：[runtime.md](runtime.zh-CN.md)。
 - `godot-skill-create` 系统工具会替你写出这样的文件；下次构建后即可调用。
 
-<a id="c-assembly-reloads"></a>
 ## 在工具中使用自己的类
 
 工具的参数和结果可以是项目中的任何 class、struct、record、枚举、列表或字典，其中可以包含 Godot 类型。无需注册：RQL 会读取公共字段和属性。以下特性（`using Rql;` 以及 `System.Text.Json` 的特性）用于进一步调整：
@@ -228,6 +227,7 @@ Parameter validation failed for tool 'Mirror a cell': 'cells': [0]: 'J9' is no c
 
 更多内容：[rql.md](rql.md#a-games-own-types)。替换反射转换器：[从 ReflectorNet 迁移](migration-reflectornet.zh-CN.md)。
 
+<a id="c-assembly-reloads"></a>
 ## C# 程序集重载
 
 构建出的 DLL 发生变化（`script-build`、编辑器的 Build 按钮，或在终端中运行 `dotnet build`）约半秒后，Godot 会重新加载项目的 C# 程序集。插件属于该程序集，因此会被卸载、重建，并在几秒内重新连接。此时仍在运行的工具调用会阻塞卸载，所以插件会在重载前后对调用进行管控：
