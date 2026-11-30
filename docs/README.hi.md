@@ -96,7 +96,7 @@ godot-cli open ./MyGodotProject                       # C# build, editor शु�
 
 फिर अपने एजेंट से कहें: *"2 radius के एक circle में 3 cubes बनाओ।"*
 
-Editor के **AssetLib** tab से, किसी [release zip](https://github.com/IvanMurzak/Godot-MCP/releases/latest) से या हाथ से install करने के लिए [install.hi.md](install.hi.md) देखें: तब प्रोजेक्ट की `.csproj` में addon के NuGet references (`com.IvanMurzak.ReflectorNet`, `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.Rql`, और सिर्फ़-editor वाले `com.IvanMurzak.CodeExec`, `com.IvanMurzak.CodeExec.Roslyn` और `Microsoft.CodeAnalysis.CSharp`) उसी release के versions पर चाहिए जिसे आप install कर रहे हैं।
+Editor के **AssetLib** tab से, किसी [release zip](https://github.com/IvanMurzak/Godot-MCP/releases/latest) से या हाथ से install करने के लिए [install.hi.md](install.hi.md) देखें: तब प्रोजेक्ट की `.csproj` में addon के NuGet references (`com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Rql`, `com.IvanMurzak.Rql`, और सिर्फ़-editor वाले `com.IvanMurzak.CodeExec`, `com.IvanMurzak.CodeExec.Roslyn` और `Microsoft.CodeAnalysis.CSharp`) उसी release के versions पर चाहिए जिसे आप install कर रहे हैं।
 
 <a id="relay"></a>
 ### ai-game.dev से क्या गुज़रता है

@@ -161,6 +161,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 else await Check("exotic " + c.Name, () => c.Run(tools.ToolBinding!));
             }
             await Check("prompt", () => PromptFailureAsync((GodotToolBinding)tools.ToolBinding!));
+            await Check("resource", () => ResourceFailureAsync((GodotToolBinding)tools.ToolBinding!));
             if (live) await Check("sweep", async () =>
             {
                 var rql = (GodotToolBinding)tools.ToolBinding!;
@@ -244,7 +245,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             return null;
         }
 
-        /// <summary>A prompt's arguments (text, as MCP sends them) of Godot types.</summary>
+        /// <summary>A prompt's arguments (text, as MCP sends them) of Godot types, the refused ones, and its result.</summary>
         public static async Task<string?> PromptFailureAsync(GodotToolBinding rql)
         {
             var reflector = rql.Host.CreateReflector();
@@ -261,6 +262,51 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 EngineTypeTools.Received = EngineTypeTools.NotCalled;
                 var response = await Task.Run(() => prompt.Run("1", new Dictionary<string, JsonElement> { ["value"] = JsonSerializer.SerializeToElement(text) }));
                 if (response.Status != ResponseStatus.Success || !Same(expected, EngineTypeTools.Received)) return $"{tool} {text}: {response.Status}: {string.Join("|", response.Messages.Select(m => m.Content.Text))} ({Show(EngineTypeTools.Received)})";
+            }
+            foreach (var (tool, text) in new[] { ("TakeVector3", "{\"foo\": 1}"), ("TakeVector3", "up"), ("TakeColor", "reddish"), ("TakeHolder", "{\"Position\": \"up\"}") })
+            {
+                var prompt = new RunPrompt(reflector, tool, null, ToolMethods.Single(m => m.Name == tool));
+                EngineTypeTools.Received = EngineTypeTools.NotCalled;
+                string answer;
+                try
+                {
+                    var response = await Task.Run(() => prompt.Run("1", new Dictionary<string, JsonElement> { ["value"] = JsonSerializer.SerializeToElement(text) }));
+                    answer = $"{response.Status} {response.Description}: {string.Join("|", response.Messages.Select(m => m.Content.Text))}";
+                }
+                catch (Exception ex) { answer = ex.Message; } // the prompt manager's answer is its text
+                if (!ReferenceEquals(EngineTypeTools.Received, EngineTypeTools.NotCalled) || !answer.Contains("value", StringComparison.Ordinal)) return $"{tool} {text} is not refused: {answer} ({Show(EngineTypeTools.Received)})";
+            }
+            var give = new RunPrompt(reflector, "GiveVector3", null, ToolMethods.Single(m => m.Name == "GiveVector3"));
+            var given = await Task.Run(() => give.Run("1", new Dictionary<string, JsonElement>()));
+            return given.Messages.Single().Content.Text == "(1, 2.5, -3)" ? null : "result: " + given.Messages.Single().Content.Text;
+        }
+
+        public static class Resources
+        {
+            public static ResponseResourceContent[] At(Vector3 value, Color? tint = null) => new[] { ResponseResourceContent.CreateText("game://at", $"({value.X}, {value.Y}, {value.Z}) {tint?.ToHtml()}") };
+            public static ResponseListResource[] List() => Array.Empty<ResponseListResource>();
+        }
+
+        /// <summary>A resource's URI parameters of Godot types.</summary>
+        public static async Task<string?> ResourceFailureAsync(GodotToolBinding rql)
+        {
+            var reflector = rql.Host.CreateReflector();
+            MethodInfo Method(string name) => typeof(Resources).GetMethod(name)!;
+            var resources = new McpResourceManager(NullLogger<McpResourceManager>.Instance, reflector, new ResourceRunnerCollection(reflector, NullLogger.Instance)
+            {
+                ["at"] = new RunResource("game://at/{value}/{tint}", "at", RunResourceContent.CreateFromStaticMethod(reflector, NullLogger.Instance, Method(nameof(Resources.At))),
+                    RunResourceList.CreateFromStaticMethod(reflector, NullLogger.Instance, Method(nameof(Resources.List)))),
+            });
+            foreach (var (uri, expected) in new[] { ("game://at/(1, 2, 3)/#ff0000", "(1, 2, 3) ff0000ff"), ("game://at/[1, 2, 3]/[0, 0, 1]", "(1, 2, 3) 0000ffff") })
+            {
+                var response = await Task.Run(() => resources.RunResourceContent(new RequestResourceContent(uri)));
+                var text = response.Value == null ? response.Message : string.Join("|", response.Value.Select(c => c.Text));
+                if (text != expected) return $"{uri}: {response.Status}: {text}";
+            }
+            foreach (var (uri, parameter) in new[] { ("game://at/up/[0, 0, 1]", "'value'"), ("game://at/[1, 2, 3]/reddish", "'tint'") })
+            {
+                try { return $"{uri} is not refused: " + (await Task.Run(() => resources.RunResourceContent(new RequestResourceContent(uri)))).Value?.FirstOrDefault()?.Text; }
+                catch (ArgumentException ex) { if (!ex.Message.Contains(parameter, StringComparison.Ordinal)) return $"{uri}: {ex.Message}"; } // the server answers with its text
             }
             return null;
         }

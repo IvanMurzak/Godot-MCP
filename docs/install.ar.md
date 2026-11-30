@@ -31,9 +31,9 @@
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.McpPlugin"   Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.Rql"         Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin"     Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.Rql"           Version="<version>" />
 </ItemGroup>
 
 <!-- Editor-only: exported games (ExportDebug / ExportRelease) ship no Roslyn. -->
@@ -53,8 +53,8 @@
 
 | الحزمة | الدور |
 | --- | --- |
-| [`com.IvanMurzak.ReflectorNet`](https://www.nuget.org/packages/com.IvanMurzak.ReflectorNet) | نواة الانعكاس: تجد دوال الأدوات وتستدعيها (اعتمادية McpPlugin) |
 | [`com.IvanMurzak.McpPlugin`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin) | عميل المكوّن الإضافي لـ MCP |
+| [`com.IvanMurzak.McpPlugin.Rql`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin.Rql) | طبقة RQL في McpPlugin: مخططات الأدوات ووسائطها ونتائجها |
 | [`com.IvanMurzak.Rql`](https://www.nuget.org/packages/com.IvanMurzak.Rql) | ‏RQL، طبقة القيم لكل الأدوات، في المحرر وفي اللعبة (PolyForm Shield) |
 | [`com.IvanMurzak.CodeExec`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec) + [`.Roslyn`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec.Roslyn) | ‏Code-Exec، الذي يعمل خلف `csharp-exec` (PolyForm Shield) |
 | [`Microsoft.CodeAnalysis.CSharp`](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp) | ‏Roslyn، مترجم C# الذي يشغّله `csharp-exec` |

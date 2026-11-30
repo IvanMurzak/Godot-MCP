@@ -123,8 +123,7 @@ describe('renderCsproj', () => {
 
   it('does NOT include the addon-specific NuGet PackageReferences', () => {
     const text = renderCsproj('Demo');
-    expect(text).not.toContain('com.IvanMurzak.McpPlugin');
-    expect(text).not.toContain('com.IvanMurzak.ReflectorNet');
+    expect(text).not.toContain('com.IvanMurzak');
   });
 });
 

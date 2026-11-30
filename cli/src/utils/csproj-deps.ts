@@ -4,6 +4,7 @@ import {
   ADDON_EMBEDDED_RESOURCES,
   CODE_EXEC_IN_GAME_CONDITION,
   EDITOR_ONLY_CONDITION,
+  RETIRED_PACKAGES,
   canonicalCondition,
   type AddonPackageReference,
   type AddonEmbeddedResource,
@@ -30,7 +31,8 @@ import {
 export type CsprojPatchChange =
   | { id: string; action: 'added'; version: string }
   | { id: string; action: 'updated'; from: string; version: string }
-  | { id: string; action: 'unchanged'; version: string };
+  | { id: string; action: 'unchanged'; version: string }
+  | { id: string; action: 'removed'; version: string };
 
 export interface CsprojPatchResult {
   /** The new csproj text (identical to input when nothing changed). */
@@ -267,6 +269,40 @@ export function addAddonPackageReferences(
     changed: orderedChanges.some((c) => c.action !== 'unchanged'),
     changes: orderedChanges,
   };
+}
+
+/**
+ * Remove the references to `RETIRED_PACKAGES` from a csproj text: with both, the project has every moved type twice and does
+ * not compile. One stays that the installed addon needs (`requiredRefs`, an addon older than the move), that only forwards
+ * types (`forwardsFrom`), or that is commented out. Pure; an `<ItemGroup>` left empty goes too.
+ */
+export function removeRetiredPackageReferences(
+  csprojText: string,
+  requiredRefs: readonly AddonPackageReference[] = ADDON_PACKAGE_REFERENCES,
+): CsprojPatchResult {
+  const changes: CsprojPatchChange[] = [];
+  let text = csprojText;
+  for (const retired of RETIRED_PACKAGES) {
+    const id = retired.package.toLowerCase();
+    if (requiredRefs.some((ref) => ref.id.toLowerCase() === id)) continue;
+    // A comment, or a reference with its line: self-closing, or with a closing tag (it may hold <Version> / <ExcludeAssets>).
+    const element = /<!--[\s\S]*?-->|(?:\r?\n[ \t]*)?<PackageReference\b(?:"[^"]*"|'[^']*'|[^"'>])*(?:\/>|(?<!\/)>[\s\S]*?<\/PackageReference\s*>)/gi;
+    text = text.replace(element, (match) => {
+      if (match.startsWith('<!--')) return match;
+      const include = /\bInclude\s*=\s*(["'])(.*?)\1/i.exec(match)?.[2].trim();
+      if (include?.toLowerCase() !== id) return match;
+      const version = (
+        /\bVersion\s*=\s*(["'])(.*?)\1/i.exec(match)?.[2] ?? /<Version>(.*?)<\/Version>/is.exec(match)?.[1] ?? ''
+      ).trim();
+      const lowest = /^[[(]?\s*(\d[\w.+-]*)/.exec(version)?.[1];
+      if (lowest !== undefined && !isNewerVersion(lowest, retired.forwardsFrom)) return match;
+      changes.push({ id: include, action: 'removed', version });
+      return '';
+    });
+  }
+  if (changes.length === 0) return { text: csprojText, changed: false, changes };
+  text = text.replace(/(?:\r?\n)?[ \t]*<ItemGroup>\s*<\/ItemGroup>/gi, '');
+  return { text, changed: true, changes };
 }
 
 /**

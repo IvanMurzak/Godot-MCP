@@ -27,9 +27,9 @@ Godot はプロジェクト内のすべての `.cs` ファイルをひとつの�
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.McpPlugin"   Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.Rql"         Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin"     Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.Rql"           Version="<version>" />
 </ItemGroup>
 
 <!-- エディターのみ: エクスポートしたゲーム(ExportDebug / ExportRelease)には Roslyn は含まれない。 -->
@@ -47,8 +47,8 @@ Godot はプロジェクト内のすべての `.cs` ファイルをひとつの�
 
 | パッケージ | 役割 |
 | --- | --- |
-| [`com.IvanMurzak.ReflectorNet`](https://www.nuget.org/packages/com.IvanMurzak.ReflectorNet) | リフレクションのコア: ツールメソッドを検索・呼び出す(McpPlugin の依存関係) |
 | [`com.IvanMurzak.McpPlugin`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin) | MCP プラグインクライアント |
+| [`com.IvanMurzak.McpPlugin.Rql`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin.Rql) | McpPlugin の RQL レイヤー: ツールのスキーマ、引数、結果 |
 | [`com.IvanMurzak.Rql`](https://www.nuget.org/packages/com.IvanMurzak.Rql) | RQL、すべてのツールの値の層。エディターでもゲームでも使われる(PolyForm Shield) |
 | [`com.IvanMurzak.CodeExec`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec) + [`.Roslyn`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec.Roslyn) | Code-Exec、`csharp-exec` の基盤(PolyForm Shield) |
 | [`Microsoft.CodeAnalysis.CSharp`](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp) | Roslyn、`csharp-exec` が実行する C# コンパイラ |

@@ -4,7 +4,7 @@
 
 Añade tus propias herramientas MCP en el código C# del proyecto. Una familia de herramientas es una `partial class` marcada con `[AiToolType]`; cada herramienta es un método marcado con `[AiTool("tool-name", …)]`, con un `[Description]` en el método y en cada parámetro para que el LLM sepa cuándo y cómo llamarla.
 
-Cualquier llamada a la API de Godot (`Node`, `Resource`, `EditorInterface`, …) **debe** ejecutarse en el hilo principal. Envuélvela en `MainThread.Instance.Run(...)`; el plugin respalda el `MainThread` de ReflectorNet con el despachador del hilo principal de Godot.
+Cualquier llamada a la API de Godot (`Node`, `Resource`, `EditorInterface`, …) **debe** ejecutarse en el hilo principal. Envuélvela en `MainThread.Instance.Run(...)`; el plugin respalda el `MainThread` de McpPlugin con el despachador del hilo principal de Godot.
 
 ```csharp
 [AiToolType]

@@ -15,7 +15,7 @@
     2. The .cs are packed under `src/` (plain files) and injected as <Compile> items in the consumer by
        `build/<PackageId>.props` (auto-imported by NuGet). See that props file.
     3. NO GodotSharp dependency is declared (DisableImplicitGodotSharpReferences + PrivateAssets=all below)
-       — the consumer provides it. Only the MCP / reflection / query stack is declared as a (min-version) dependency,
+       — the consumer provides it. Only the MCP / query stack is declared as a (min-version) dependency,
        which the consumer already has via the core Godot-MCP addon.
 
   This project ALSO uses `Godot.NET.Sdk` for AUTHORING only: so the editor-only module (#if TOOLS) compiles
@@ -60,10 +60,10 @@
   </PropertyGroup>
 
   <!--
-    Package DEPENDENCIES: only the engine-agnostic MCP / reflection / query stack (com.IvanMurzak.Rql is the RQL
+    Package DEPENDENCIES: only the engine-agnostic MCP / query stack (com.IvanMurzak.Rql is the RQL
     module API: IRqlModule, type adapters). A NuGet Version="x" is a ">= x" floor; the pins EQUAL the core
     Godot-MCP addon's (Godot-MCP.csproj; scripts/extensions.py core_pin_drift fails CI otherwise): a lower
-    ReflectorNet than the McpPlugin requires is a NU1605 downgrade, a higher pin cannot restore in a consumer
+    Rql than the McpPlugin.Rql in use requires is a NU1605 downgrade, a higher pin cannot restore in a consumer
     pinned to the core. `scripts/update_core.py` keeps package, tests and testbed in lockstep.
   -->
   <ItemGroup>

@@ -4,7 +4,7 @@
 
 在项目的 C# 代码中添加你自己的 MCP 工具。一个工具系列是一个标有 `[AiToolType]` 的 `partial class`；每个工具是一个标有 `[AiTool("tool-name", …)]` 的方法，方法和每个参数上都要加 `[Description]`，让 LLM 知道何时以及如何调用它。
 
-任何 Godot API 调用（`Node`、`Resource`、`EditorInterface` 等）**必须**在主线程上运行。请用 `MainThread.Instance.Run(...)` 包裹；插件以 Godot 的主线程调度器作为 ReflectorNet `MainThread` 的底层实现。
+任何 Godot API 调用（`Node`、`Resource`、`EditorInterface` 等）**必须**在主线程上运行。请用 `MainThread.Instance.Run(...)` 包裹；插件以 Godot 的主线程调度器作为 McpPlugin `MainThread` 的底层实现。
 
 ```csharp
 [AiToolType]

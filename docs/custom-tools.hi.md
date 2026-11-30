@@ -4,7 +4,7 @@
 
 प्रोजेक्ट के C# code में अपने MCP tools जोड़ें। Tool family एक `partial class` है जिस पर `[AiToolType]` लगा होता है; हर tool एक method है जिस पर `[AiTool("tool-name", …)]` लगा होता है, और method पर तथा हर parameter पर एक `[Description]` होता है ताकि LLM जाने कि इसे कब और कैसे call करना है।
 
-कोई भी Godot API call (`Node`, `Resource`, `EditorInterface`, …) main thread पर ही चलनी **चाहिए**। उसे `MainThread.Instance.Run(...)` में wrap करें; plugin ReflectorNet के `MainThread` को Godot के main-thread dispatcher से चलाता है।
+कोई भी Godot API call (`Node`, `Resource`, `EditorInterface`, …) main thread पर ही चलनी **चाहिए**। उसे `MainThread.Instance.Run(...)` में wrap करें; plugin McpPlugin के `MainThread` को Godot के main-thread dispatcher से चलाता है।
 
 ```csharp
 [AiToolType]

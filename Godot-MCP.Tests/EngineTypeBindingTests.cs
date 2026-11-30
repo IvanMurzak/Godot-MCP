@@ -111,6 +111,10 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [MemberData(nameof(Accessors))]
         public async Task PromptArgumentsAreConverted(AccessorMode accessors) => Assert.Null(await EngineTypeCases.PromptFailureAsync((GodotToolBinding)Tools(accessors).ToolBinding!));
 
+        [Theory]
+        [MemberData(nameof(Accessors))]
+        public async Task ResourceArgumentsAreConverted(AccessorMode accessors) => Assert.Null(await EngineTypeCases.ResourceFailureAsync((GodotToolBinding)Tools(accessors).ToolBinding!));
+
         private sealed class OwnVector3Converter : JsonConverter<Vector3>
         {
             public override Vector3 Read(ref Utf8JsonReader reader, System.Type type, JsonSerializerOptions options) => new Vector3(reader.GetInt32(), 0, 0);

@@ -6,7 +6,7 @@
 
 ابزارهای MCP خودتان را در کد C# پروژه اضافه کنید. یک خانواده‌ی ابزار، یک `partial class` با اتریبیوت `[AiToolType]` است؛ هر ابزار متدی با اتریبیوت `[AiTool("tool-name", …)]` است، با یک `[Description]` روی متد و روی هر پارامتر تا LLM بداند کی و چگونه آن را فراخوانی کند.
 
-هر فراخوانی API در Godot (`Node`، `Resource`، `EditorInterface`، …) **باید** روی نخ اصلی اجرا شود. آن را در `MainThread.Instance.Run(...)` بپیچید؛ پلاگین `MainThread`ِ ReflectorNet را با dispatcher نخ اصلی Godot پشتیبانی می‌کند.
+هر فراخوانی API در Godot (`Node`، `Resource`، `EditorInterface`، …) **باید** روی نخ اصلی اجرا شود. آن را در `MainThread.Instance.Run(...)` بپیچید؛ پلاگین `MainThread`ِ McpPlugin را با dispatcher نخ اصلی Godot پشتیبانی می‌کند.
 
 </div>
 

@@ -4,7 +4,7 @@
 
 プロジェクトの C# コードに独自の MCP ツールを追加できます。ツールファミリーは `[AiToolType]` を付けた `partial class` で、各ツールは `[AiTool("tool-name", …)]` を付けたメソッドです。LLM がいつどのように呼び出すべきかわかるよう、メソッドと各パラメーターに `[Description]` を付けます。
 
-Godot API の呼び出し(`Node`、`Resource`、`EditorInterface` など)は、**必ず**メインスレッドで実行してください。`MainThread.Instance.Run(...)` で囲みます。プラグインは ReflectorNet の `MainThread` を Godot のメインスレッドディスパッチャーで実装しています。
+Godot API の呼び出し(`Node`、`Resource`、`EditorInterface` など)は、**必ず**メインスレッドで実行してください。`MainThread.Instance.Run(...)` で囲みます。プラグインは McpPlugin の `MainThread` を Godot のメインスレッドディスパッチャーで実装しています。
 
 ```csharp
 [AiToolType]

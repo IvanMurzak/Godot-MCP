@@ -7,8 +7,8 @@ import {
   EDITOR_ONLY_CONDITION,
 } from '../src/utils/addon-deps.js';
 
-const REFLECTOR = ADDON_PACKAGE_REFERENCES[0];
-const MCP = ADDON_PACKAGE_REFERENCES[1];
+const MCP = ADDON_PACKAGE_REFERENCES[0];
+const MCP_RQL = ADDON_PACKAGE_REFERENCES[1];
 const CATALOG = ADDON_EMBEDDED_RESOURCES[0];
 
 const FRESH_CSPROJ = `<Project Sdk="Godot.NET.Sdk/4.3.0">
@@ -27,8 +27,8 @@ describe('addAddonPackageReferences — fresh csproj (no ItemGroup)', () => {
   it('appends a new ItemGroup with both pins before </Project>', () => {
     const { text, changed, changes } = addAddonPackageReferences(FRESH_CSPROJ);
     expect(changed).toBe(true);
-    expect(text).toContain(`<PackageReference Include="${REFLECTOR.id}" Version="${REFLECTOR.version}" />`);
     expect(text).toContain(`<PackageReference Include="${MCP.id}" Version="${MCP.version}" />`);
+    expect(text).toContain(`<PackageReference Include="${MCP_RQL.id}" Version="${MCP_RQL.version}" />`);
     // The new ItemGroup is inside the Project, before the closing tag.
     expect(text.indexOf('<ItemGroup>')).toBeLessThan(text.indexOf('</Project>'));
     expect(changes.every((c) => c.action === 'added')).toBe(true);
@@ -51,8 +51,8 @@ describe('addAddonPackageReferences — both pins already present at the right v
     const { text, changed } = addAddonPackageReferences(withPins);
     expect(changed).toBe(false);
     // No duplicate references.
-    expect(text.match(new RegExp(REFLECTOR.id, 'g'))?.length).toBe(1);
-    expect(text.match(new RegExp(MCP.id, 'g'))?.length).toBe(1);
+    expect(text.match(new RegExp(`"${MCP.id}"`, 'g'))?.length).toBe(1);
+    expect(text.match(new RegExp(`"${MCP_RQL.id}"`, 'g'))?.length).toBe(1);
   });
 });
 
@@ -60,16 +60,16 @@ describe('addAddonPackageReferences — partial (only one pin present)', () => {
   it('adds the missing pin and leaves the present one untouched', () => {
     const partial = `<Project Sdk="Godot.NET.Sdk/4.3.0">
   <ItemGroup>
-    <PackageReference Include="${REFLECTOR.id}" Version="${REFLECTOR.version}" />
+    <PackageReference Include="${MCP.id}" Version="${MCP.version}" />
   </ItemGroup>
 </Project>
 `;
     const { text, changed, changes } = addAddonPackageReferences(partial);
     expect(changed).toBe(true);
-    expect(text).toContain(`<PackageReference Include="${MCP.id}" Version="${MCP.version}" />`);
-    // ReflectorNet was unchanged; McpPlugin was added.
-    expect(changes.find((c) => c.id === REFLECTOR.id)?.action).toBe('unchanged');
-    expect(changes.find((c) => c.id === MCP.id)?.action).toBe('added');
+    expect(text).toContain(`<PackageReference Include="${MCP_RQL.id}" Version="${MCP_RQL.version}" />`);
+    // McpPlugin was unchanged; its RQL layer was added.
+    expect(changes.find((c) => c.id === MCP.id)?.action).toBe('unchanged');
+    expect(changes.find((c) => c.id === MCP_RQL.id)?.action).toBe('added');
     // Both should sit in the same existing ItemGroup (only one ItemGroup).
     expect(text.match(/<ItemGroup>/g)?.length).toBe(1);
   });
@@ -79,35 +79,35 @@ describe('addAddonPackageReferences — different version present (reconcile)', 
   it('rewrites a stale version in place to the addon pin', () => {
     const stale = `<Project Sdk="Godot.NET.Sdk/4.3.0">
   <ItemGroup>
-    <PackageReference Include="${REFLECTOR.id}" Version="1.0.0" />
-    <PackageReference Include="${MCP.id}" Version="6.10.0" />
+    <PackageReference Include="${MCP.id}" Version="1.0.0" />
+    <PackageReference Include="${MCP_RQL.id}" Version="6.10.0" />
   </ItemGroup>
 </Project>
 `;
     const { text, changed, changes } = addAddonPackageReferences(stale);
     expect(changed).toBe(true);
     expect(text).not.toContain('Version="1.0.0"');
-    expect(text).toContain(`<PackageReference Include="${REFLECTOR.id}" Version="${REFLECTOR.version}" />`);
-    const reflectorChange = changes.find((c) => c.id === REFLECTOR.id);
-    expect(reflectorChange?.action).toBe('updated');
-    if (reflectorChange?.action === 'updated') {
-      expect(reflectorChange.from).toBe('1.0.0');
+    expect(text).toContain(`<PackageReference Include="${MCP.id}" Version="${MCP.version}" />`);
+    const mcpChange = changes.find((c) => c.id === MCP.id);
+    expect(mcpChange?.action).toBe('updated');
+    if (mcpChange?.action === 'updated') {
+      expect(mcpChange.from).toBe('1.0.0');
     }
     // No duplicate entries.
-    expect(text.match(new RegExp(REFLECTOR.id, 'g'))?.length).toBe(1);
+    expect(text.match(new RegExp(`"${MCP.id}"`, 'g'))?.length).toBe(1);
   });
 
   it('handles Version-before-Include attribute order', () => {
     const reordered = `<Project Sdk="Godot.NET.Sdk/4.3.0">
   <ItemGroup>
-    <PackageReference Version="2.0.0" Include="${REFLECTOR.id}" />
+    <PackageReference Version="2.0.0" Include="${MCP.id}" />
   </ItemGroup>
 </Project>
 `;
     const { text, changed } = addAddonPackageReferences(reordered);
     expect(changed).toBe(true);
     expect(text).not.toContain('Version="2.0.0"');
-    expect(text.match(new RegExp(REFLECTOR.id, 'g'))?.length).toBe(1);
+    expect(text.match(new RegExp(`"${MCP.id}"`, 'g'))?.length).toBe(1);
   });
 });
 
@@ -127,8 +127,8 @@ describe('addAddonPackageReferences — existing ItemGroup with package refs', (
     // Only one ItemGroup — the addon pins joined the existing package group.
     expect(text.match(/<ItemGroup>/g)?.length).toBe(1);
     expect(text).toContain('SomeOther.Package');
-    expect(text).toContain(REFLECTOR.id);
     expect(text).toContain(MCP.id);
+    expect(text).toContain(MCP_RQL.id);
   });
 });
 
@@ -293,8 +293,8 @@ describe('addAddonPackageReferences + addAddonEmbeddedResources — combined sca
   it('produces a csproj with both the pins and the embed in separate ItemGroups', () => {
     const pkg = addAddonPackageReferences(FRESH_CSPROJ_EMBED);
     const both = addAddonEmbeddedResources(pkg.text);
-    expect(both.text).toContain(REFLECTOR.id);
     expect(both.text).toContain(MCP.id);
+    expect(both.text).toContain(MCP_RQL.id);
     expect(both.text).toContain(EXPECTED_EMBED);
     // Two ItemGroups: one for the pins, one for the embed (matching the addon csproj layout).
     expect(both.text.match(/<ItemGroup>/g)?.length).toBe(2);

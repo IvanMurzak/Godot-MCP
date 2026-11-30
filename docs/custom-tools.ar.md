@@ -6,7 +6,7 @@
 
 أضِف أدوات MCP خاصة بك في كود C# للمشروع. عائلة الأدوات هي `partial class` معلَّمة بـ `[AiToolType]`؛ وكل أداة دالة معلَّمة بـ `[AiTool("tool-name", …)]`، مع `[Description]` على الدالة وعلى كل معامل حتى يعرف النموذج اللغوي متى يستدعيها وكيف.
 
-أي استدعاء لواجهة Godot البرمجية (`Node` و`Resource` و`EditorInterface` وغيرها) **يجب** أن يجري على الخيط الرئيسي. غلّفه في `MainThread.Instance.Run(...)`؛ إذ يربط المكوّن الإضافي `MainThread` الخاص بـ ReflectorNet بموزّع الخيط الرئيسي في Godot.
+أي استدعاء لواجهة Godot البرمجية (`Node` و`Resource` و`EditorInterface` وغيرها) **يجب** أن يجري على الخيط الرئيسي. غلّفه في `MainThread.Instance.Run(...)`؛ إذ يربط المكوّن الإضافي `MainThread` الخاص بـ McpPlugin بموزّع الخيط الرئيسي في Godot.
 
 </div>
 

@@ -224,19 +224,19 @@ so the editor build (`Debug`) gets the packages and an export (`dotnet publish -
 `godot-cli install-plugin` writes the same `Condition` into the consumer's `.csproj` (it reads the editor-only flag
 from the addon's `nuget-deps.json` / `Godot-MCP.csproj`, and adds the condition to an unconditioned entry an older
 install wrote; a `Condition` the project already set is kept). `com.IvanMurzak.McpPlugin`,
-`com.IvanMurzak.ReflectorNet` and `com.IvanMurzak.Rql` stay unconditional: `Runtime/` (the in-game path) uses them.
+`com.IvanMurzak.McpPlugin.Rql` and `com.IvanMurzak.Rql` stay unconditional: `Runtime/` (the in-game path) uses them.
 RQL is the value layer of every tool, in the editor and in a game (`Runtime/Rql/`: the value adapters, the tool
 binding and the in-game engine `GodotRqlRuntime`), so an exported game ships `Rql.*.dll` (a few hundred KB):
 
 ```xml
-<PackageReference Include="com.IvanMurzak.Rql" Version="0.5.0" />
+<PackageReference Include="com.IvanMurzak.Rql" Version="0.5.1-dev.68ce9a2" />
 ```
 
 An older install wrote RQL with the editor-only condition; `install-plugin` drops it.
 
 What makes this compile: every addon file that uses one of those packages is inside `#if TOOLS` (or
 `#if TOOLS || GODOT_MCP_UNIT_TESTS` for the pure sources the xUnit suite compiles), which the CI boundary guard
-above enforces. An export ships `McpPlugin.dll`, `McpPlugin.Common.dll`, `ReflectorNet.dll` and `Rql.*.dll`, and
+above enforces. An export ships `McpPlugin.dll`, `McpPlugin.Common.dll`, `McpPlugin.Rql.dll` and `Rql.*.dll`, and
 none of `com.IvanMurzak.CodeExec.dll` or `Microsoft.CodeAnalysis*.dll`. CI checks the package set of both export
 configurations without Godot (`scripts/check-export-assemblies.py`).
 
@@ -250,8 +250,8 @@ adapters of `GodotValuesModule` (shared with the editor engine), object identity
 (`Godot_RuntimeObject_Adapter`) and `godot.find` over the running scene tree; no editor sources and no writes. Its
 member accessors are compiled (System.Linq.Expressions) where the runtime can JIT and plain reflection where it
 cannot (`RuntimeFeature.IsDynamicCodeSupported`; e.g. an iOS NativeAOT export). A failure to install the binding
-fails `Build` (no fallback to ReflectorNet JSON). What no tool binding converts (prompt arguments, system tools) reaches
-RQL through `GodotJsonConverter` on the plugin's reflector, in a game and in the editor.
+fails `Build` (no fallback to plain JSON). What no tool binding converts (prompt and resource arguments, system tools) reaches
+RQL through the converters of `GodotRqlHost.CreateReflector`, in a game and in the editor.
 
 ### In-game code execution (opt-in)
 
@@ -289,8 +289,8 @@ condition in their **own game `.csproj`** (not the addon's):
 </PropertyGroup>
 ```
 
-If you also want to drop the two remaining NuGet packages (`com.IvanMurzak.McpPlugin` /
-`com.IvanMurzak.ReflectorNet`, which the `Runtime/` code needs) from the published game, give their
+If you also want to drop the remaining NuGet packages (`com.IvanMurzak.McpPlugin`,
+`com.IvanMurzak.McpPlugin.Rql` and `com.IvanMurzak.Rql`, which the `Runtime/` code needs) from the published game, give their
 `<PackageReference>`s the same `Condition` the editor-only packages carry (previous section).
 
 > **Only do this if you never use the runtime (in-game) path.** Excluding the addon sources

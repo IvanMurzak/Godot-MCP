@@ -28,12 +28,11 @@ and our source compiles against *that* exact version.
     <EnableDefaultNoneItems>false</EnableDefaultNoneItems>
   </PropertyGroup>
 
-  <!-- Only the MCP / reflection / query stack is a package dependency (the consumer already has it); pins = the core's. -->
+  <!-- Only the MCP / query stack is a package dependency (the consumer already has it); pins = the core's. -->
   <ItemGroup>
-    <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="5.7.0" />
-    <PackageReference Include="com.IvanMurzak.McpPlugin"   Version="8.26.1" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin"   Version="8.26.2-dev.88481e0" />
     <!-- RQL is editor-only: its runtime assets stay private, so a consumer's game export ships no RQL DLL. -->
-    <PackageReference Include="com.IvanMurzak.Rql"         Version="0.5.0" PrivateAssets="runtime;contentfiles;analyzers;build" />
+    <PackageReference Include="com.IvanMurzak.Rql"         Version="0.5.1-dev.68ce9a2" PrivateAssets="runtime;contentfiles;analyzers;build" />
   </ItemGroup>
 
   <!-- (3) GodotSharp is needed to COMPILE locally but must NOT be a package dependency. -->
@@ -87,7 +86,7 @@ SDK adds GodotSharp *after* the body is evaluated, so there is nothing to update
    harmless `NU1504`, suppressed via `NoWarn`).
 
 Verify it worked by inspecting the generated `.nuspec` — its `<dependencies>` must list **only**
-`com.IvanMurzak.McpPlugin`, `com.IvanMurzak.ReflectorNet` and `com.IvanMurzak.Rql`, with **no** `GodotSharp` /
+`com.IvanMurzak.McpPlugin` and `com.IvanMurzak.Rql`, with **no** `GodotSharp` /
 `Godot.SourceGenerators`, and the `com.IvanMurzak.Rql` dependency must carry `exclude="Runtime,…"`. CI asserts exactly
 this (`scripts/extensions.py` `verify_package`).
 
@@ -120,7 +119,7 @@ The core runs every RQL query on the editor main thread, so module code may touc
 ## The consumer story
 
 1. The consumer is a Godot **C#** project with the core `godot_mcp` addon enabled (which already
-   references `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.ReflectorNet` and `com.IvanMurzak.Rql`).
+   references `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Rql` and `com.IvanMurzak.Rql`).
 2. Installing the extension adds one line to the consumer's `.csproj`:
    `<PackageReference Include="com.IvanMurzak.Godot.MCP.<Feature>" Version="x.y.z" />`
    (done by the **Extensions dock**, `godot-cli install-extension`, or by hand).

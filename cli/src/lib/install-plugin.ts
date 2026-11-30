@@ -5,7 +5,15 @@ import {
   projectGodotPath as resolveProjectGodotPath,
   togglePluginInText,
 } from '../utils/project-godot.js';
-import { addAddonPackageReferences, addAddonEmbeddedResources, ensureEnableDynamicLoading } from '../utils/csproj-deps.js';
+import { RETIRED_PACKAGES } from '../utils/addon-deps.js';
+import {
+  addAddonPackageReferences,
+  addAddonEmbeddedResources,
+  ensureEnableDynamicLoading,
+  removeRetiredPackageReferences,
+} from '../utils/csproj-deps.js';
+import { EXTENSIONS_CATALOG } from '../utils/extensions-catalog.js';
+import { FLOAT_VERSION, parsePackageReferences } from '../utils/extension-install.js';
 import { resolveAddonNugetDeps } from '../utils/addon-nuget-deps.js';
 import {
   addonDownloadUrl,
@@ -320,11 +328,12 @@ function patchConsumerCsproj(
   }
 
   const before = fs.readFileSync(csprojPath, 'utf-8');
-  const pkgPatched = addAddonPackageReferences(before, deps.refs);
+  const retired = removeRetiredPackageReferences(before, deps.refs);
+  const pkgPatched = addAddonPackageReferences(retired.text, deps.refs);
   const embedPatched = addAddonEmbeddedResources(pkgPatched.text);
   // Godot's template has it; without it a game run from the editor cannot instantiate C# scripts (package DLLs not copied).
   const loadingPatched = ensureEnableDynamicLoading(embedPatched.text);
-  const changed = pkgPatched.changed || embedPatched.changed || loadingPatched.changed;
+  const changed = retired.changed || pkgPatched.changed || embedPatched.changed || loadingPatched.changed;
   if (changed) {
     fs.writeFileSync(csprojPath, loadingPatched.text);
     emitProgress(onProgress, {
@@ -334,11 +343,27 @@ function patchConsumerCsproj(
     });
   }
 
+  for (const removed of retired.changes) {
+    const { movedInto } = RETIRED_PACKAGES.find((r) => r.package.toLowerCase() === removed.id.toLowerCase())!;
+    warnings.push(
+      `Removed ${removed.id} ${removed.version} from ${path.basename(csprojPath)}: its types are part of ${movedInto} now ` +
+        '(same namespaces, your `using` lines stay).',
+    );
+    // An extension package of that time depends on it, so it would come back transitively.
+    const pinned = pinnedExtensions(pkgPatched.text);
+    if (pinned.length > 0) {
+      warnings.push(
+        `Pinned extensions can still bring ${removed.id} (compile errors CS0433: a type exists in both): ${pinned.join(', ')}. ` +
+          'Set their Version to "*", or to a version released after this addon.',
+      );
+    }
+  }
+
   return {
     csprojPath,
     changed,
     packagesOrigin: deps.origin,
-    packages: pkgPatched.changes.map((c) => ({
+    packages: [...pkgPatched.changes, ...retired.changes].map((c) => ({
       id: c.id,
       action: c.action,
       version: c.version,
@@ -349,6 +374,15 @@ function patchConsumerCsproj(
       logicalName: c.logicalName,
     })),
   };
+}
+
+/** The extension packages a csproj takes at a concrete version, as `id version`. */
+function pinnedExtensions(csprojText: string): string[] {
+  const references = parsePackageReferences(csprojText);
+  return EXTENSIONS_CATALOG.flatMap(({ packageId }) => {
+    const version = references.get(packageId.toLowerCase());
+    return !version || version.includes(FLOAT_VERSION) ? [] : [`${packageId} ${version}`];
+  });
 }
 
 /** The single `*.csproj` directly at the project root, or null when none/ambiguous. */

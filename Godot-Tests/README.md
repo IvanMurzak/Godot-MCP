@@ -11,8 +11,8 @@ external checkout or junction.
 
 - `project.godot` — enables `res://addons/godot_mcp/plugin.cfg` in `[editor_plugins]`.
 - `Godot-Tests.csproj` — `Godot.NET.Sdk` + the **same frozen NuGet pins** as
-  `../Godot-MCP.csproj` (`com.IvanMurzak.ReflectorNet`,
-  `com.IvanMurzak.McpPlugin`,
+  `../Godot-MCP.csproj` (`com.IvanMurzak.McpPlugin`,
+  `com.IvanMurzak.McpPlugin.Rql`,
   RQL, Code-Exec + Roslyn, at the versions pinned there), so the addon's C# compiles into the project
   assembly. Excluded from `../Godot-MCP.sln` so the `dotnet build (.NET 8)` gate is
   unaffected. Its `TargetFramework` is `net8.0` (the addon's floor) unless the

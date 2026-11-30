@@ -96,7 +96,7 @@ godot-cli open ./MyGodotProject                       # 构建 C#、启动编辑
 
 然后对你的智能体说：*"在半径为 2 的圆上创建 3 个立方体。"*
 
-如需通过编辑器的 **AssetLib** 选项卡、[发布版 zip](https://github.com/IvanMurzak/Godot-MCP/releases/latest) 或手动安装，请参阅 [install.zh-CN.md](install.zh-CN.md)：此时项目的 `.csproj` 需要插件的 NuGet 引用（`com.IvanMurzak.ReflectorNet`、`com.IvanMurzak.McpPlugin`、`com.IvanMurzak.Rql`，以及仅编辑器使用的 `com.IvanMurzak.CodeExec`、`com.IvanMurzak.CodeExec.Roslyn` 和 `Microsoft.CodeAnalysis.CSharp`），版本需与你安装的发布版一致。
+如需通过编辑器的 **AssetLib** 选项卡、[发布版 zip](https://github.com/IvanMurzak/Godot-MCP/releases/latest) 或手动安装，请参阅 [install.zh-CN.md](install.zh-CN.md)：此时项目的 `.csproj` 需要插件的 NuGet 引用（`com.IvanMurzak.McpPlugin`、`com.IvanMurzak.McpPlugin.Rql`、`com.IvanMurzak.Rql`，以及仅编辑器使用的 `com.IvanMurzak.CodeExec`、`com.IvanMurzak.CodeExec.Roslyn` 和 `Microsoft.CodeAnalysis.CSharp`），版本需与你安装的发布版一致。
 
 <a id="relay"></a>
 ### 哪些数据经过 ai-game.dev

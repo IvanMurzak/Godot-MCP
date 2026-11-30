@@ -4,7 +4,7 @@
 
 Add your own MCP tools in the project's C# code. A tool family is a `partial class` marked `[AiToolType]`; each tool is a method marked `[AiTool("tool-name", …)]`, with a `[Description]` on the method and on each parameter so the LLM knows when and how to call it.
 
-Any Godot API call (`Node`, `Resource`, `EditorInterface`, …) **must** run on the main thread. Wrap it in `MainThread.Instance.Run(...)`; the plugin backs ReflectorNet's `MainThread` with Godot's main-thread dispatcher.
+Any Godot API call (`Node`, `Resource`, `EditorInterface`, …) **must** run on the main thread. Wrap it in `MainThread.Instance.Run(...)`; the plugin backs McpPlugin's `MainThread` with Godot's main-thread dispatcher.
 
 ```csharp
 [AiToolType]

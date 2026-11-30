@@ -342,11 +342,11 @@ describe('installPlugin — a project on a newer .NET', () => {
 // Versions deliberately unlike ADDON_PACKAGE_REFERENCES, so a test can only pass when the
 // installer read them from the addon (or the checkout) rather than the built-in constants.
 const ADDON_MANIFEST_REFS = [
-  { id: 'com.IvanMurzak.ReflectorNet', version: '1.11.1' },
+  { id: 'com.IvanMurzak.McpPlugin.Rql', version: '1.11.1' },
   { id: 'com.IvanMurzak.McpPlugin', version: '2.22.2-test' },
 ];
 const CHECKOUT_CSPROJ_REFS = [
-  { id: 'com.IvanMurzak.ReflectorNet', version: '3.33.3' },
+  { id: 'com.IvanMurzak.McpPlugin.Rql', version: '3.33.3' },
   { id: 'com.IvanMurzak.McpPlugin', version: '4.44.4' },
 ];
 const nugetDepsJson = (refs: { id: string; version: string }[]): Buffer =>
