@@ -96,6 +96,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         public readonly bool Live;
         /// <summary>The instance id of a Godot object's row (its value is given as <c>ref("…")</c>); null for a value.</summary>
         public abstract string? ObjectId { get; }
+        /// <summary>The object's class is Godot's own (a project's shows its own members in a game).</summary>
+        public abstract bool IsEngineObject { get; }
         public abstract IEnumerable<string> ShapeNames { get; }
         public abstract EngineTypeShape Shape(string name);
     }
@@ -184,6 +186,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
 
         public override string? ObjectId => _literal == null ? (_value() as GodotObject)?.GetInstanceId().ToString() : null;
 
+        public override bool IsEngineObject => _literal == null && _value() is GodotObject o && o.GetType().Assembly == typeof(GodotObject).Assembly;
+
         public override EngineTypeShape Shape(string name)
         {
             var value = _value();
@@ -252,7 +256,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
     {
         const string InlineSkipsAdapter = "RQL writes an object member of a class without its type's adapter (Encoder.Inline)";
 
-        // Cells that do not hold today, with the reason (the cell is skipped with it).
+        // Cells that do not hold today, with the reason (one that holds is a failure).
         static readonly (string name, string reason)[] KnownIssues =
         {
             ("Array: T", "a list result is rows of text (\"2 results\"), not a value an argument takes back"),
@@ -435,9 +439,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         /// </summary>
         public static async Task<string?> JsonFailureAsync(RqlToolBinding rql, string name)
         {
-            var at = name.IndexOf(": ", StringComparison.Ordinal);
-            var row = Rows.Single(r => r.Type == name[..at]);
-            var shape = row.Shape(name[(at + 2)..]);
+            var (row, shapeName) = Cell(name);
+            var shape = row.Shape(shapeName);
             var reflector = GodotJsonConverter.CreateReflector(rql);
             var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, new ToolRunnerCollection(reflector, null));
             foreach (var method in new[] { shape.Take, shape.Give })
@@ -452,7 +455,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             if (shape.Json?.Contains("variantType", StringComparison.Ordinal) == true) return null; // the text of the value, not its type
             if (row.ObjectId != null && json.Contains('{'))
             {
-                if (json.Length > 300 && json.Contains("$ref", StringComparison.Ordinal)) return "result: more than references: " + json;
+                if (json.Length > 300 && row.IsEngineObject) return "result: more than references: " + json;
                 if (!json.Contains("$ref", StringComparison.Ordinal)) // a project class in a game shows its own members
                 {
                     if (!shape.RoundTrip) return null;
@@ -498,12 +501,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         public static async Task<string> TypeTextAsync(IToolBinding binding, string name)
         {
             var (row, shape) = Cell(name);
-            var reflector = new Reflector();
-            var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, new ToolRunnerCollection(reflector, null)) { ToolBinding = binding };
-            var take = row.Shape(shape).Take;
-            tools.AddTool(take.Name, RunTool.CreateFromStaticMethod(reflector, null, take.Name, take));
-            var listed = (await tools.RunListTool(new RequestListTool())).Value!.Single();
-            return $"{name}\n  {listed.Description?.Replace("\r\n", "\n").Replace("\n", "\n  ")}\n  {listed.InputSchema.GetRawText()}";
+            var listed = await EngineTypeCases.ToolsOf(binding, row.Shape(shape).Take).RunListTool(new RequestListTool());
+            return name + "\n" + EngineTypeCases.Listed(listed.Value!);
         }
 
         /// <summary>
@@ -512,12 +511,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         /// </summary>
         public static async Task<string?> FailureAsync(IToolBinding binding, string name)
         {
-            var at = name.IndexOf(": ", StringComparison.Ordinal);
-            var shape = Rows.Single(r => r.Type == name[..at]).Shape(name[(at + 2)..]);
-            var reflector = new Reflector();
-            var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, new ToolRunnerCollection(reflector, null)) { ToolBinding = binding };
-            foreach (var method in new[] { shape.Take, shape.Give, shape.GiveAsync })
-                if (method != null) tools.AddTool(method.Name, RunTool.CreateFromStaticMethod(reflector, null, method.Name, method));
+            var (row, shapeName) = Cell(name);
+            var shape = row.Shape(shapeName);
+            var tools = EngineTypeCases.ToolsOf(binding, shape.Take, shape.Give, shape.GiveAsync);
 
             var schema = tools.RunListTool(new RequestListTool()).Result.Value!.Single(t => t.Name == shape.Take.Name).InputSchema;
             var required = schema.TryGetProperty("required", out var names) && names.EnumerateArray().Any(n => n.GetString() == "value");

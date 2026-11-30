@@ -41,8 +41,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         public static AccessorMode Accessors => RuntimeFeature.IsDynamicCodeSupported ? AccessorMode.Compiled : AccessorMode.Reflection;
 
         /// <summary>A new in-game engine. Every call must run on the main thread (the binding marshals its own calls).</summary>
-        /// <param name="assemblies">Where the game's own modules are looked for; null = every loaded assembly.</param>
-        public static RqlEngine CreateEngine(AccessorMode? accessors = null, IEnumerable<Assembly>? assemblies = null)
+        public static RqlEngine CreateEngine(AccessorMode? accessors = null)
         {
             var engine = new RqlEngine(accessors ?? Accessors)
             {
@@ -51,7 +50,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
                 TypeDisplayName = RqlHostNames.GodotClassName,
             };
             engine.ResolveStableRef = ResolveStableRef;
-            foreach (var failed in engine.AddModules(GameModules(assemblies ?? GodotAssemblyUtils.AllAssemblies).Prepend(typeof(GodotValuesModule))).Where(r => !r.Ok))
+            foreach (var failed in engine.AddModules(GameModules(GodotAssemblyUtils.AllAssemblies).Prepend(typeof(GodotValuesModule))).Where(r => !r.Ok))
                 GodotMcpLog.Warning($"[Godot-MCP] RQL module skipped: {failed}");
             engine.AddAdapter(new Godot_RuntimeObject_Adapter());
             engine.AddFunction("godot.find", FindNode,
@@ -66,7 +65,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         /// </summary>
         internal static IEnumerable<Type> GameModules(IEnumerable<Assembly> assemblies) => assemblies
             .Where(assembly => !GodotAssemblyUtils.IsSkippedForDiscovery(assembly, typeof(GodotRqlRuntime).Assembly))
-            .SelectMany(assembly => TypeModel.LoadableTypes(assembly))
+            .SelectMany(assembly => TypeModel.LoadableTypes(assembly, problem => GodotMcpLog.Warning($"[Godot-MCP] RQL modules not looked for: {problem}")))
             .Where(type => typeof(IRqlModule).IsAssignableFrom(type) && !(type.Namespace ?? "").StartsWith(AddonNamespace, StringComparison.Ordinal));
 
         private const string AddonNamespace = "com.IvanMurzak.Godot.MCP.";

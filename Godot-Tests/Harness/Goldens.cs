@@ -69,7 +69,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 own = com.IvanMurzak.Godot.MCP.Runtime.GodotMcpRuntime.Initialize(b => b.WithToolsFromAssembly(typeof(com.IvanMurzak.Godot.MCP.Tools.Tool_Ping).Assembly)).Build().Plugin.McpManager?.ToolManager;
             }
             if (own == null) throw new InvalidOperationException("the addon's plugin has no tools yet");
-            Write(prefix + "-tools.txt", Listed((await own.RunListTool(new RequestListTool())).Value!));
+            Write(prefix + "-tools.txt", EngineTypeCases.Listed((await own.RunListTool(new RequestListTool())).Value!));
 
             var target = new Node3D { Name = EngineTypeCases.TargetName };
             AddChild(target);
@@ -79,7 +79,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             try
             {
                 var tools = EngineTypeCases.CreateTools(t => binding.Install(t, ToolTextEscaping.Minimal));
-                var types = new List<string> { Listed((await tools.RunListTool(new RequestListTool())).Value!) };
+                var types = new List<string> { EngineTypeCases.Listed((await tools.RunListTool(new RequestListTool())).Value!) };
                 var answers = new List<string>();
                 foreach (var c in EngineTypeCases.All) answers.Add($"{c.Name}\n  {c.Json} -> {Answer(await EngineTypeCases.CallAsync(tools, c.Tool, c.Json))}");
                 EngineTypeCases.Observe = line => answers.Add("  " + Compact(line));
@@ -108,11 +108,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             }
         }
 
-        internal static string Listed(IEnumerable<ResponseListTool> tools) => string.Join("\n", tools.OrderBy(t => t.Name, StringComparer.Ordinal).Select(t =>
-            $"{t.Name}\n  {t.Description?.Replace("\r\n", "\n").Replace("\n", "\n  ")}\n  {Pretty(t.InputSchema)}{(t.OutputSchema is { } output ? "\n  -> " + Pretty(output) : "")}"));
-
-        static string Pretty(JsonElement json) => JsonSerializer.Serialize(json, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
-
         static string Answer((ResponseStatus status, string text) answer) => answer.status + ": " + Compact(answer.text);
 
         // One line; a long text as its start and its hash.
@@ -123,7 +118,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         }
 
         // Instance ids, session handles and generated names differ per run, the engine's version per leg.
-        static string Normal(string text) => Regex.Replace(Regex.Replace(Regex.Replace(Regex.Replace(text, @"(?<=[#@])\d+", "n"), @"\b\d{9,}\b", "n"), @"(?<=id: ?"")\d+", "n"), @"Version=[\d.]+", "Version=v");
+        static string Normal(string text) => Regex.Replace(Regex.Replace(Regex.Replace(text, @"(?<=[#@])\d+", "n"), @"\b\d{9,}\b", "n"), @"Version=[\d.]+", "Version=v");
 
         static void Write(string path, string text)
         {

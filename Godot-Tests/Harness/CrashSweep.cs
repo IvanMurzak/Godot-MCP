@@ -449,11 +449,10 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             }
             foreach (var shape in shapes)
             {
-                var reflector = new Reflector();
-                var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, new ToolRunnerCollection(reflector, null)) { ToolBinding = _binding };
+                McpToolManager tools = null!;
                 if (!Op($"tool {shape.Name} {name}", () =>
                     {
-                        foreach (var method in new[] { shape.Take, shape.Give }) tools.AddTool(method.Name, RunTool.CreateFromStaticMethod(reflector, null, method.Name, method));
+                        tools = EngineTypeCases.ToolsOf(_binding, shape.Take, shape.Give);
                         return tools.RunListTool(new RequestListTool()).Result.Value!.Any() ? null : "not listed";
                     })) continue;
                 foreach (var argument in new[] { shape.Text(literal), shape.Text("{}"), shape.Text("[1, 2, 3]"), "null", "nonsense }" })

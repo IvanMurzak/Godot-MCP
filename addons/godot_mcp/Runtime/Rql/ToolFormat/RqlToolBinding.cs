@@ -295,12 +295,12 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
             if (value.ValueKind == JsonValueKind.Null || value.ValueKind == JsonValueKind.Undefined)
             {
                 if (target == typeof(JsonElement)) return false; // null is a value of it
-                // Refused here: ReflectorNet's conversion would refuse it too, with a message about its own types.
                 if (type == typeof(global::Godot.Variant))
                 {
                     converted = default(global::Godot.Variant); // null is a value of it (Nil)
                     return true;
                 }
+                // Refused here: ReflectorNet's conversion would refuse it too, with a message about its own types.
                 if (type.IsValueType && Nullable.GetUnderlyingType(type) == null) throw Refused(parameter, "null is not allowed", target);
                 return true;
             }

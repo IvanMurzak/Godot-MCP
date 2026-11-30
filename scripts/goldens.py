@@ -14,27 +14,22 @@ from __future__ import annotations
 
 import argparse
 import difflib
-import os
 import pathlib
 import subprocess
 import sys
 import tempfile
 
+from crash_sweep import kill, launch
+
 GOLDENS = pathlib.Path(__file__).resolve().parent.parent / "Godot-Tests" / "fixtures" / "goldens"
 
 
 def run(godot: str, project: pathlib.Path, env_name: str, out: pathlib.Path) -> str | None:
-    env = dict(os.environ, GODOT_MCP_GOLDENS=str(out), GODOT_MCP_HARNESS="", GODOT_MCP_SWEEP="", GODOT_MCP_CONNECTION_MODE="Custom",
-               GODOT_MCP_HOST="http://localhost:1", GODOT_MCP_START_SERVER="false")
-    command = [godot, "--headless", "--path", str(project)] + (["--editor"] if env_name == "editor" else []) + ["res://Harness/Goldens.tscn"]
-    process = subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, start_new_session=os.name != "nt")
+    process = launch(godot, project, env_name, "Goldens", {"GODOT_MCP_GOLDENS": str(out)})
     try:
         _, error = process.communicate(timeout=240)
     except subprocess.TimeoutExpired:
-        if os.name == "nt":  # the _console binary starts the real one
-            subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True)
-        else:
-            os.killpg(process.pid, 9)
+        kill(process)
         return "did not finish within 240 s"
     text = error.decode("utf-8", "replace")
     if "@goldens written" in text:

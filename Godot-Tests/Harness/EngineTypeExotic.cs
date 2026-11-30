@@ -101,14 +101,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
 
         static string Json(string text) => "{\"value\": " + JsonSerializer.Serialize(text) + "}";
 
-        static McpToolManager Tools<T>(IToolBinding binding)
-        {
-            var reflector = new Reflector();
-            var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, new ToolRunnerCollection(reflector, null)) { ToolBinding = binding };
-            foreach (var method in new[] { ((Func<T, string>)EngineTypeSlot<T>.Take).Method, ((Func<T>)EngineTypeSlot<T>.Give).Method })
-                tools.AddTool(method.Name, RunTool.CreateFromStaticMethod(reflector, null, method.Name, method));
-            return tools;
-        }
+        static McpToolManager Tools<T>(IToolBinding binding) =>
+            EngineTypeCases.ToolsOf(binding, ((Func<T, string>)EngineTypeSlot<T>.Take).Method, ((Func<T>)EngineTypeSlot<T>.Give).Method);
 
         static void Add(string name, Func<IToolBinding, Task<string?>> run, string? known = null, bool live = false) => _all.Add(new EngineTypeExoticCase(name, live, known, run));
 

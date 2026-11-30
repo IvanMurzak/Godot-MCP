@@ -29,7 +29,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         {
             Variant.Type.Nil => null,
             Variant.Type.Array => Elements(v.AsGodotArray()),
-            Variant.Type.Object => GodotExpressions.IsValid(v) ? v.Obj : null,
+#if !GODOT4_5_OR_GREATER // a wrapper around the memory of a freed object
+            Variant.Type.Object when !GodotExpressions.IsValid(v) => null,
+#endif
             _ => v.Obj,
         };
 

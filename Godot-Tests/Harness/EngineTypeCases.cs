@@ -77,6 +77,22 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
 
         static MethodInfo[] ToolMethods => typeof(EngineTypeTools).GetMethods(BindingFlags.Public | BindingFlags.Static);
 
+        /// <summary>What tools/list tells an agent, as text.</summary>
+        internal static string Listed(IEnumerable<ResponseListTool> tools) => string.Join("\n", tools.OrderBy(t => t.Name, StringComparer.Ordinal).Select(t =>
+            $"{t.Name}\n  {t.Description?.Replace("\r\n", "\n").Replace("\n", "\n  ")}\n  {Pretty(t.InputSchema)}{(t.OutputSchema is { } output ? "\n  -> " + Pretty(output) : "")}"));
+
+        static string Pretty(JsonElement json) => JsonSerializer.Serialize(json, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+
+        /// <summary>A tool manager with the given methods, each a tool of its own name.</summary>
+        internal static McpToolManager ToolsOf(IToolBinding binding, params MethodInfo?[] methods)
+        {
+            var reflector = new Reflector();
+            var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, new ToolRunnerCollection(reflector, null)) { ToolBinding = binding };
+            foreach (var method in methods)
+                if (method != null) tools.AddTool(method.Name, RunTool.CreateFromStaticMethod(reflector, null, method.Name, method));
+            return tools;
+        }
+
         /// <summary>A tool manager with every method of <see cref="EngineTypeTools"/>, the binding under test installed on it.</summary>
         public static McpToolManager CreateTools(Action<McpToolManager> install)
         {
