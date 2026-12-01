@@ -287,8 +287,11 @@ jobs:
           test -f "${WORK}/project/addons/godot_mcp/plugin.cfg"
           test -f "${WORK}/project/addons/godot_mcp/Editor/GodotMcpPlugin.cs"
           # Every NuGet pin added to the generated consumer csproj.
-          grep -q 'com.IvanMurzak.ReflectorNet' "${WORK}/project/${PROJECT_NAME}.csproj"
-          grep -q 'com.IvanMurzak.McpPlugin' "${WORK}/project/${PROJECT_NAME}.csproj"
+          grep -q '"com.IvanMurzak.McpPlugin"' "${WORK}/project/${PROJECT_NAME}.csproj"
+          grep -q '"com.IvanMurzak.McpPlugin.Rql"' "${WORK}/project/${PROJECT_NAME}.csproj"
+          if grep -q 'com.IvanMurzak.ReflectorNet' "${WORK}/project/${PROJECT_NAME}.csproj"; then
+            echo "::error::the generated csproj still takes the retired com.IvanMurzak.ReflectorNet"; exit 1
+          fi
           grep -q 'com.IvanMurzak.Rql' "${WORK}/project/${PROJECT_NAME}.csproj"
           # Plugin enabled in project.godot.
           grep -q 'res://addons/godot_mcp/plugin.cfg' "${WORK}/project/project.godot"
@@ -458,8 +461,8 @@ jobs:
           lock = json.load(open(os.environ["CHAIN_LOCK_PATH"], encoding="utf-8"))
           nodes = lock.get("nodes") or {}
           expected = {
-              "com.IvanMurzak.ReflectorNet": (nodes.get("reflectornet") or {}).get("ws_version"),
               "com.IvanMurzak.McpPlugin": (nodes.get("mcp-plugin-dotnet") or {}).get("ws_version"),
+              "com.IvanMurzak.McpPlugin.Rql": (nodes.get("mcp-plugin-dotnet") or {}).get("ws_version"),
           }
           project = pathlib.Path(os.environ["WORK"]) / "project"
           obj = project / ".godot" / "mono" / "temp" / "obj"
