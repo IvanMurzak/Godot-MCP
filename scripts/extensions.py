@@ -189,5 +189,6 @@ def chain_pins(root):
     if chain_active() and overrides.is_file():
         for entry in ET.parse(overrides).findall('.//PackageReference'):
             if entry.attrib.get('Update'):
-                pins[entry.attrib['Update']] = entry.attrib['Version']
+                # An attribute, or the conditional <Version> element that leaves exact pins alone (chain_feed v14).
+                pins[entry.attrib['Update']] = entry.attrib.get('Version') or entry.findtext('Version').strip()
     return pins
