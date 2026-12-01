@@ -96,7 +96,7 @@ godot-cli open ./MyGodotProject                       # compilar C#, iniciar el 
 
 Después pídele a tu agente: *"Crea 3 cubos en un círculo de radio 2."*
 
-Para instalar desde la pestaña **AssetLib** del editor, desde un [zip de release](https://github.com/IvanMurzak/Godot-MCP/releases/latest) o a mano, sigue [install.es.md](install.es.md): el `.csproj` del proyecto necesita entonces las referencias NuGet del addon (`com.IvanMurzak.ReflectorNet`, `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.Rql` y, solo para el editor, `com.IvanMurzak.CodeExec`, `com.IvanMurzak.CodeExec.Roslyn` y `Microsoft.CodeAnalysis.CSharp`) en las versiones de la release que instalas.
+Para instalar desde la pestaña **AssetLib** del editor, desde un [zip de release](https://github.com/IvanMurzak/Godot-MCP/releases/latest) o a mano, sigue [install.es.md](install.es.md): el `.csproj` del proyecto necesita entonces las referencias NuGet del addon (`com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Rql`, `com.IvanMurzak.Rql` y, solo para el editor, `com.IvanMurzak.CodeExec`, `com.IvanMurzak.CodeExec.Roslyn` y `Microsoft.CodeAnalysis.CSharp`) en las versiones de la release que instalas.
 
 <a id="relay"></a>
 ### Qué pasa por ai-game.dev

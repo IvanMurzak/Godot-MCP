@@ -3,15 +3,13 @@
 The data layer of the editor tools is RQL (Reflection Query Language, the NuGet package
 [`com.IvanMurzak.Rql`](https://www.nuget.org/packages/com.IvanMurzak.Rql)): one query language instead of one tool
 per operation, the same one Unity-MCP 1.0 uses. RQL is also the value layer of every other tool, in the editor and in a
-game (`GodotMcpRuntime`): tool schemas, arguments and results. McpPlugin's tool plumbing is unchanged; ReflectorNet
-only invokes the tool methods (McpPlugin's `MethodWrapper`). Godot values outside a bound tool (prompt arguments, system
-tools, a tool without the binding) are RQL's too: `Runtime/Rql/ToolFormat/GodotJsonConverter.cs`, the one converter in the
-JSON of the plugin's `Reflector`, gives them to the same engine. It takes the forms a bound tool takes and writes a
+game (`GodotMcpRuntime`): tool schemas, arguments and results. It comes from [`com.IvanMurzak.McpPlugin.Rql`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin.Rql),
+the layer the engine plugins share: `GodotRqlHost` tells it what is Godot's, `GodotToolBinding` is the binding. Godot values outside a bound tool (prompt arguments, system
+tools, a tool without the binding) are RQL's too: the converters in the JSON of the plugin's `Reflector` (`GodotRqlHost.CreateReflector`) give them to
+the same engine. It takes the forms a bound tool takes and writes a
 value as its RQL text (`"(1, 2, 3)"`) and an object as a query result shows it (`{"$ref": "Node3D#12", "name": …}`; in a
-game a project class with its own members). Lists and classes around them stay JSON. Not its business: a prompt's result
-that is no `ResponseGetPrompt` (McpPlugin sends its `ToString()`), a resource's URI parameter (ReflectorNet takes text for a
-`string` parameter only), `NodeRef` / `ResourceRef` (plain JSON there), and an object literal it refuses
-(`{"foo": 1}` for a Vector3), which ReflectorNet then reads as an empty `SerializedMember`: zeros or null, no error.
+game a project class with its own members). Lists and classes around them stay JSON. A prompt's result and a resource's URI parameters are converted the same way, and a value
+that is refused is an error that names the parameter. `NodeRef` / `ResourceRef` are plain JSON there.
 
 Game developers can use RQL freely, commercial games included. Its [PolyForm Shield License 1.0.0](https://polyformproject.org/licenses/shield/1.0.0/)
 restricts only companies that build competing AI tools for game development. The addon itself stays Apache-2.0.
@@ -75,7 +73,7 @@ no sources and no writes).
 
 The other tools take RQL values as arguments (`"Level/Player"`, `ref("Node3D#12")`, `godot.find("Name")` for a
 `NodeRef`) and return compact text. RQL is the only tool data layer: the former `toolFormat` setting (`Json` =
-ReflectorNet's JSON schemas and results) is gone, and an old config's `toolFormat` key is ignored. `toolTextEscaping`
+plain JSON schemas and results) is gone, and an old config's `toolFormat` key is ignored. `toolTextEscaping`
 (`Minimal` / `Ascii` / `Json`) controls how quoted text in those results is escaped.
 
 ## Writes: undo and saving
@@ -175,7 +173,7 @@ ReflectorNet's JSON schemas and results) is gone, and an old config's `toolForma
 
 - `addons/godot_mcp/Runtime/Rql/` (un-gated, ships in games; same namespaces): `Modules/GodotValuesModule.cs` (the value
   adapters below, shared by the editor and the in-game engine), `Adapters/Struct`, `Adapters/Value`, `Adapters/Tool`,
-  `ToolFormat/` (`RqlToolBinding`, McpPlugin `IToolBinding`), `GodotVariants.cs`, `GodotTypes.cs`, `GodotRqlRuntime.cs`
+  `ToolFormat/` (`GodotRqlHost`, `GodotToolBinding`, `GodotJsonConverter`), `GodotVariants.cs`, `GodotTypes.cs`, `GodotRqlRuntime.cs`
   (the in-game engine and binding: value adapters, `Godot_RuntimeObject_Adapter`, `godot.find` over the running scene
   tree; `AccessorMode.Reflection` where the runtime cannot JIT).
 - `addons/godot_mcp/Editor/Rql/` (namespace `com.IvanMurzak.Godot.MCP.Editor.Rql`):
@@ -209,13 +207,20 @@ ReflectorNet's JSON schemas and results) is gone, and an old config's `toolForma
 - Installation: the `configurePlugin` callback `GodotMcpPlugin` gives the `GodotMcpConnection` constructor runs
   `RqlInstaller.Install` and the configuration it returns, after building each plugin; a failure means no connection.
 
+## A game's own types
+
+A public `IRqlModule` in the game's assemblies (any namespace but the addon's `com.IvanMurzak.Godot.MCP.*`) is found in the editor
+and in the running game (an assembly is looked at once it is loaded: touch a class library of yours before `Build()`), so a game type with its own `RqlTypeAdapter` reads the same in both. The addon's and its extensions'
+modules are editor-only and left out of a game, also of one run from the editor. `[Obsolete]` members of
+any type are read only when named; `[RqlIgnore]`, `[RqlReadOnly]`, `[NonSerialized]`, `[JsonIgnore]` and `[JsonConverter]` apply as in RQL. A member whose
+getter makes Godot print an error in an ordinary state (`Godot_GuardedMembers_Adapter`) answers without asking Godot then.
+A Variant argument of a type its literal cannot say is `{variantType: "Vector3", value: [1, 2, 3]}`.
+
 ## Hot reload
 
 The RQL assemblies are NuGet dependencies, which the addon's resolver loads into the default (non-collectible) load
-context. RQL keeps process-wide caches keyed by `Type` / `MemberInfo`; once a query touched a type of the collectible
-project assembly they would keep it alive and a C# rebuild could not unload it. Teardown therefore drops the engine,
-the tool signatures and the type index, and `RqlStaticCaches.Clear()` empties those caches by reflection (RQL 0.1 has
-no public API for it; the xUnit suite fails if the fields it clears disappear). Module and type discovery skip the
+context. RQL's process-wide caches give up the types of a context that unloads (RQL's ADR-0020); teardown drops the engine,
+the tool signatures and the type index, which refer to it (`UnloadTests` unloads a real context). Module and type discovery skip the
 previous copy of the project assembly that the process may still list during a reload. The dock-reload CI legs prove
 the reload still unloads.
 
@@ -245,6 +250,8 @@ the reload still unloads.
   of a game run from the editor (skipped where the runner cannot start the game).
 - `scripts/smoke_rql_semantics.py` (run by `smoke_rql.py`): boolean conditions, Godot class names in `$type` / `$ref` /
   `is`, hints naming `rql-mutate`, group `items`, list equality, the `max_targets` range and `unchanged` receipts.
+- `scripts/crash_sweep.py` and `scripts/goldens.py` (local, [`Godot-Tests/README.md`](../Godot-Tests/README.md)): every public Godot
+  type through RQL in child processes, and the byte-for-byte record of what an agent sees.
 - The extension suite (`test_extensions.yml`, `scripts/extension_live.py`) runs every extension's live manifest in
   the default `Rql` format: each module's guide examples in order, read-backs, and rejected values (`expectFailure`).
 

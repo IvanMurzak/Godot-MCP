@@ -22,8 +22,8 @@ namespace com.IvanMurzak.Godot.MCP.Reflection
     /// <c>McpPluginBuilder</c> walks for <c>[AiToolType]</c>/<c>[AiTool]</c> registration AND, since
     /// issue #86, for <c>IReflectorModule</c> discovery
     /// (<c>.WithReflectorModulesFromAssembly(...)</c>) — so any loaded assembly (including future
-    /// Godot-MCP extensions, unknown ahead of time) can contribute ReflectorNet converters /
-    /// serialization-blacklist entries / scan-ignore rules with NO hardcoded extension list.
+    /// Godot-MCP extensions, unknown ahead of time) can contribute JSON converters /
+    /// scan-ignore rules with NO hardcoded extension list.
     ///
     /// <para>
     /// <b>Why <see cref="AppDomain.GetAssemblies"/> and NOT <see cref="AssemblyLoadContext.Default"/>
@@ -31,7 +31,7 @@ namespace com.IvanMurzak.Godot.MCP.Reflection
     /// plugin <see cref="AssemblyLoadContext"/></b>, not the default one — and that project assembly
     /// is exactly where this addon, its <c>[AiToolType]</c> tool classes, and any extension
     /// <c>.cs</c> live (Godot globs all project <c>.cs</c> into one assembly). Its NuGet dependencies
-    /// (McpPlugin / ReflectorNet) resolve into that same context. Enumerating only
+    /// (McpPlugin / RQL) resolve into that same context. Enumerating only
     /// <see cref="AssemblyLoadContext.Default"/> therefore misses the very assembly hosting the
     /// tools, and the builder's attribute scan silently registers ZERO tools (empty
     /// <c>tools/list</c>, <c>ping</c> not found). Unity-MCP's <c>AssemblyUtils.AllAssemblies</c> can
@@ -43,7 +43,7 @@ namespace com.IvanMurzak.Godot.MCP.Reflection
     /// <para>
     /// This type is pure-BCL (no Godot API, no <c>#if TOOLS</c>) so it is unit-testable in the
     /// plain-xUnit host. The heavy assemblies the builder must never type-enumerate (the BCL, the reused
-    /// McpPlugin/ReflectorNet/R3/SignalR stack, the test asmdefs) are pruned by the
+    /// McpPlugin/R3/SignalR stack, the test asmdefs) are pruned by the
     /// <c>.IgnoreAssemblies(...)</c> call the connection passes to the builder — NOT here — mirroring the
     /// Unity reference, which enumerates broadly and prunes at the builder.
     /// </para>
@@ -65,13 +65,13 @@ namespace com.IvanMurzak.Godot.MCP.Reflection
 
         /// <summary>
         /// Name prefixes of the assemblies no discovery pass type-enumerates: the BCL, the Godot engine assemblies, the
-        /// reused McpPlugin / ReflectorNet / R3 / SignalR / RQL stack and the test assemblies. The connection passes them to
+        /// reused McpPlugin / R3 / SignalR / RQL stack and the test assemblies. The connection passes them to
         /// <c>McpPluginBuilder.IgnoreAssemblies</c>; the editor's RQL module / type discovery skips them too.
         /// </summary>
         public static readonly string[] NonScannedAssemblyPrefixes =
         {
             "mscorlib", "netstandard", "System", "Microsoft", "GodotSharp", "GodotSharpEditor", "GodotPlugins",
-            "Godot.SourceGenerators", "R3", "ObservableCollections", "McpPlugin", "ReflectorNet", "Rql.", "xunit",
+            "Godot.SourceGenerators", "R3", "ObservableCollections", "McpPlugin", "Rql.", "xunit",
             "Godot-MCP.Tests",
         };
 

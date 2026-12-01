@@ -19,8 +19,8 @@ using System.Text.Json;
 namespace com.IvanMurzak.Godot.MCP.Connection
 {
     /// <summary>
-    /// Resolves the addon's transitive NuGet dependency assemblies (ReflectorNet, McpPlugin,
-    /// McpPlugin.Common, and their own transitive deps such as R3 and the SignalR client) at
+    /// Resolves the addon's transitive NuGet dependency assemblies (McpPlugin,
+    /// McpPlugin.Common, McpPlugin.Rql, RQL, and their own transitive deps such as R3 and the SignalR client) at
     /// <b>Godot editor runtime</b>.
     ///
     /// <para>
@@ -31,7 +31,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
     /// normal <c>dotnet</c> app launch) Godot does not emit a <c>*.runtimeconfig.dev.json</c> carrying
     /// the NuGet global-packages probing paths next to the built assembly. So the moment editor-plugin
     /// code touches a type from a dependency that was not copied beside the project assembly, the JIT
-    /// throws <c>System.IO.FileNotFoundException: Could not load file or assembly 'ReflectorNet, ...'</c>.
+    /// throws <c>System.IO.FileNotFoundException: Could not load file or assembly 'McpPlugin, ...'</c>.
     /// This is a long-standing Godot C# gotcha for addons with external dependencies
     /// (see godotengine/godot-proposals#9074, godotengine/godot#112701).
     /// </para>
@@ -45,7 +45,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
     ///   (<c>&lt;CopyLocalLockFileAssemblies&gt;true&lt;/CopyLocalLockFileAssemblies&gt;</c>).</item>
     ///   <item><b><c>*.deps.json</c> + NuGet global-packages probe</b> — parse the project's
     ///   <c>*.deps.json</c> to learn each library's <c>{package}/{version}</c> and the runtime asset's
-    ///   relative path (<c>lib/net8.0/ReflectorNet.dll</c>), then locate the file under the NuGet
+    ///   relative path (<c>lib/net8.0/McpPlugin.dll</c>), then locate the file under the NuGet
     ///   global packages folder (<c>NUGET_PACKAGES</c> env or <c>~/.nuget/packages</c>). This is the
     ///   decisive path in the Godot editor, where no dev.json probing config exists. It is fully
     ///   consumer-portable: any project that <c>PackageReference</c>s these libraries gets a
@@ -409,7 +409,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                 {
                     foreach (var library in target.Value.EnumerateObject())
                     {
-                        // library.Name is "Package/Version" (e.g. "com.IvanMurzak.ReflectorNet/5.3.1").
+                        // library.Name is "Package/Version" (e.g. "com.IvanMurzak.McpPlugin/8.26.1").
                         var slash = library.Name.IndexOf('/');
                         if (slash <= 0)
                             continue;
@@ -422,7 +422,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
 
                         foreach (var asset in runtime.EnumerateObject())
                         {
-                            // asset.Name is the relative runtime path, e.g. "lib/net8.0/ReflectorNet.dll".
+                            // asset.Name is the relative runtime path, e.g. "lib/net8.0/McpPlugin.dll".
                             var relative = asset.Name;
                             if (!relative.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
                                 continue;

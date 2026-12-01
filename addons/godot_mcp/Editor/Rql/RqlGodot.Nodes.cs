@@ -456,6 +456,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
                 native = script.GetInstanceBaseType().ToString();
             }
             if (!ClassDB.IsParentClass(native, baseClass)) throw new ArgumentException($"'{className}' is not a {baseClass} class");
+            // Dropped, it is freed on the finalizer thread, where its destructor walks the editor's nodes (RqlLiteralPolicy).
+            if (ClassDB.IsParentClass(native, "EditorNode3DGizmoPlugin"))
+                throw new ArgumentException(RqlLiteralPolicy.Refusal(className, isNode: false));
             EditorToolGuards.CheckClassDbInstantiation(native, paramName);
             return native;
         }

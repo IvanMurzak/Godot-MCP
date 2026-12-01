@@ -13,7 +13,7 @@ const SampleCsproj = `<Project Sdk="Godot.NET.Sdk/4.3.0">
     <TargetFramework>net8.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="5.3.1" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="5.3.1" />
   </ItemGroup>
 </Project>`;
 
@@ -62,7 +62,7 @@ describe('installExtension — lib logic (parity with the dock ExtensionInstalle
     const refs = parsePackageReferences(fs.readFileSync(csprojPath, 'utf-8'));
     expect(refs.get('com.ivanmurzak.godot.mcp.probuilder')).toBe('1.2.0');
     // Pre-existing reference preserved.
-    expect(refs.get('com.ivanmurzak.reflectornet')).toBe('5.3.1');
+    expect(refs.get('com.ivanmurzak.mcpplugin.rql')).toBe('5.3.1');
   });
 
   it('writes Version="*" for an unpinned (null-version) catalog entry — the shipped catalog case (#242)', async () => {

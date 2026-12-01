@@ -7,7 +7,7 @@
 // (`addon-nuget-deps.ts`: the addon's generated `nuget-deps.json`, or the
 // checkout's `Godot-MCP.csproj` for `--source`). These constants are used only for
 // addon zips that predate that manifest. They mirror the addon's own reused pins in
-// `Godot-MCP.csproj` (`com.IvanMurzak.ReflectorNet`, `com.IvanMurzak.McpPlugin`) at
+// `Godot-MCP.csproj` (`com.IvanMurzak.McpPlugin`, its RQL layer `com.IvanMurzak.McpPlugin.Rql`) at
 // this CLI's version — the SAME values, never a bump of those pins. `com.IvanMurzak.Rql` (the value layer of
 // every tool, in the editor and in a game, PolyForm Shield 1.0.0) is a direct dependency of the addon sources and ships
 // in exports; Code-Exec (`com.IvanMurzak.CodeExec` + the source-only `.Roslyn` adapter, compiled against the pinned
@@ -78,16 +78,41 @@ export interface AddonEmbeddedResource {
 /**
  * The NuGet `PackageReference`s the addon of THIS CLI's version needs (fallback when
  * the installed addon carries no `nuget-deps.json`), mirroring `Godot-MCP.csproj`.
- * Order matches the addon csproj (ReflectorNet, McpPlugin, Rql, then Code-Exec and its Roslyn).
+ * Order matches the addon csproj (McpPlugin, McpPlugin.Rql, Rql, then Code-Exec and its Roslyn).
  */
 export const ADDON_PACKAGE_REFERENCES: readonly AddonPackageReference[] = [
-  { id: 'com.IvanMurzak.ReflectorNet', version: '5.7.0' },
-  { id: 'com.IvanMurzak.McpPlugin', version: '8.26.1' },
-  { id: 'com.IvanMurzak.Rql', version: '0.5.0' },
+  { id: 'com.IvanMurzak.McpPlugin', version: '8.26.2-dev.1e88d03' },
+  { id: 'com.IvanMurzak.McpPlugin.Rql', version: '8.26.2-dev.1e88d03' },
+  { id: 'com.IvanMurzak.Rql', version: '0.5.1-dev.693e3df' },
   { id: 'com.IvanMurzak.CodeExec', version: '0.5.1', editorOnly: true, inGameOptIn: true },
   { id: 'com.IvanMurzak.CodeExec.Roslyn', version: '0.5.1', editorOnly: true, inGameOptIn: true },
   { id: 'Microsoft.CodeAnalysis.CSharp', version: '4.12.0', editorOnly: true, inGameOptIn: true },
 ] as const;
+
+/** A package older addons needed whose code moved elsewhere, so that a project must no longer take it. */
+export interface RetiredPackage {
+  package: string;
+  /** The package that has its types now: a project that takes both has every one of them twice (CS0433). */
+  movedInto: string;
+  /** From this version on the package only forwards its types and may stay. */
+  forwardsFrom: string;
+}
+
+/**
+ * Removed from a project's `.csproj` by `install-plugin` / `update`, unless the installed addon (an old one) needs them.
+ * Nothing here is a pin (the key is not `id`).
+ */
+export const RETIRED_PACKAGES: readonly RetiredPackage[] = [
+  { package: 'com.IvanMurzak.ReflectorNet', movedInto: 'com.IvanMurzak.McpPlugin', forwardsFrom: '6.0.0' },
+];
+
+/**
+ * Packages that came after an older addon and only work with the `of` version they were made with: left behind by
+ * `install-plugin --version <older>`, the project cannot be restored (NU1605). Removed when the installed addon has no use for them.
+ */
+export const COMPANION_PACKAGES: readonly { package: string; of: string }[] = [
+  { package: 'com.IvanMurzak.McpPlugin.Rql', of: 'com.IvanMurzak.McpPlugin' },
+];
 
 /**
  * The exact `<EmbeddedResource>`s the consumer's project `.csproj` needs, single-sourced

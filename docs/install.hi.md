@@ -27,9 +27,9 @@ Godot प्रोजेक्ट की हर `.cs` file को एक assembl
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.McpPlugin"   Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.Rql"         Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin"     Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.Rql"           Version="<version>" />
 </ItemGroup>
 
 <!-- सिर्फ़ editor: export किए गए games (ExportDebug / ExportRelease) में Roslyn नहीं जाता। -->
@@ -41,14 +41,14 @@ Godot प्रोजेक्ट की हर `.cs` file को एक assembl
 
 <!-- Extension catalog embed करें, वरना dock की Extensions सूची खाली रहेगी। -->
 <ItemGroup>
-  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" />
+  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" Condition="Exists('addons/godot_mcp/extensions.catalog.json')" />
 </ItemGroup>
 ```
 
 | Package | भूमिका |
 | --- | --- |
-| [`com.IvanMurzak.ReflectorNet`](https://www.nuget.org/packages/com.IvanMurzak.ReflectorNet) | Reflection core: tool methods ढूँढता और invoke करता है (McpPlugin की dependency) |
 | [`com.IvanMurzak.McpPlugin`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin) | MCP plugin client |
+| [`com.IvanMurzak.McpPlugin.Rql`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin.Rql) | McpPlugin की RQL परत: tools के schema, arguments और results |
 | [`com.IvanMurzak.Rql`](https://www.nuget.org/packages/com.IvanMurzak.Rql) | RQL, हर tool की value layer, editor में भी और game में भी (PolyForm Shield) |
 | [`com.IvanMurzak.CodeExec`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec) + [`.Roslyn`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec.Roslyn) | Code-Exec, `csharp-exec` के पीछे (PolyForm Shield) |
 | [`Microsoft.CodeAnalysis.CSharp`](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp) | Roslyn, वह C# compiler जिसे `csharp-exec` चलाता है |
@@ -58,6 +58,8 @@ Godot प्रोजेक्ट की हर `.cs` file को एक assembl
 - `<PropertyGroup>` में `<EnableDynamicLoading>true</EnableDynamicLoading>` रहने दें (Godot के C# template में यह होता है)। इसके बिना package assemblies game assembly के पास copy नहीं होतीं, और editor से शुरू किया game कोई भी C# script नहीं बना पाता ("Cannot instantiate C# script because the associated class could not be found")।
 
 `dotnet restore` चलाएँ, फिर build करें। कोई DLL copy करने की ज़रूरत नहीं: editor runtime पर addon का assembly resolver उन्हें build की `*.deps.json` के ज़रिए NuGet global-packages फ़ोल्डर में ढूँढ लेता है।
+
+पुराने addon से बना project: [ReflectorNet से migration](migration-reflectornet.hi.md)।
 
 <a id="3-enable-the-plugin"></a>
 ## 3. Plugin enable करें

@@ -161,7 +161,7 @@ namespace com.IvanMurzak.Godot.MCP.UI
         /// <see cref="FeatureArgument"/> per entry under the schema's <c>properties</c> object, carrying the
         /// property name and (when present) its <c>description</c>. A null schema, a non-object schema, or a schema
         /// with no <c>properties</c> object yields an empty list. The Godot analog of Unity-MCP's
-        /// <c>ParseSchemaArguments</c>; pure-managed (System.Text.Json.Nodes + ReflectorNet's
+        /// <c>ParseSchemaArguments</c>; pure-managed (System.Text.Json.Nodes + McpPlugin's
         /// <see cref="JsonSchema"/> key constants), so it is unit-testable without a Godot binary.
         /// </summary>
         public static IReadOnlyList<FeatureArgument> ParseSchemaArguments(JsonNode? schema)

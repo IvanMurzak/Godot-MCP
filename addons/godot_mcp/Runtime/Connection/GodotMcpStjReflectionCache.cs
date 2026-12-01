@@ -29,7 +29,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
     ///   <item><b>Per-options type-info cache</b> — every live <see cref="JsonSerializerOptions"/> owns a
     ///   <c>CachingContext</c> whose <c>JsonTypeInfo</c>/<c>JsonPropertyInfo</c> objects reference resolved
     ///   addon <c>Type</c>s. <c>JsonSerializerOptions.Default</c> plus any long-lived options instance held
-    ///   by ReflectorNet/McpPlugin is a static-lifetime root.</item>
+    ///   by McpPlugin is a static-lifetime root.</item>
     /// </list>
     /// Clearing only one family is NOT sufficient (verified: a collectible-ALC type serialized once stays
     /// pinned after a member-accessor-only clear).

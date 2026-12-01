@@ -15,10 +15,10 @@ using Xunit;
 namespace com.IvanMurzak.Godot.MCP.Tests
 {
     /// <summary>
-    /// Regression tests pinning the ReflectorNet static-cache CLEAR contract that the Godot-MCP reload-safe
+    /// Regression tests pinning the McpPlugin static-cache CLEAR contract that the Godot-MCP reload-safe
     /// teardown (<c>GodotMcpPlugin.Teardown</c>) depends on to fix godotengine/godot#78513.
     ///
-    /// ReflectorNet is loaded into the NON-collectible default <see cref="System.Runtime.Loader.AssemblyLoadContext"/>
+    /// McpPlugin is loaded into the NON-collectible default <see cref="System.Runtime.Loader.AssemblyLoadContext"/>
     /// (the addon's assembly resolver puts it there), but its process-wide static reflection caches get populated,
     /// during tool registration / parameter-schema build, with entries that reference the COLLECTIBLE addon
     /// assembly's types:
@@ -27,7 +27,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
     ///   • <see cref="TypeMemberUtils"/> field/property caches hold addon <see cref="FieldInfo"/>/<see cref="PropertyInfo"/>
     ///     (a member roots its DeclaringType's ALC).
     /// Either is a non-collectible→collectible strong static reference = a #78513 hot-reload pin. The teardown
-    /// releases them by calling the clear APIs asserted here. If a future ReflectorNet bump renamed/removed any of
+    /// releases them by calling the clear APIs asserted here. If a future McpPlugin bump renamed/removed any of
     /// these, the addon would silently start pinning the ALC again on every C# Build — this test catches that at CI.
     /// The functional pin-release itself is validated by the headless reload harness (<c>.scripts/godot_reload_test.py</c>).
     /// </summary>

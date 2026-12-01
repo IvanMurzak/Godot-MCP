@@ -115,7 +115,7 @@ export const SKILL_FAMILIES: readonly SkillFamily[] = [
     id: 'reflection',
     title: 'Reflection',
     summary:
-      'Discover and invoke engine methods reflectively via ReflectorNet inside a RUNNING game (in-game runtime). In the editor RQL `call` / `CallMethod` and `rql-schema` replace these tools.',
+      'Discover and invoke engine methods reflectively inside a RUNNING game (in-game runtime). In the editor RQL `call` / `CallMethod` and `rql-schema` replace these tools.',
     tools: [
       { name: 'reflection-method-find', description: 'Find methods on an engine type by name/signature.' },
       { name: 'reflection-method-call', description: 'Invoke a method reflectively with serialized arguments.' },

@@ -65,6 +65,26 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
 
     public struct EngineTypePair<T> { public T First; public T Second; }
 
+    public class EngineTypeProperty<T> { public T Value { get; set; } = default!; }
+
+    public class EngineTypeInit<T> { public T Value { get; init; } = default!; }
+
+    public class EngineTypeCtor<T>
+    {
+        public EngineTypeCtor(T value) { Value = value; }
+        public T Value { get; }
+    }
+
+    public record EngineTypePositional<T>(T Value);
+
+    public record struct EngineTypeRecordStruct<T>(T Value);
+
+    public readonly struct EngineTypeReadonly<T>
+    {
+        public EngineTypeReadonly(T value) { Value = value; }
+        public T Value { get; }
+    }
+
     public record EngineTypeRecord
     {
         public Vector3 Position { get; init; }
@@ -83,6 +103,15 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
     {
         public EngineTypeReadonlyStruct(Vector3 position) { Position = position; }
         public Vector3 Position { get; }
+    }
+
+    public class EngineTypeSeveralConstructors
+    {
+        public EngineTypeSeveralConstructors(Vector3 position) { What = position; }
+        public EngineTypeSeveralConstructors(string name, [System.ComponentModel.Description("how many")] int count = 3) { What = name + count; }
+        public EngineTypeSeveralConstructors(int id) { What = id; }
+        public EngineTypeSeveralConstructors(long id) { What = id; }
+        public object What { get; }
     }
 
     /// <summary>A class with one read-only member beside a writable one.</summary>
@@ -174,6 +203,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         public static string TakePositionalRecord(EngineTypePositionalRecord value) => Got(new object[] { value.Position, value.Tint });
         public static string TakeCtorOnly(EngineTypeCtorOnly value) => Got(value.Position);
         public static string TakeReadonlyStruct(EngineTypeReadonlyStruct value) => Got(value.Position);
+        public static string TakeSeveralConstructors(EngineTypeSeveralConstructors value) => Got(value.What);
         public static string TakeReadonlyMember(EngineTypeReadonlyMember value) => Got(new object[] { value.Name, value.Fixed });
         public static string TakeSpan(EngineTypeSpan value) => Got(new object[] { value.Min, value.Max, value.At });
         public static string TakeOwnVector3(OtherNamespace.Vector3 value) => Got(new object[] { value.x, value.y, value.z });

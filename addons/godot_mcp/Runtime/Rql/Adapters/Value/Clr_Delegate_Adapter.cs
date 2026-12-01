@@ -7,20 +7,17 @@
 │  See the LICENSE file in the project root for more information.  │
 └──────────────────────────────────────────────────────────────────┘
 */
-
 #nullable enable
 using System;
+using System.Text.Json.Nodes;
+using Rql.Execution;
 
-namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
+namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
 {
-    /// <summary>
-    /// A tool parameter's description under <see cref="RqlToolBinding"/>, in place of its [Description] — for parameters whose
-    /// ReflectorNet description explains the JSON shape (e.g. "each entry needs name and typeName") that RQL does not use.
-    /// </summary>
-    [AttributeUsage(AttributeTargets.Parameter)]
-    public sealed class RqlArgumentAttribute : Attribute
+    /// <summary>A delegate in a result is the name of its method (RQL writes out its target's members).</summary>
+    public sealed class Clr_Delegate_Adapter : RqlTypeAdapter<Delegate>
     {
-        public RqlArgumentAttribute(string description) { Description = description; }
-        public string Description { get; }
+        protected override JsonNode? Encode(Delegate value, EncodeContext context) =>
+            JsonValue.Create(value.Method.DeclaringType is { } type ? type.FullName + "." + value.Method.Name : value.Method.Name);
     }
 }

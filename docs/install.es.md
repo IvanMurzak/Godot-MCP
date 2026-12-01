@@ -27,9 +27,9 @@ Godot compila todos los archivos `.cs` del proyecto en un único ensamblado, as�
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.McpPlugin"   Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.Rql"         Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin"     Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.Rql"           Version="<version>" />
 </ItemGroup>
 
 <!-- Solo editor: los juegos exportados (ExportDebug / ExportRelease) no incluyen Roslyn. -->
@@ -41,14 +41,14 @@ Godot compila todos los archivos `.cs` del proyecto en un único ensamblado, as�
 
 <!-- Incrusta el catálogo de extensiones; si no, la lista Extensions del dock queda vacía. -->
 <ItemGroup>
-  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" />
+  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" Condition="Exists('addons/godot_mcp/extensions.catalog.json')" />
 </ItemGroup>
 ```
 
 | Paquete | Función |
 | --- | --- |
-| [`com.IvanMurzak.ReflectorNet`](https://www.nuget.org/packages/com.IvanMurzak.ReflectorNet) | Núcleo de reflexión: encuentra e invoca los métodos de las herramientas (dependencia de McpPlugin) |
 | [`com.IvanMurzak.McpPlugin`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin) | Cliente del plugin MCP |
+| [`com.IvanMurzak.McpPlugin.Rql`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin.Rql) | Capa RQL de McpPlugin: esquemas, argumentos y resultados de las herramientas |
 | [`com.IvanMurzak.Rql`](https://www.nuget.org/packages/com.IvanMurzak.Rql) | RQL, la capa de valores de todas las herramientas, en el editor y en un juego (PolyForm Shield) |
 | [`com.IvanMurzak.CodeExec`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec) + [`.Roslyn`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec.Roslyn) | Code-Exec, detrás de `csharp-exec` (PolyForm Shield) |
 | [`Microsoft.CodeAnalysis.CSharp`](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp) | Roslyn, el compilador de C# que ejecuta `csharp-exec` |
@@ -58,6 +58,8 @@ Godot compila todos los archivos `.cs` del proyecto en un único ensamblado, as�
 - Mantén `<EnableDynamicLoading>true</EnableDynamicLoading>` en el `<PropertyGroup>` (la plantilla C# de Godot lo incluye). Sin él, los ensamblados de los paquetes no se copian junto al ensamblado del juego, y un juego iniciado desde el editor no logra crear ningún script C# ("Cannot instantiate C# script because the associated class could not be found").
 
 Ejecuta `dotnet restore` y luego compila. No hace falta copiar DLL: en tiempo de ejecución del editor, el resolvedor de ensamblados del addon las encuentra en la carpeta global de paquetes NuGet a través del `*.deps.json` de la compilación.
+
+Un proyecto creado con un addon anterior: [Desde ReflectorNet](migration-reflectornet.es.md).
 
 <a id="3-enable-the-plugin"></a>
 ## 3. Activar el plugin

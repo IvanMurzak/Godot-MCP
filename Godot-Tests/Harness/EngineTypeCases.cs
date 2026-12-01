@@ -41,20 +41,17 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
     {
         public const string TargetName = "EngineTypeTarget";
 
-        // Texts of ReflectorNet's fallback conversion and of System.Text.Json: an agent must never see them.
+        // Texts of McpPlugin's plain conversion and of System.Text.Json: an agent must never see them.
         static readonly string[] ForeignErrors =
         {
-            "SerializedMember", "Unable to convert value to parameter", "Original exception", "ReflectorNet", "System.Text.Json",
+            "SerializedMember", "Unable to convert value to parameter", "Original exception", "Reflector", "System.Text.Json",
             "JsonSerializer", "The JSON value", "type mismatch. Expected '",
         };
 
         // Cases that do not hold today, by the start of their name, with the reason (the test is ignored with it).
         static readonly (string name, string reason)[] KnownIssues =
         {
-            ("CtorOnly ", "RQL cannot build a type without a parameterless constructor (a clear error); the JSON layer of players / games before 0.44.0 could"),
-            ("PositionalRecord ", "RQL cannot build a type without a parameterless constructor (a clear error); the JSON layer of players / games before 0.44.0 could"),
-            ("ReadonlyStruct ", "RQL cannot assign a get-only member (a clear error); before 0.44.0 it was silently the default in players / games"),
-            ("Vector3 wrong: omitted", "ReflectorNet fills an omitted required struct parameter with its default; the binding is not asked (older than 0.44.0)"),
+            ("Vector3 wrong: omitted", "McpPlugin fills an omitted required struct parameter with its default; the binding is not asked (older than 0.44.0)"),
             ("Vector3 wrong: missing member", "RQL leaves the members an object literal does not name at their default (older than 0.44.0)"),
             ("Vector3 wrong: empty object", "RQL leaves the members an object literal does not name at their default (older than 0.44.0)"),
             ("Vector3I wrong: missing member", "RQL leaves the members an object literal does not name at their default (older than 0.44.0)"),
@@ -80,6 +77,22 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
 
         static MethodInfo[] ToolMethods => typeof(EngineTypeTools).GetMethods(BindingFlags.Public | BindingFlags.Static);
 
+        /// <summary>What tools/list tells an agent, as text.</summary>
+        internal static string Listed(IEnumerable<ResponseListTool> tools) => string.Join("\n", tools.OrderBy(t => t.Name, StringComparer.Ordinal).Select(t =>
+            $"{t.Name}\n  {t.Description?.Replace("\r\n", "\n").Replace("\n", "\n  ")}\n  {Pretty(t.InputSchema)}{(t.OutputSchema is { } output ? "\n  -> " + Pretty(output) : "")}"));
+
+        static string Pretty(JsonElement json) => JsonSerializer.Serialize(json, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+
+        /// <summary>A tool manager with the given methods, each a tool of its own name.</summary>
+        internal static McpToolManager ToolsOf(IToolBinding binding, params MethodInfo?[] methods)
+        {
+            var reflector = new Reflector();
+            var tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, new ToolRunnerCollection(reflector, null)) { ToolBinding = binding };
+            foreach (var method in methods)
+                if (method != null) tools.AddTool(method.Name, RunTool.CreateFromStaticMethod(reflector, null, method.Name, method));
+            return tools;
+        }
+
         /// <summary>A tool manager with every method of <see cref="EngineTypeTools"/>, the binding under test installed on it.</summary>
         public static McpToolManager CreateTools(Action<McpToolManager> install)
         {
@@ -98,35 +111,69 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         /// </summary>
         public static async Task<(int run, int skipped, List<string> failures)> RunAllAsync(Action<McpToolManager> install, bool live)
         {
+            // Only the cases whose name holds this, each printed before it runs (to find the one that hangs or crashes).
+            var filter = System.Environment.GetEnvironmentVariable("GODOT_MCP_HARNESS_FILTER") is { Length: > 0 } text ? text : null;
             var tools = CreateTools(install);
             var failures = new List<string>();
             int run = 0, skipped = 0;
             async Task Check(string name, Func<Task<string?>> body)
             {
+                if (filter != null && !name.Contains(filter, StringComparison.Ordinal)) return;
                 run++;
+                if (filter != null) Console.Error.WriteLine("[harness] " + name);
                 string? failure;
                 try { failure = await body(); }
                 catch (Exception ex) { failure = "threw " + ex.GetType().Name + ": " + ex.Message; }
                 if (failure != null) failures.Add(name + ": " + failure);
             }
+            // A known issue that holds is no issue: the list would only hide the next regression.
+            async Task Known(string name, Func<Task<string?>> body)
+            {
+                skipped++;
+                if (filter != null && !name.Contains(filter, StringComparison.Ordinal)) return;
+                try { if (await body() == null) failures.Add(name + ": a known issue that holds now"); }
+                catch (Exception) { }
+            }
             foreach (var c in All)
             {
-                if (c.KnownIssue != null || c.Live && !live) { skipped++; continue; }
-                await Check(c.Name, () => FailureAsync(tools, c));
+                if (c.Live && !live) { skipped++; continue; }
+                if (c.KnownIssue != null) await Known(c.Name, () => FailureAsync(tools, c));
+                else await Check(c.Name, () => FailureAsync(tools, c));
             }
             foreach (var name in EngineTypeMatrix.Names(live))
             {
-                if (EngineTypeMatrix.KnownIssue(name) != null) { skipped++; continue; }
+                OnMainThread = live && !IsOffThreadShape(name);
+                if (EngineTypeMatrix.KnownIssue(name) != null)
+                {
+                    await Known("matrix " + name, () => EngineTypeMatrix.FailureAsync(tools.ToolBinding!, name));
+                    continue;
+                }
                 await Check("matrix " + name, () => EngineTypeMatrix.FailureAsync(tools.ToolBinding!, name));
             }
+            OnMainThread = live;
             foreach (var name in EngineTypeMatrix.Names(live).Where(EngineTypeMatrix.IsJsonCell))
-                await Check("without the binding " + name, () => EngineTypeMatrix.JsonFailureAsync((RqlToolBinding)tools.ToolBinding!, name));
-            await Check("prompt", () => PromptFailureAsync((RqlToolBinding)tools.ToolBinding!));
+                await Check("without the binding " + name, () => EngineTypeMatrix.JsonFailureAsync((GodotToolBinding)tools.ToolBinding!, name));
+            OnMainThread = false;
+            foreach (var c in EngineTypeExotic.All)
+            {
+                if (c.Live && !live) { skipped++; continue; }
+                await Check("exotic " + c.Name, () => c.Run(tools.ToolBinding!));
+            }
+            await Check("prompt", () => PromptFailureAsync((GodotToolBinding)tools.ToolBinding!));
+            await Check("resource", () => ResourceFailureAsync((GodotToolBinding)tools.ToolBinding!));
+            if (live) await Check("sweep", async () =>
+            {
+                var rql = (GodotToolBinding)tools.ToolBinding!;
+                return await CrashSweep.SampleAsync(Target!, rql, rql.Host.GetEngine()) is { Count: > 0 } found ? string.Join("; ", found) : null;
+            });
             if (live) await Check("references", () => ReferencesFailureAsync(tools));
             await Check("results", () => ResultsFailureAsync(tools));
             await Check("late tools", () => LateToolsFailureAsync(tools));
+            OnMainThread = false;
             return (run, skipped, failures);
         }
+
+        static bool IsOffThreadShape(string cell) => cell.EndsWith(": T", StringComparison.Ordinal) || cell.EndsWith(": in a class", StringComparison.Ordinal);
 
 #if TOOLS
         /// <summary>
@@ -142,8 +189,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             try
             {
                 var (run, skipped, failures) = await RunAllAsync(
-                    tools => Editor.Rql.ToolFormat.RqlToolBinding.Instance.Install(tools, Editor.Rql.ToolFormat.RqlToolBinding.Instance.Escaping), live: true);
-                return $"failures={failures.Count} run={run} skipped={skipped}\n" + string.Join("\n", failures);
+                    tools => Editor.Rql.ToolFormat.GodotToolBinding.Instance.Install(tools, Editor.Rql.ToolFormat.GodotToolBinding.Instance.Escaping), live: true);
+                return $"failures={failures.Count} run={run} skipped={skipped}\n{EngineTypeMatrix.Coverage(live: true)}\n" + string.Join("\n", failures);
             }
             finally
             {
@@ -166,9 +213,15 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 return Same(expected, received) ? null : $"{c.Json}: expected {Show(expected)}, the method received {Show(received)}";
             }
             if (status != ResponseStatus.Error) return $"{c.Json} accepted as {Show(received)}";
-            if (!ReferenceEquals(received, EngineTypeTools.NotCalled)) return $"{c.Json}: the method ran with {Show(received)}";
-            if (ForeignErrors.FirstOrDefault(f => text.Contains(f, StringComparison.Ordinal)) is { } foreign) return $"{c.Json}: foreign error text '{foreign}': {text}";
-            return c.Error.FirstOrDefault(e => !text.Contains(e, StringComparison.Ordinal)) is { } missing ? $"{c.Json}: the error does not name {missing}: {text}" : null;
+            return RefusalFailure(text, c.Error) is { } unclear ? $"{c.Json}: {unclear}" : null;
+        }
+
+        /// <summary>What is wrong with the text of a refusal; null = it holds every part and speaks of RQL types only.</summary>
+        internal static string? RefusalFailure(string text, params string[] parts)
+        {
+            if (!ReferenceEquals(EngineTypeTools.Received, EngineTypeTools.NotCalled)) return "the method ran with " + Show(EngineTypeTools.Received);
+            if (ForeignErrors.FirstOrDefault(f => text.Contains(f, StringComparison.Ordinal)) is { } foreign) return $"foreign error text '{foreign}': {text}";
+            return parts.FirstOrDefault(e => !text.Contains(e, StringComparison.Ordinal)) is { } missing ? $"the error does not name {missing}: {text}" : null;
         }
 
         /// <summary>Returned values (sync and async) reach the agent as RQL text.</summary>
@@ -191,10 +244,10 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             return null;
         }
 
-        /// <summary>A prompt's arguments (text, as MCP sends them) of Godot types.</summary>
-        public static async Task<string?> PromptFailureAsync(RqlToolBinding rql)
+        /// <summary>A prompt's arguments (text, as MCP sends them) of Godot types, the refused ones, and its result.</summary>
+        public static async Task<string?> PromptFailureAsync(GodotToolBinding rql)
         {
-            var reflector = GodotJsonConverter.CreateReflector(rql);
+            var reflector = rql.Host.CreateReflector();
             foreach (var (tool, text, expected) in new (string, string, object)[]
             {
                 ("TakeVector3", "(1, 2, 3)", new Vector3(1, 2, 3)),
@@ -208,6 +261,51 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 EngineTypeTools.Received = EngineTypeTools.NotCalled;
                 var response = await Task.Run(() => prompt.Run("1", new Dictionary<string, JsonElement> { ["value"] = JsonSerializer.SerializeToElement(text) }));
                 if (response.Status != ResponseStatus.Success || !Same(expected, EngineTypeTools.Received)) return $"{tool} {text}: {response.Status}: {string.Join("|", response.Messages.Select(m => m.Content.Text))} ({Show(EngineTypeTools.Received)})";
+            }
+            foreach (var (tool, text) in new[] { ("TakeVector3", "{\"foo\": 1}"), ("TakeVector3", "up"), ("TakeColor", "reddish"), ("TakeHolder", "{\"Position\": \"up\"}") })
+            {
+                var prompt = new RunPrompt(reflector, tool, null, ToolMethods.Single(m => m.Name == tool));
+                EngineTypeTools.Received = EngineTypeTools.NotCalled;
+                string answer;
+                try
+                {
+                    var response = await Task.Run(() => prompt.Run("1", new Dictionary<string, JsonElement> { ["value"] = JsonSerializer.SerializeToElement(text) }));
+                    answer = $"{response.Status} {response.Description}: {string.Join("|", response.Messages.Select(m => m.Content.Text))}";
+                }
+                catch (Exception ex) { answer = ex.Message; } // the prompt manager's answer is its text
+                if (!ReferenceEquals(EngineTypeTools.Received, EngineTypeTools.NotCalled) || !answer.Contains("value", StringComparison.Ordinal)) return $"{tool} {text} is not refused: {answer} ({Show(EngineTypeTools.Received)})";
+            }
+            var give = new RunPrompt(reflector, "GiveVector3", null, ToolMethods.Single(m => m.Name == "GiveVector3"));
+            var given = await Task.Run(() => give.Run("1", new Dictionary<string, JsonElement>()));
+            return given.Messages.Single().Content.Text == "(1, 2.5, -3)" ? null : "result: " + given.Messages.Single().Content.Text;
+        }
+
+        public static class Resources
+        {
+            public static ResponseResourceContent[] At(Vector3 value, Color? tint = null) => new[] { ResponseResourceContent.CreateText("game://at", $"({value.X}, {value.Y}, {value.Z}) {tint?.ToHtml()}") };
+            public static ResponseListResource[] List() => Array.Empty<ResponseListResource>();
+        }
+
+        /// <summary>A resource's URI parameters of Godot types.</summary>
+        public static async Task<string?> ResourceFailureAsync(GodotToolBinding rql)
+        {
+            var reflector = rql.Host.CreateReflector();
+            MethodInfo Method(string name) => typeof(Resources).GetMethod(name)!;
+            var resources = new McpResourceManager(NullLogger<McpResourceManager>.Instance, reflector, new ResourceRunnerCollection(reflector, NullLogger.Instance)
+            {
+                ["at"] = new RunResource("game://at/{value}/{tint}", "at", RunResourceContent.CreateFromStaticMethod(reflector, NullLogger.Instance, Method(nameof(Resources.At))),
+                    RunResourceList.CreateFromStaticMethod(reflector, NullLogger.Instance, Method(nameof(Resources.List)))),
+            });
+            foreach (var (uri, expected) in new[] { ("game://at/(1, 2, 3)/#ff0000", "(1, 2, 3) ff0000ff"), ("game://at/[1, 2, 3]/[0, 0, 1]", "(1, 2, 3) 0000ffff") })
+            {
+                var response = await Task.Run(() => resources.RunResourceContent(new RequestResourceContent(uri)));
+                var text = response.Value == null ? response.Message : string.Join("|", response.Value.Select(c => c.Text));
+                if (text != expected) return $"{uri}: {response.Status}: {text}";
+            }
+            foreach (var (uri, parameter) in new[] { ("game://at/up/[0, 0, 1]", "'value'"), ("game://at/[1, 2, 3]/reddish", "'tint'") })
+            {
+                try { return $"{uri} is not refused: " + (await Task.Run(() => resources.RunResourceContent(new RequestResourceContent(uri)))).Value?.FirstOrDefault()?.Text; }
+                catch (ArgumentException ex) { if (!ex.Message.Contains(parameter, StringComparison.Ordinal)) return $"{uri}: {ex.Message}"; } // the server answers with its text
             }
             return null;
         }
@@ -246,12 +344,16 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             await Takes("TakeNodeRef", Text($"godot.find(\"{TargetName}\")"), "id:" + node);
             await Takes("TakeNodeRef", Text("Level/Player"), "path:Level/Player");
             await Takes("TakeNodeRef", "{\"path\": \"Level/Player\"}", "path:Level/Player");
+            await Takes("TakeNodeRef", Text("12-3"), "path:12-3"); // names, no ids 9 and 2
+            await Takes("TakeNodeRef", Text("2/1"), "path:2/1");
+            await Refuses("TakeResourceRef", Text("12-3"), "12-3");
             await Refuses("TakeNodeRef", Text("res://a.tres"), "is a file path");
             await Takes("TakeResourceRef", Text("res://a.tres"), "path:res://a.tres");
             await Takes("TakeResourceRef", "{\"resourcePath\": \"res://a.tres\", \"instanceId\": 0}", "path:res://a.tres");
-            // A number has not the digits of a resource's id: never another object.
-            await Refuses("TakeResourceRef", material.ToString(), "too large");
-            await Refuses("TakeResourceRef", $"{{\"instanceId\": {material}}}", "too large");
+            await Takes("TakeResourceRef", material.ToString(), "id:" + material);
+            await Takes("TakeResourceRef", $"{{\"instanceId\": {material}}}", "id:" + material);
+            // A float has not the digits of a resource's id: never another object.
+            await Refuses("TakeResourceRef", "9.223372036854776e18", "too large");
             await Refuses("TakeResourceRef", Text("Level/Player"), "is not a resource");
             await Takes("TakeResourceRef", "{\"resourcePath\": \"materials/wood.tres\"}", "path:materials/wood.tres");
             await Takes("TakeResourceRef", $"{{\"resourcePath\": \"\", \"instanceId\": \"{material}\"}}", "id:" + material);
@@ -286,15 +388,24 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             return null;
         }
 
+        /// <summary>Gets every call and its answer (<c>Goldens</c>).</summary>
+        internal static Action<string>? Observe;
+
+        /// <summary>Make the calls on the calling thread.</summary>
+        internal static bool OnMainThread;
+
         internal static async Task<(ResponseStatus status, string text)> CallAsync(McpToolManager tools, string tool, string json)
         {
             EngineTypeTools.Received = EngineTypeTools.NotCalled;
             var args = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
-            // Off the main thread like an MCP call: the binding marshals its engine work onto the main thread.
-            var call = Task.Run(() => tools.RunCallTool(new RequestCallTool(tool, args)));
+            // Off the main thread like an MCP call: the binding marshals its engine work onto the main thread (a frame per call).
+            // The matrix has thousands of calls: most of it stays on the main thread, where the binding works in place.
+            var call = OnMainThread ? tools.RunCallTool(new RequestCallTool(tool, args)) : Task.Run(() => tools.RunCallTool(new RequestCallTool(tool, args)));
             if (await Task.WhenAny(call, Task.Delay(TimeSpan.FromSeconds(30))) != call) return (ResponseStatus.Error, "did not finish within 30 s");
             var response = (await call).Value!;
-            return (response.Status, string.Join("\n", response.Content.Select(c => c.Text)));
+            var text = string.Join("\n", response.Content.Select(c => c.Text));
+            Observe?.Invoke($"{tool} {json} -> {response.Status}: {text}");
+            return (response.Status, text);
         }
 
         // Exact equality, member by member for the suite's classes and collections (Equals is exact, unlike IsEqualApprox).
@@ -302,9 +413,13 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         {
             if (a == null || b == null) return a == null && b == null;
             if (a is GodotObject || a is string) return a.Equals(b);
+            if (a is Variant v && b is Variant w) return v.VariantType == w.VariantType && Same(v.Obj, w.Obj);
             if (a is NodePath or StringName or global::Godot.Collections.Array or global::Godot.Collections.Dictionary) return a.GetType() == b.GetType() && a.ToString() == b.ToString();
             if (a is IDictionary m && b is IDictionary n)
                 return m.Count == n.Count && m.Keys.Cast<object>().All(k => n.Contains(k) && Same(m[k], n[k]));
+            if (a is System.Runtime.CompilerServices.ITuple s && b is System.Runtime.CompilerServices.ITuple t)
+                return s.Length == t.Length && Enumerable.Range(0, s.Length).All(i => Same(s[i], t[i]));
+            if (a is Array p && b is Array q && (p.Rank != q.Rank || Enumerable.Range(0, p.Rank).Any(i => p.GetLength(i) != q.GetLength(i)))) return false;
             if (a is IEnumerable x && b is IEnumerable y)
             {
                 var left = x.Cast<object?>().ToList();
@@ -439,6 +554,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Forms("Nested", () => new List<Vector3[]> { new[] { a }, new[] { a, b } }, "[[[1, 2, 3]], [[1, 2, 3], [4, 5, 6]]]");
             Forms("RectArray", () => new[] { new Rect2(1, 2, 3, 4) }, "[[1, 2, 3, 4]]", "[{\"Position\": [1, 2], \"Size\": [3, 4]}]");
             Takes("Default omitted", "Default", "{}", () => Vector3.Zero);
+            Takes("Default null", "Default", "{\"value\": null}", () => Vector3.Zero); // null for an optional argument is the default
             Takes("Default given", "Default", Value("[1, 2, 3]"), () => a);
             Takes("Mixed all", "Mixed", "{\"name\": \"Crate\", \"at\": [1, 2, 3], \"count\": 4, \"tint\": \"#FF0000\", \"loud\": true, \"scale\": 0.5, \"rotation\": [0, 1, 0, 0]}",
                 () => new object?[] { "Crate", a, 4, new Color(1, 0, 0), true, 0.5f, new Quaternion(0, 1, 0, 0) });
@@ -472,6 +588,9 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Forms("PositionalRecord", () => new object[] { a, new Color(1, 0, 0) }, "{\"Position\": {\"X\": 1, \"Y\": 2, \"Z\": 3}, \"Tint\": {\"R\": 1, \"G\": 0, \"B\": 0, \"A\": 1}}");
             Forms("CtorOnly", () => a, "{\"Position\": {\"X\": 1, \"Y\": 2, \"Z\": 3}}");
             Forms("ReadonlyStruct", () => a, "{\"Position\": {\"X\": 1, \"Y\": 2, \"Z\": 3}}");
+            Forms("SeveralConstructors", () => a, "{\"position\": [1, 2, 3]}", "{position: \"(1, 2, 3)\"}");
+            Forms("SeveralConstructors", () => "n3", "{\"name\": \"n\"}");
+            Forms("SeveralConstructors", () => "n5", "{\"name\": \"n\", \"count\": 5}");
             Forms("ReadonlyMember", () => new object[] { "n", new Vector3(7, 8, 9) }, "{\"Name\": \"n\"}");
             Forms("Span", () => new object[] { 1f, 2f, a }, "{\"Min\": 1, \"Max\": 2, \"At\": [1, 2, 3]}", "{min: 1, max: 2, at: \"(1, 2, 3)\"}");
             Forms("OwnVector3", () => new object[] { 1d, 2d, 3d }, "{\"x\": 1, \"y\": 2, \"z\": 3}", "{x: 1, y: 2, z: 3}");
@@ -499,7 +618,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Refuses("Vector3", "null", "null", "Vector3");
             Refuses("Vector3", "null text", Text("null"), "Vector3");
             RefusesArgs("Vector3", "omitted", "{}");
-            Refuses("Default", "null for a parameter with a default", "null", "Vector3");
             Refuses("Vector3I", "fraction", "[1.5, 2, 3]", "Vector3I");
             Refuses("Vector3I", "missing member in an object", "{\"X\": 1, \"Y\": 2}", "Vector3I");
             Refuses("Color", "name that is no color", Text("reddish"), "Color");
@@ -519,6 +637,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Refuses("Holder", "null member", "{\"Position\": null}", "Position");
             Refuses("Holder", "unknown member", "{\"Positon\": [1, 2, 3]}", "Positon");
             Refuses("ReadonlyMember", "read-only member", "{\"Fixed\": [1, 2, 3]}", "Fixed", "read-only");
+            Refuses("CtorOnly", "unknown key", "{\"Positon\": [1, 2, 3]}", "Positon", "Expected EngineTypeCtorOnly {Position Vector3}");
+            Refuses("SeveralConstructors", "keys of two constructors", "{\"position\": [1, 2, 3], \"name\": \"n\"}", "Expected EngineTypeSeveralConstructors {position Vector3} or {name string");
             Refuses("Nullable", "text", Text("up"), "Vector3");
         }
     }

@@ -31,9 +31,9 @@
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.McpPlugin"   Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.Rql"         Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin"     Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.Rql"           Version="<version>" />
 </ItemGroup>
 
 <!-- Editor-only: exported games (ExportDebug / ExportRelease) ship no Roslyn. -->
@@ -45,7 +45,7 @@
 
 <!-- Embed the extension catalog, or the dock's Extensions list is empty. -->
 <ItemGroup>
-  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" />
+  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" Condition="Exists('addons/godot_mcp/extensions.catalog.json')" />
 </ItemGroup>
 ```
 
@@ -53,8 +53,8 @@
 
 | پکیج | نقش |
 | --- | --- |
-| [`com.IvanMurzak.ReflectorNet`](https://www.nuget.org/packages/com.IvanMurzak.ReflectorNet) | هسته‌ی reflection: متدهای ابزار را پیدا و فراخوانی می‌کند (وابستگی McpPlugin) |
 | [`com.IvanMurzak.McpPlugin`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin) | کلاینت پلاگین MCP |
+| [`com.IvanMurzak.McpPlugin.Rql`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin.Rql) | لایه‌ی RQL برای McpPlugin: اسکیما، آرگومان‌ها و نتایج ابزارها |
 | [`com.IvanMurzak.Rql`](https://www.nuget.org/packages/com.IvanMurzak.Rql) | ‏RQL، لایه‌ی مقدارِ همه‌ی ابزارها، در ویرایشگر و در بازی (PolyForm Shield) |
 | [`com.IvanMurzak.CodeExec`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec) + [`.Roslyn`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec.Roslyn) | ‏Code-Exec، پشتوانه‌ی `csharp-exec` (PolyForm Shield) |
 | [`Microsoft.CodeAnalysis.CSharp`](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp) | ‏Roslyn، کامپایلر C# که `csharp-exec` اجرا می‌کند |
@@ -64,6 +64,8 @@
 - ‏`<EnableDynamicLoading>true</EnableDynamicLoading>` را در `<PropertyGroup>` نگه دارید (قالب C# در Godot آن را دارد). بدون آن، اسمبلی‌های پکیج‌ها کنار اسمبلی بازی کپی نمی‌شوند و بازی‌ای که از ویرایشگر اجرا شود در ساختن همه‌ی اسکریپت‌های C# شکست می‌خورد ("Cannot instantiate C# script because the associated class could not be found").
 
 ‏`dotnet restore` را اجرا کنید، سپس بیلد بگیرید. نیازی به کپی کردن DLL نیست: در زمان اجرای ویرایشگر، resolver اسمبلیِ پلاگین آن‌ها را از طریق `*.deps.json` بیلد در پوشه‌ی global-packages در NuGet پیدا می‌کند.
+
+پروژه‌ای که با نسخه‌ی قدیمی‌تر افزونه ساخته شده: [مهاجرت از ReflectorNet](migration-reflectornet.fa.md).
 
 <a id="3-enable-the-plugin"></a>
 ## ۳. فعال کردن پلاگین

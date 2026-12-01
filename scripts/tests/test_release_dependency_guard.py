@@ -14,7 +14,7 @@ sys.modules[_spec.name] = guard  # dataclasses resolve annotations through sys.m
 _spec.loader.exec_module(guard)
 
 PUBLISHED = {
-    "com.ivanmurzak.reflectornet": ["5.4.0", "5.5.0"],
+    "com.ivanmurzak.mcpplugin.rql": ["5.4.0", "5.5.0"],
     "com.ivanmurzak.mcpplugin": ["8.13.1"],
     "com.ivanmurzak.rql": ["0.1.0", "0.2.0"],
     "com.ivanmurzak.codeexec": ["0.3.1"],
@@ -38,7 +38,7 @@ def csproj(*references):
 
 
 ADDON_DEPS = """export const ADDON_PACKAGE_REFERENCES = [
-  { id: 'com.IvanMurzak.ReflectorNet', version: '5.5.0' },
+  { id: 'com.IvanMurzak.McpPlugin.Rql', version: '5.5.0' },
   { id: 'com.IvanMurzak.Rql', version: '%s', editorOnly: true },
 ];
 """
@@ -49,7 +49,7 @@ class Fixture:
 
     def __init__(self, root: Path, rql="0.2.0", feed=False):
         self.root = root
-        self.write("Godot-MCP.csproj", csproj(("com.IvanMurzak.ReflectorNet", "5.5.0"), ("com.IvanMurzak.Rql", rql)))
+        self.write("Godot-MCP.csproj", csproj(("com.IvanMurzak.McpPlugin.Rql", "5.5.0"), ("com.IvanMurzak.Rql", rql)))
         self.write("extensions/Godot-AI-CSG/src/Godot-AI-CSG/Godot-AI-CSG.csproj",
                    csproj(("com.IvanMurzak.McpPlugin", "8.13.1"), ("com.IvanMurzak.Rql", rql), ("GodotSharp", "4.3.0")))
         # Test projects and testbeds ship nothing: their CI-only pins must not trip the guard.
@@ -122,14 +122,14 @@ class GuardTests(unittest.TestCase):
               <PropertyGroup Condition="'$(Configuration)' == 'Debug'"><RqlVersion>0.2.0</RqlVersion></PropertyGroup>
               <ItemGroup>
                 <PackageReference Include="com.IvanMurzak.Rql" Version="$(RqlVersion)" />
-                <PackageReference Include="com.IvanMurzak.ReflectorNet"><Version>$(Missing)</Version></PackageReference>
+                <PackageReference Include="com.IvanMurzak.McpPlugin.Rql"><Version>$(Missing)</Version></PackageReference>
               </ItemGroup>
             </Project>
             """), encoding="utf-8")
         problems = self.problems()
         # A property set under different Conditions: every value it may take is checked.
         self.assertIn(("Godot-MCP.csproj", "com.IvanMurzak.Rql 0.3.0-dev.1 is a pre-release version"), problems)
-        self.assertIn(("Godot-MCP.csproj", "com.IvanMurzak.ReflectorNet: cannot resolve version '$(Missing)'"), problems)
+        self.assertIn(("Godot-MCP.csproj", "com.IvanMurzak.McpPlugin.Rql: cannot resolve version '$(Missing)'"), problems)
         # write-nuget-deps.mjs copies the csproj text: a `$(Prop)` version would ship literally.
         self.assertIn(("Godot-MCP.csproj", "com.IvanMurzak.Rql: nuget-deps.json would ship the literal version "
                                            "'$(RqlVersion)' (write-nuget-deps.mjs does not evaluate MSBuild)"), problems)
@@ -158,7 +158,7 @@ class GuardTests(unittest.TestCase):
             <Project Sdk="Godot.NET.Sdk/4.3.0">
               <ItemGroup>
                 <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.13.1" VersionOverride="8.14.0-rc.1" />
-                <PackageDownload Include="com.IvanMurzak.ReflectorNet" Version="[5.6.0-beta]" />
+                <PackageDownload Include="com.IvanMurzak.McpPlugin.Rql" Version="[5.6.0-beta]" />
               </ItemGroup>
             </Project>
             """))
@@ -166,7 +166,7 @@ class GuardTests(unittest.TestCase):
         self.assertIn(("extensions/Godot-AI-CSG/src/Godot-AI-CSG/Godot-AI-CSG.csproj",
                        "com.IvanMurzak.McpPlugin 8.14.0-rc.1 is a pre-release version"), problems)
         self.assertIn(("extensions/Godot-AI-CSG/src/Godot-AI-CSG/Godot-AI-CSG.csproj",
-                       "com.IvanMurzak.ReflectorNet 5.6.0-beta is a pre-release version"), problems)
+                       "com.IvanMurzak.McpPlugin.Rql 5.6.0-beta is a pre-release version"), problems)
 
     def test_central_package_versions_and_nuget_config_feed(self):
         fixture = Fixture(self.root)

@@ -46,9 +46,9 @@
     <!-- Same pins as Godot-MCP.csproj; never bumped here (owned by the upstream release pipeline).
          com.IvanMurzak.McpPlugin is needed because GodotMcpConfig extends its ConnectionConfig and
          Tool_Ping uses its [AiTool]/[AiToolType] attributes — both pure-managed and CI-friendly. -->
-    <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="5.7.0" />
-    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.1" />
-    <PackageReference Include="com.IvanMurzak.Rql" Version="0.5.0" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.2-dev.1e88d03" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="8.26.2-dev.1e88d03" />
+    <PackageReference Include="com.IvanMurzak.Rql" Version="0.5.1-dev.693e3df" />
     <PackageReference Include="com.IvanMurzak.CodeExec" Version="0.5.1" />
     <PackageReference Include="com.IvanMurzak.CodeExec.Roslyn" Version="0.5.1" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />
@@ -83,6 +83,7 @@
     <Compile Include="..\addons\godot_mcp\Runtime\Connection\GodotMcpConfigStore.cs" Link="Source\GodotMcpConfigStore.cs" />
     <Compile Include="..\addons\godot_mcp\Runtime\Connection\GodotMcpConfigJsonContext.cs" Link="Source\GodotMcpConfigJsonContext.cs" />
     <Compile Include="..\addons\godot_mcp\Runtime\Connection\GodotMcpStjReflectionCache.cs" Link="Source\GodotMcpStjReflectionCache.cs" />
+    <Compile Include="..\addons\godot_mcp\Runtime\Connection\GodotMcpReflectionCaches.cs" Link="Source\GodotMcpReflectionCaches.cs" />
     <!-- Log-level config + gate + logger/provider — all pure-managed (no Godot native types, no #if TOOLS):
          the GodotMcpLogLevel enum + GodotMcpLogGate (Microsoft LogLevel → GodotMcpLogLevel mapping/gating),
          and the GodotMcpLogger/GodotMcpLoggerProvider that route the reused framework's logging to an
@@ -318,7 +319,7 @@
     <!-- Feature list filter + row view-model — pure-managed (no Godot native types, no #if TOOLS): the
          FeatureStatusFilter enum, the FeatureRowItem/FeatureArgument records, the status+text filter chain
          (FeatureFilter.Apply), the "Filtered: X, Total: Y" stat formatter, and the JSON-schema argument parser
-         (uses System.Text.Json.Nodes + ReflectorNet's JsonSchema key constants). The live IToolManager/
+         (uses System.Text.Json.Nodes + McpPlugin's JsonSchema key constants). The live IToolManager/
          IPromptManager/IResourceManager → FeatureRowItem mapping (FeatureManagerAdapters.cs) and the editor
          window Control wiring (FeatureListWindow.cs) are #if TOOLS and verified via the headless Godot smoke
          (test.md Suite 3); the filter/stat/parse logic is unit-tested here. -->
@@ -414,17 +415,16 @@
   </ItemGroup>
 
   <!-- RQL data layer (Editor/Rql) — the pure-managed parts only: the agent guide (every example must parse),
-       the tool binding's compact-text / type-name formatting and argument binding (RqlToolBinding over a plain
+       the tool binding (GodotToolBinding over a plain
        RqlEngine), the numeric-struct adapters (Godot's Vector*/Color/Quaternion/Basis/Transform*/Rect2*/Aabb/Plane/Projection
        and Rid are pure C# structs), the layer-name / shader-default / Callable-text parsing, the NodeRef tool-argument adapter,
-       the static-cache release used on hot reload, the target limit, the host-name hooks' pure parts (known members, enum
+       the target limit, the host-name hooks' pure parts (known members, enum
        aliases) and the mutation hooks' pure parts (set-stage undo buffering, owner
        selection). The
        engine over the live editor (RqlGodot, the GodotObject / Node / Resource adapters, the editor source) is
        #if TOOLS and native-backed; it is verified by the live CI smoke (scripts/smoke_rql.py). -->
   <ItemGroup>
     <Compile Include="..\addons\godot_mcp\Editor\Rql\RqlGuide.cs" Link="Source\Rql\RqlGuide.cs" />
-    <Compile Include="..\addons\godot_mcp\Editor\Rql\RqlStaticCaches.cs" Link="Source\Rql\RqlStaticCaches.cs" />
     <Compile Include="..\addons\godot_mcp\Editor\Rql\RqlSetStageBuffer.cs" Link="Source\Rql\RqlSetStageBuffer.cs" />
     <Compile Include="..\addons\godot_mcp\Editor\Rql\RqlStatementRunner.cs" Link="Source\Rql\RqlStatementRunner.cs" />
     <Compile Include="..\addons\godot_mcp\Editor\Rql\RqlMutationOwner.cs" Link="Source\Rql\RqlMutationOwner.cs" />
@@ -452,6 +452,7 @@
        headless editor (scripts/smoke_csharp_exec.py). -->
   <ItemGroup>
     <Compile Include="..\Godot-Tests\Harness\EngineType*.cs" Link="Source\Harness\%(Filename)%(Extension)" />
+    <Compile Include="..\Godot-Tests\Harness\CrashSweep.cs" Link="Source\Harness\%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

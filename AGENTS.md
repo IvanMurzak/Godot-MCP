@@ -6,10 +6,10 @@ server is NOT in this repo: the addon consumes the shared
 [GameDev-MCP-Server](https://github.com/IvanMurzak/GameDev-MCP-Server).
 
 The addon is a `[Tool]` `EditorPlugin` (`GodotMcpPlugin`) that installs the main-thread dispatcher and RQL as the
-value layer of every tool (ReflectorNet only invokes the tool methods; Godot values in its JSON go to RQL through one converter, `GodotJsonConverter`), and connects to an MCP server (cloud `ai-game.dev` by
+value layer of every tool (`com.IvanMurzak.McpPlugin.Rql`: `GodotRqlHost` is what differs for Godot, `GodotToolBinding` the binding, `GodotJsonConverter` Godot's own JSON rules), and connects to an MCP server (cloud `ai-game.dev` by
 default, or a custom local one) through the McpPlugin SignalR client. The editor tools' data layer is
-[RQL](docs/rql.md) (`rql-query` / `rql-mutate` / `rql-schema`, `Editor/Rql/`). The MCP/reflection/query stack
-(`com.IvanMurzak.ReflectorNet`, `com.IvanMurzak.McpPlugin`, `com.IvanMurzak.Rql` — PolyForm Shield 1.0.0) is
+[RQL](docs/rql.md) (`rql-query` / `rql-mutate` / `rql-schema`, `Editor/Rql/`). The MCP/query stack
+(`com.IvanMurzak.McpPlugin`, its RQL layer `com.IvanMurzak.McpPlugin.Rql`, `com.IvanMurzak.Rql` — PolyForm Shield 1.0.0) is
 **not forked**: it is consumed from nuget.org as `PackageReference`s whose pins are owned by the upstream release
 pipelines. **Never bump them here.** The current pins are in `Godot-MCP.csproj` (mirrored by `Godot-MCP.Tests/`,
 `Godot-Tests/` and `cli/src/utils/addon-deps.ts`; keep them in lockstep). User docs name the packages but not their versions.
@@ -105,7 +105,7 @@ editors keep answering tool calls with an old build).
   fails otherwise. Exception: Code-Exec + Roslyn also ship when a game opts in to in-game `csharp-exec`
   (`GodotMcpCodeExecInGame=true`, wider Condition, `inGameOptIn` in the CLI); their code may use
   `#if TOOLS || GODOT_MCP_CODE_EXEC_IN_GAME`. Details: `docs/ARCHITECTURE.md`. RQL is NOT editor-only: it is the value
-  layer of in-game tools too, so `Runtime/Rql/` (value adapters, `RqlToolBinding`, the in-game engine `GodotRqlRuntime`)
+  layer of in-game tools too, so `Runtime/Rql/` (value adapters, `GodotToolBinding`, the in-game engine `GodotRqlRuntime`)
   is un-gated; editor RQL (sources, writes, undo) stays in `Editor/Rql/` behind `#if TOOLS`.
 - **Server pin.** The consumed server version is `ServerVersion` in
   `addons/godot_mcp/Runtime/Connection/GodotMcpServerView.cs`; that release (all 7 RID zips) must exist
@@ -131,8 +131,8 @@ editors keep answering tool calls with an old build).
 - **One script class per file, named after it.** Godot generates `[ScriptPath]` only when the file name matches the class;
   a pathless GodotObject class can throw `An item with the same key has already been added` on every C# reload
   (`GodotScriptFileNameTests`).
-- **RQL and hot reload.** RQL lives in the default load context; its Type-keyed caches are cleared on teardown
-  (`RqlStaticCaches`). The editor tool surface is shaped by the `configurePlugin` callback the editor passes to the
+- **RQL and hot reload.** RQL lives in the default load context; its caches give up the types of a context that unloads
+  (RQL ADR-0020), the engine is dropped on teardown (`UnloadTests`). The editor tool surface is shaped by the `configurePlugin` callback the editor passes to the
   `GodotMcpConnection` constructor (Runtime/ never names editor types). console-* / reflection-* / runtime-errors-* are
   game-only (`[AiToolType(Target = ToolTarget.Runtime)]`): the editor's plugin (role Editor, set before Build()) never registers them.
 

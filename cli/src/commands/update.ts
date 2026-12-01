@@ -40,7 +40,9 @@ function runNpmInstall(packageSpec: string): Promise<number> {
 
 function printItem(item: ProjectUpdateItem): void {
   const value =
-    item.status === 'outdated' ? `${item.from} → ${item.to}`
+    item.kind === 'package' && item.to !== null ? `${item.from || 'missing'} → ${item.to} (needed by the addon)`
+    : item.kind === 'package' ? `${item.from} (retired: no longer part of the project)`
+    : item.status === 'outdated' ? `${item.from} → ${item.to}`
     : item.status === 'local' ? `${item.from} (linked, left as is)`
     : item.status === 'unknown' ? `${item.from} (latest version unknown)`
     : item.status === 'floating' ? `${item.from} (re-resolved to the latest by a forced restore)`
@@ -173,8 +175,8 @@ export function createUpdateCommand(currentVersion: string): Command {
         }
       }
 
-      // Last: npm replaces this very process's files, and the project step does not need a newer CLI
-      // because it looks the latest versions up itself.
+      // Last: npm replaces this very process's files. The project step looks the latest versions up itself; what it does
+      // not know of a newer addon (a retired package), the next update with the newer CLI does.
       if (options.self !== false) outcomes.push(await updateSelfStep(currentVersion, options.check));
 
       process.exit(outcomes.includes('failed') ? 1 : outcomes.includes('outdated') ? EXIT_OUTDATED : 0);

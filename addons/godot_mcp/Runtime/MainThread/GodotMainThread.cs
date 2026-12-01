@@ -16,7 +16,7 @@ using com.IvanMurzak.ReflectorNet.Utils;
 namespace com.IvanMurzak.Godot.MCP.MainThreadDispatch
 {
     /// <summary>
-    /// Godot implementation of ReflectorNet's <see cref="MainThread"/>. Marshals delegates onto the
+    /// Godot implementation of McpPlugin's <see cref="MainThread"/>. Marshals delegates onto the
     /// Godot editor main thread via <see cref="MainThreadDispatcher"/> and returns the delegate's
     /// value/exception as an awaitable. This is the Godot analog of Unity-MCP's <c>UnityMainThread</c>
     /// (which dispatches through <c>EditorApplication.update</c>).

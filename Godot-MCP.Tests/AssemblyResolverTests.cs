@@ -18,12 +18,12 @@ namespace com.IvanMurzak.Godot.MCP.Tests
     /// <summary>
     /// Pins the editor-runtime NuGet-dependency resolution logic in
     /// <see cref="GodotMcpAssemblyResolver"/>. This is the exact mechanism that lets the Godot editor
-    /// find ReflectorNet/McpPlugin at runtime (where Godot's default AssemblyLoadContext otherwise
+    /// find McpPlugin / RQL at runtime (where Godot's default AssemblyLoadContext otherwise
     /// throws <c>FileNotFoundException</c> because it does not probe the project's <c>*.deps.json</c>).
     ///
     /// <para>
     /// We seed the resolver from THIS test assembly's location: the test project itself
-    /// <c>PackageReference</c>s <c>com.IvanMurzak.ReflectorNet</c> and <c>com.IvanMurzak.McpPlugin</c>,
+    /// <c>PackageReference</c>s <c>com.IvanMurzak.McpPlugin</c> and <c>com.IvanMurzak.McpPlugin.Rql</c>,
     /// so its sibling <c>*.deps.json</c> describes the same dependency graph the addon assembly has.
     /// Pure-BCL, no Godot native types — CI-friendly (no Godot binary needed).
     /// </para>
@@ -33,7 +33,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         static string TestAssemblyPath => typeof(AssemblyResolverTests).Assembly.Location;
 
         [Theory]
-        [InlineData("ReflectorNet")]
+        [InlineData("McpPlugin.Rql")]
         [InlineData("McpPlugin")]
         [InlineData("McpPlugin.Common")]
         public void ResolvePath_ResolvesTransitiveNuGetDependency_ViaDepsJson(string simpleName)
@@ -64,7 +64,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         }
 
         [Theory]
-        [InlineData("ReflectorNet")]
+        [InlineData("McpPlugin.Rql")]
         [InlineData("McpPlugin")]
         [InlineData("McpPlugin.Common")]
         public void BuildDepsJsonIndex_MapsAssembliesToExistingNuGetCachePaths(string simpleName)
@@ -103,7 +103,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             GodotMcpAssemblyResolver.Install();
 
             // Still resolves after repeated installs.
-            var resolved = GodotMcpAssemblyResolver.ResolvePath(new AssemblyName("ReflectorNet"));
+            var resolved = GodotMcpAssemblyResolver.ResolvePath(new AssemblyName("McpPlugin.Common"));
             Assert.False(string.IsNullOrEmpty(resolved));
         }
 
@@ -118,15 +118,15 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             // the real dependency and this test would fail.
             GodotMcpAssemblyResolver.Install(TestAssemblyPath);
 
-            var before = GodotMcpAssemblyResolver.ResolvePath(new AssemblyName("ReflectorNet"));
-            Assert.False(string.IsNullOrEmpty(before), "precondition: resolver must resolve ReflectorNet after the seeding install");
+            var before = GodotMcpAssemblyResolver.ResolvePath(new AssemblyName("McpPlugin.Common"));
+            Assert.False(string.IsNullOrEmpty(before), "precondition: resolver must resolve McpPlugin.Common after the seeding install");
 
             // A path that does not exist and has no sibling deps.json. If this re-seeded the resolver,
             // strategies 1 and 2 would lose their good probe dir / deps.json index.
             var bogusAnchor = Path.Combine(Path.GetTempPath(), "godot-mcp-nonexistent-anchor", "Bogus.dll");
             GodotMcpAssemblyResolver.Install(bogusAnchor);
 
-            var after = GodotMcpAssemblyResolver.ResolvePath(new AssemblyName("ReflectorNet"));
+            var after = GodotMcpAssemblyResolver.ResolvePath(new AssemblyName("McpPlugin.Common"));
             Assert.Equal(before, after);
         }
     }

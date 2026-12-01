@@ -15,7 +15,7 @@
     2. The .cs are packed under `src/` (plain files) and injected as <Compile> items in the consumer by
        `build/<PackageId>.props` (auto-imported by NuGet). See that props file.
     3. NO GodotSharp dependency is declared (DisableImplicitGodotSharpReferences + PrivateAssets=all below)
-       — the consumer provides it. Only the MCP / reflection / query stack is declared as a (min-version) dependency,
+       — the consumer provides it. Only the MCP / query stack is declared as a (min-version) dependency,
        which the consumer already has via the core Godot-MCP addon.
 
   This project ALSO uses `Godot.NET.Sdk` for AUTHORING only: so the editor-only module (#if TOOLS) compiles
@@ -60,17 +60,16 @@
   </PropertyGroup>
 
   <!--
-    Package DEPENDENCIES: only the engine-agnostic MCP / reflection / query stack (com.IvanMurzak.Rql is the RQL
+    Package DEPENDENCIES: only the engine-agnostic MCP / query stack (com.IvanMurzak.Rql is the RQL
     module API: IRqlModule, type adapters). A NuGet Version="x" is a ">= x" floor; the pins EQUAL the core
     Godot-MCP addon's (Godot-MCP.csproj; scripts/extensions.py core_pin_drift fails CI otherwise): a lower
-    ReflectorNet than the McpPlugin requires is a NU1605 downgrade, a higher pin cannot restore in a consumer
+    Rql than the McpPlugin.Rql in use requires is a NU1605 downgrade, a higher pin cannot restore in a consumer
     pinned to the core. `scripts/update_core.py` keeps package, tests and testbed in lockstep.
   -->
   <ItemGroup>
-    <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="5.7.0" />
-    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.1" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.2-dev.1e88d03" />
     <!-- RQL is editor-only: its runtime assets stay private, so a consumer's game export ships no RQL DLL. -->
-    <PackageReference Include="com.IvanMurzak.Rql" Version="0.5.0" PrivateAssets="runtime;contentfiles;analyzers;build" />
+    <PackageReference Include="com.IvanMurzak.Rql" Version="0.5.1-dev.693e3df" PrivateAssets="runtime;contentfiles;analyzers;build" />
   </ItemGroup>
 
   <!--

@@ -64,9 +64,8 @@ namespace com.IvanMurzak.Godot.MCP.Tests
     }
 
     /// <summary>
-    /// RqlToolBinding over a plain RqlEngine (the editor's engine is native-backed): RQL as the tools' data layer —
-    /// schemas from RQL's type model, arguments as RQL values, results as compact text — and the config switch to
-    /// ReflectorNet's JSON. Serial: the binding is a process-wide singleton.
+    /// GodotToolBinding over a plain RqlEngine (the editor's engine is native-backed): RQL as the tools' data layer —
+    /// schemas from RQL's type model, arguments as RQL values, results as compact text. Serial: the binding is a process-wide singleton.
     /// </summary>
     [Collection(RqlToolBindingCollection.Name)]
     public sealed class RqlToolBindingTests : IDisposable
@@ -77,16 +76,12 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         private const string Optionals = "binding-optionals";
 
         private readonly McpToolManager _tools;
-        private readonly ToolTextEscaping _savedEscaping;
 
         public RqlToolBindingTests()
         {
-            _savedEscaping = RqlToolBinding.Instance.Escaping;
             var engine = new RqlEngine();
             engine.AddModules(new[] { typeof(GodotValuesModule) });
-            RqlToolBinding.Instance.EngineProvider = () => engine;
-            RqlToolBinding.Instance.MainThreadRunner = null;
-            RqlToolBinding.Instance.Reset();
+            GodotToolBinding.Use(() => engine, mainThread: null);
             var reflector = new com.IvanMurzak.ReflectorNet.Reflector();
             var tools = new ToolRunnerCollection(reflector, null)
             {
@@ -95,14 +90,12 @@ namespace com.IvanMurzak.Godot.MCP.Tests
                 [Target] = RunTool.CreateFromStaticMethod(reflector, null, Target, typeof(RqlBindingTestTools).GetMethod(nameof(RqlBindingTestTools.Target))!),
                 [Optionals] = RunTool.CreateFromStaticMethod(reflector, null, Optionals, typeof(RqlBindingTestTools).GetMethod(nameof(RqlBindingTestTools.Optionals))!),
             };
-            _tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, tools) { ToolBinding = RqlToolBinding.Instance };
+            _tools = new McpToolManager(NullLogger<McpToolManager>.Instance, reflector, tools) { ToolBinding = GodotToolBinding.Instance };
         }
 
         public void Dispose()
         {
-            RqlToolBinding.Instance.Escaping = _savedEscaping;
-            RqlToolBinding.Instance.Reset();
-            RqlToolBinding.Instance.EngineProvider = null;
+            GodotToolBinding.Drop();
         }
 
         private ResponseListTool Listed(string name) => _tools.RunListTool(new RequestListTool()).Result.Value!.Single(t => t.Name == name);
@@ -188,15 +181,14 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         }
 
         [Fact]
-        public void ApplyAlwaysInstallsTheBinding()
+        public void InstallReplacesThePlainSignatures()
         {
             _tools.ToolBinding = null;
             Assert.Contains("$defs", Listed(Echo).InputSchema.GetRawText());
-            RqlToolBinding.Apply(_tools, ToolTextEscaping.Ascii);
-            Assert.Same(RqlToolBinding.Instance, _tools.ToolBinding);
-            Assert.Equal(ToolTextEscaping.Ascii, RqlToolBinding.Instance.Escaping);
+            GodotToolBinding.Instance.Install(_tools, ToolTextEscaping.Ascii);
+            Assert.Same(GodotToolBinding.Instance, _tools.ToolBinding);
+            Assert.Equal(ToolTextEscaping.Ascii, GodotToolBinding.Instance.Escaping);
             Assert.DoesNotContain("$defs", Listed(Echo).InputSchema.GetRawText());
-            RqlToolBinding.Instance.Escaping = ToolTextEscaping.Minimal;
         }
 
         [Theory]
@@ -205,7 +197,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [InlineData(ToolTextEscaping.Json, "\"\\u00E9\\u002B\\u003C|x\"")]
         public void QuotedResultTextFollowsTheConfiguredEscaping(ToolTextEscaping escaping, string expected)
         {
-            RqlToolBinding.Instance.Escaping = escaping;
+            GodotToolBinding.Instance.Escaping = escaping;
             var (r, text) = Call(Items, "{\"name\": \"é+<|x\"}");
             Assert.Equal(ResponseStatus.Success, r.Status);
             Assert.StartsWith("2 results\nname|count", text);
@@ -216,7 +208,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         public void ClashingShortNamesGetDistinctNamesInTheTypeBlock()
         {
             var method = typeof(RqlBindingTestTools).GetMethod(nameof(RqlBindingTestTools.Configure))!;
-            var signature = RqlToolBinding.Instance.Describe("clash", method, null)!;
+            var signature = GodotToolBinding.Instance.Describe("clash", method, null)!;
             Assert.Contains("ClashAlpha.Settings {speed float}", signature.Description);
             Assert.Contains("ClashBeta.Settings {color string}", signature.Description);
             var properties = signature.InputSchema["properties"]!;
@@ -230,7 +222,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             var json = System.Text.Json.Nodes.JsonNode.Parse("{\"result\": [{\"name\": \"a\", \"count\": 1}, {\"name\": \"b\", \"count\": 2}]}")!;
             var response = ResponseCallTool.Success("ignored");
             response.StructuredContent = json;
-            var shown = RqlToolBinding.Instance.Result(typeof(RqlBindingTestTools).GetMethod(nameof(RqlBindingTestTools.Items))!, response)!;
+            var shown = GodotToolBinding.Instance.Result(typeof(RqlBindingTestTools).GetMethod(nameof(RqlBindingTestTools.Items))!, response)!;
             var text = string.Join("\n", shown.Content.Select(c => c.Text));
             Assert.Equal("name | count\na | 1\nb | 2", text);
             Assert.Null(shown.StructuredContent);
@@ -242,7 +234,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             var method = typeof(RqlBindingTestTools).GetMethod(nameof(RqlBindingTestTools.Items))!;
             var response = ResponseCallTool.Image(new byte[] { 1, 2, 3 }, McpPlugin.Common.Consts.MimeType.ImagePng, "ignored");
             response.StructuredContent = System.Text.Json.Nodes.JsonNode.Parse("{\"result\": {\"width\": 4}}")!;
-            var shown = RqlToolBinding.Instance.Result(method, response)!;
+            var shown = GodotToolBinding.Instance.Result(method, response)!;
 
             Assert.Equal(McpPlugin.Common.Consts.ContentType.Text, shown.Content[0].Type);
             Assert.Contains("width", shown.Content[0].Text);
@@ -259,7 +251,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             var response = ResponseCallTool.Image(new byte[] { 1, 2, 3 }, McpPlugin.Common.Consts.MimeType.ImagePng, "caption");
             var before = response.Content.ToList();
 
-            Assert.Null(RqlToolBinding.Instance.Result(method, response));
+            Assert.Null(GodotToolBinding.Instance.Result(method, response));
             Assert.Equal(before, response.Content);
             Assert.Contains(response.Content, c => c.MimeType == McpPlugin.Common.Consts.MimeType.ImagePng);
         }
@@ -269,7 +261,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         {
             var method = typeof(RqlBindingTestTools).GetMethod(nameof(RqlBindingTestTools.Items))!;
             string Show(com.IvanMurzak.Godot.MCP.Data.ScriptExecuteResult r) =>
-                string.Join("\n", RqlToolBinding.Instance.Result(method, r)!.Content.Select(c => c.Text));
+                string.Join("\n", GodotToolBinding.Instance.Result(method, r)!.Content.Select(c => c.Text));
 
             Assert.Equal("System.Int32: 3", Show(new com.IvanMurzak.Godot.MCP.Data.ScriptExecuteResult { Result = 3, TypeName = "System.Int32" }));
             Assert.Equal("System.Int32: 3\nlogs:\nhello\nwarning: careful",
@@ -289,7 +281,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
     [CollectionDefinition(Name, DisableParallelization = true)]
     public sealed class RqlToolBindingCollection
     {
-        public const string Name = "RqlToolBinding (process-wide singleton)";
+        public const string Name = "GodotToolBinding (process-wide singleton)";
     }
 }
 

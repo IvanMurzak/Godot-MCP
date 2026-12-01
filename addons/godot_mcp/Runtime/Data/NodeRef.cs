@@ -20,7 +20,7 @@ namespace com.IvanMurzak.Godot.MCP.Data
     /// <c>"/root/Main/Player"</c>) or by its instance id (<see cref="global::Godot.GodotObject.GetInstanceId"/>).
     ///
     /// Plain data model — holds no live <see cref="global::Godot.Node"/> handle and touches no Godot
-    /// API, so it serializes/deserializes via ReflectorNet off the main thread. Resolution to a live
+    /// API, so it converts off the main thread. Resolution to a live
     /// node (which DOES touch the scene tree) is the caller's responsibility, on the main thread.
     /// </summary>
     [System.Serializable]

@@ -62,6 +62,6 @@ the **global NuGet cache** for an already-cached version: when re-packing the sa
 
 - Root namespace `com.IvanMurzak.Godot.MCP.Dialogic`. Every `.cs` starts with the Apache-2.0 header and
   `#nullable enable`.
-- The package declares only the `com.IvanMurzak.McpPlugin` / `ReflectorNet` / `Rql` pins (equal to the core's); **GodotSharp and the
+- The package declares only the `com.IvanMurzak.McpPlugin` / `Rql` pins (equal to the core's); **GodotSharp and the
   Dialogic addon must never become package dependencies** (CI asserts the nuspec). Bump them with
   `scripts/update_core.py`.

@@ -61,7 +61,7 @@ namespace com.IvanMurzak.Godot.MCP.UI
 
             // --- Support buttons: secondary icon buttons (Discord "Help / Talk", GitHub "Bug Report"). Styled like
             // Unity's .btn-secondary.btn-with-icon (gray bordered, leading icon); both open external URLs. (The former
-            // "Check" button tested ReflectorNet serialization, which no tool uses any more: RQL is the value layer.)
+            // "Check" button tested a serialization no tool uses any more: RQL is the value layer.)
             var buttonRow = new HBoxContainer { Name = "SupportButtons" };
             buttonRow.AddThemeConstantOverride("separation", 6);
             buttonRow.AddChild(DockStyle.IconButton(

@@ -509,8 +509,8 @@ export interface CsprojPatchOutcome {
    * build's own pins (`builtin`, for addon zips that predate the manifest).
    */
   packagesOrigin: AddonNugetDepsOrigin;
-  /** Per-package summary: each addon pin's add / update / unchanged outcome. */
-  packages: { id: string; action: 'added' | 'updated' | 'unchanged'; version: string }[];
+  /** Per-package summary: each addon pin's add / update / unchanged outcome, then the retired packages that were removed. */
+  packages: { id: string; action: 'added' | 'updated' | 'unchanged' | 'removed'; version: string }[];
   /** Per-resource summary: each addon `<EmbeddedResource>`'s add / update / unchanged outcome. */
   embeds: { include: string; action: 'added' | 'updated' | 'unchanged'; logicalName: string }[];
 }

@@ -54,7 +54,7 @@ and scripts, capture screenshots, and more.
 
 It is the Godot counterpart of Unity-MCP: a C# editor addon that exposes Godot Editor operations as AI
 Tools and connects them to an MCP server through the hosted cloud backend at ai-game.dev, or your own
-self-hosted server. The MCP / reflection stack is shared with Unity-MCP and consumed from nuget.org as
+self-hosted server. The MCP / query stack is shared with Unity-MCP and consumed from nuget.org as
 NuGet package references (not forked).
 
 25 built-in tools across 10 families: ping, rql, script, game, screenshot, console, reflection, runtime-errors, session, and skills.
@@ -66,15 +66,15 @@ Requirements:
 
 Important install note: Godot compiles every .cs file under your project into one assembly, so your
 project's .csproj must declare the six NuGet package references the addon depends on:
-  com.IvanMurzak.ReflectorNet     version 5.7.0
-  com.IvanMurzak.McpPlugin        version 8.26.1
-  com.IvanMurzak.Rql              version 0.5.0
+  com.IvanMurzak.McpPlugin        version 8.26.2-dev.1e88d03
+  com.IvanMurzak.McpPlugin.Rql    version 8.26.2-dev.1e88d03
+  com.IvanMurzak.Rql              version 0.5.1-dev.693e3df
   com.IvanMurzak.CodeExec         version 0.5.1
   com.IvanMurzak.CodeExec.Roslyn  version 0.5.1
   Microsoft.CodeAnalysis.CSharp   version 4.12.0
-The last four are editor-only: give them
+The last three are editor-only: give them
 Condition="'$(Configuration)' != 'ExportDebug' and '$(Configuration)' != 'ExportRelease'" so exported games ship
-neither RQL nor Roslyn (godot-cli install-plugin writes all six this way).
+no Roslyn (godot-cli install-plugin writes all six this way).
 Without them the addon's C# will not compile. Run dotnet restore after adding them. No manual DLL
 copying is required — at editor runtime the addon's assembly resolver locates the DLLs in your NuGet
 global-packages folder.

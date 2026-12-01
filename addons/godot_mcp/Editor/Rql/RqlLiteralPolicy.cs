@@ -37,8 +37,15 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
             mutations.LiteralRefusalHint = RefusalHint;
         }
 
-        /// <summary>Value for a Godot Resource type; null (RQL's default: engine for other Godot objects) for anything else.</summary>
-        public static LiteralKind? KindOf(Type type) => typeof(Resource).IsAssignableFrom(type) ? LiteralKind.Value : (LiteralKind?)null;
+        /// <summary>
+        /// Value for a Godot Resource type; null (RQL's default: engine for other Godot objects) for anything else. Not the gizmo
+        /// plugin: dropped, .NET frees it on the finalizer thread, and its destructor walks the editor's nodes (which can crash it).
+        /// </summary>
+        public static LiteralKind? KindOf(Type type) =>
+#if TOOLS
+            typeof(EditorNode3DGizmoPlugin).IsAssignableFrom(type) ? LiteralKind.Engine :
+#endif
+            typeof(Resource).IsAssignableFrom(type) ? LiteralKind.Value : (LiteralKind?)null;
 
         /// <summary>The end of RQL's engine-object refusal for a Godot type; null keeps RQL's default for other types.</summary>
         public static string? RefusalHint(Type type) =>

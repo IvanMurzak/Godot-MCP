@@ -9,10 +9,13 @@
 */
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using com.IvanMurzak.Godot.MCP.Connection;
+using com.IvanMurzak.Godot.MCP.Reflection;
 using com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters;
 using com.IvanMurzak.Godot.MCP.Editor.Rql.Modules;
 using com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat;
@@ -47,7 +50,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
                 TypeDisplayName = RqlHostNames.GodotClassName,
             };
             engine.ResolveStableRef = ResolveStableRef;
-            foreach (var failed in engine.AddModules(new[] { typeof(GodotValuesModule) }).Where(r => !r.Ok))
+            foreach (var failed in engine.AddModules(GameModules(GodotAssemblyUtils.AllAssemblies).Prepend(typeof(GodotValuesModule))).Where(r => !r.Ok))
                 GodotMcpLog.Warning($"[Godot-MCP] RQL module skipped: {failed}");
             engine.AddAdapter(new Godot_RuntimeObject_Adapter());
             engine.AddFunction("godot.find", FindNode,
@@ -56,18 +59,32 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         }
 
         /// <summary>
-        /// A tool binding over <paramref name="engine"/> whose calls run on the game's main thread (ReflectorNet's
+        /// The game's own <see cref="IRqlModule"/>s, so an adapter for a game type holds in the editor and in the game. The addon's
+        /// and its extensions' modules (all editor-only, <c>#if TOOLS</c>) are left out: a game run from the editor compiles them
+        /// too, and must take and show values as the exported game does.
+        /// </summary>
+        internal static IEnumerable<Type> GameModules(IEnumerable<Assembly> assemblies) => assemblies
+            .Where(assembly => !GodotAssemblyUtils.IsSkippedForDiscovery(assembly, typeof(GodotRqlRuntime).Assembly))
+            .SelectMany(assembly => TypeModel.LoadableTypes(assembly, problem => GodotMcpLog.Warning($"[Godot-MCP] RQL modules not looked for: {problem}")))
+            .Where(type => typeof(IRqlModule).IsAssignableFrom(type) && !(type.Namespace ?? "").StartsWith(AddonNamespace, StringComparison.Ordinal));
+
+        private const string AddonNamespace = "com.IvanMurzak.Godot.MCP.";
+
+        /// <summary>
+        /// A tool binding over <paramref name="engine"/> whose calls run on the game's main thread (McpPlugin's
         /// <c>MainThread</c>, which <c>GodotMcpRuntime</c> routes through its dispatcher). A call made ON Godot's main thread
         /// runs inline: <c>GodotMcpRuntime.Build</c> installs the binding (and builds every tool's signature) from
         /// <c>_Ready</c>, before the deferred dispatcher has entered the tree, so queueing it there would wait forever.
         /// </summary>
-        public static RqlToolBinding CreateBinding(RqlEngine engine) =>
-            new RqlToolBinding(() => engine, f => OS.GetThreadCallerId() == OS.GetMainThreadId()
-                ? f()
-                : com.IvanMurzak.ReflectorNet.Utils.MainThread.Instance.Run(f));
+        public static GodotToolBinding CreateBinding(RqlEngine engine) =>
+            new GodotToolBinding(new GodotRqlHost(() => engine, action =>
+            {
+                if (OS.GetThreadCallerId() == OS.GetMainThreadId()) action();
+                else com.IvanMurzak.ReflectorNet.Utils.MainThread.Instance.Run(action);
+            }));
 
         /// <summary>Install a fresh binding as the data layer of every tool on <paramref name="tools"/>; returns it.</summary>
-        public static RqlToolBinding Install(IToolManager? tools, ToolTextEscaping escaping)
+        public static GodotToolBinding Install(IToolManager? tools, ToolTextEscaping escaping)
         {
             var binding = CreateBinding(CreateEngine());
             binding.Install(tools, escaping);

@@ -182,7 +182,7 @@ namespace com.IvanMurzak.Godot.MCP
             }
 
             // FIRST: teach the editor's default AssemblyLoadContext how to find the addon's transitive
-            // NuGet dependency assemblies (ReflectorNet / McpPlugin / ...). Godot does not probe the
+            // NuGet dependency assemblies (McpPlugin / RQL / ...). Godot does not probe the
             // project's *.deps.json, so without this hook the first touch of a NuGet-dependency type
             // throws FileNotFoundException at runtime. The resolver references only BCL types, so
             // installing it here does NOT prematurely load the very assemblies it resolves — it must
@@ -222,7 +222,7 @@ namespace com.IvanMurzak.Godot.MCP
             _dispatcher = new MainThreadDispatcher { Name = DispatcherNodeName };
             AddChild(_dispatcher);
 
-            // Route ReflectorNet's MainThread.Instance through the dispatcher.
+            // Route McpPlugin's MainThread.Instance through the dispatcher.
             GodotMainThread.Install();
 
             // The reload gate before the connection: BootMcp wraps the tools in it. Its Drained hook clears the caches a
@@ -230,7 +230,7 @@ namespace com.IvanMurzak.Godot.MCP
             try
             {
                 _reloadGate = ReloadGateDriver.Install();
-                _reloadGate.Gate.Drained = ClearReflectionCaches;
+                _reloadGate.Gate.Drained = GodotMcpReflectionCaches.Clear;
                 _buildTracker = new ProjectBuildTracker(_reloadGate.DllPath);
                 ProjectBuildTracker.Current = _buildTracker;
             }
@@ -243,7 +243,7 @@ namespace com.IvanMurzak.Godot.MCP
             Log("[Godot-MCP] plugin loaded");
 
             // Build the connection, register the dock (wired to it), and boot the MCP connection. All three
-            // touch NuGet-dependency types (McpPlugin / ReflectorNet), so they live in a single non-inlined
+            // touch NuGet-dependency types (McpPlugin / RQL), so they live in a single non-inlined
             // method invoked AFTER the assembly resolver is installed above — see BootMcp's remarks.
             BootMcp();
 
@@ -653,9 +653,9 @@ namespace com.IvanMurzak.Godot.MCP
             //  here was removed as redundant per the error-capture-unification design: editor teardown always runs
             //  on the main thread, so the guarded Teardown always runs.)
 
-            // Drop ReflectorNet's static MainThread.Instance when it points at OUR GodotMainThread — one of the
+            // Drop McpPlugin's static MainThread.Instance when it points at OUR GodotMainThread — one of the
             // two godot#78513 ALC pins (the other is the connection transport, bounded-joined in
-            // GodotMcpConnection.DisposePlugin). GodotMcpAssemblyResolver loads ReflectorNet into the
+            // GodotMcpConnection.DisposePlugin). GodotMcpAssemblyResolver loads McpPlugin into the
             // NON-collectible Default ALC, so a static field there holding a GodotMainThread (defined in THIS
             // collectible addon ALC) roots the whole context and blocks the "Build Project" hot-reload unload —
             // the same cross-ALC pin class the resolver already fixes for its own Default.Resolving hook.
@@ -670,11 +670,10 @@ namespace com.IvanMurzak.Godot.MCP
             }
             catch { /* swallow during unload */ }
 
-            // Drop the RQL engine and release RQL's process-wide Type-keyed caches (RQL lives in the Default ALC, like
-            // ReflectorNet): after a query touched an addon type they would pin this collectible assembly.
+            // Drop the RQL engine and everything made from it (RQL's own caches give up the types of a context that unloads).
             try { UninstallRql(); } catch (System.Exception ex) { TryLogTeardownError("rql reset", ex); }
 
-            ClearReflectionCaches();
+            GodotMcpReflectionCaches.Clear();
 
             // Release the static reload hook so a torn-down instance is not reachable from the resolver and
             // can be collected. Only clear if WE are the current owner (a newer _EnterTree may already have
@@ -688,39 +687,6 @@ namespace com.IvanMurzak.Godot.MCP
                 }
             }
             catch { /* swallow during unload */ }
-        }
-
-        /// <summary>
-        /// Clear the process-wide caches (System.Text.Json, RQL, ReflectorNet) that hold this collectible assembly's types.
-        /// Run by <see cref="Teardown"/>, and again by the reload gate when a tool call that outlived the teardown returns
-        /// (it serialized its result after the first clear). Pure-managed statics, safe on any thread; never throws.
-        /// </summary>
-        static void ClearReflectionCaches()
-        {
-            // Flush System.Text.Json's process-wide reflection caches — BOTH families (member-accessor AND every
-            // options' type-info cache); either alone keeps the ALC pinned (godot#78513), so do NOT narrow this to
-            // an accessor-only clear. Rationale: GodotMcpStjReflectionCache.
-            try { GodotMcpStjReflectionCache.Clear(); } catch { /* swallow during unload */ }
-
-            // RQL's Type-keyed caches (UninstallRql cleared them at teardown; a late call fills them again).
-            try { ClearRqlCaches(); } catch { /* swallow during unload */ }
-
-            // Drop ReflectorNet's process-wide static reflection caches. They live in the NON-collectible Default
-            // ALC (the resolver loads ReflectorNet there) but, during tool registration / parameter-schema build /
-            // serialization, get populated with entries that reference THIS collectible addon assembly's types:
-            //   • TypeUtils type-name caches hold resolved addon `Type` objects (a Type roots its assembly's ALC);
-            //   • TypeMemberUtils field/property caches hold addon `FieldInfo`/`PropertyInfo` (a member roots its
-            //     DeclaringType's ALC).
-            // Either is a non-collectible→collectible strong static reference = a godot#78513 root (the "Build/
-            // tool-registration FAILS while CreateDefaultReflector alone PASSES" bisection signature). ReflectorNet
-            // already exposes the clears; the addon just has to call them on teardown (mirrors the MainThread.Instance
-            // and STJ clears above). Pure-managed statics → safe on any thread; the reloaded assembly repopulates
-            // lazily on next use. No ReflectorNet/McpPlugin change or pin bump required.
-            try { com.IvanMurzak.ReflectorNet.Utils.TypeMemberUtils.ClearAllCaches(); } catch { /* swallow during unload */ }
-            try { com.IvanMurzak.ReflectorNet.Utils.TypeUtils.ClearTypeCache(); } catch { /* swallow during unload */ }
-            try { com.IvanMurzak.ReflectorNet.Utils.TypeUtils.ClearAssemblyTypeCache(); } catch { /* swallow during unload */ }
-            try { com.IvanMurzak.ReflectorNet.Utils.TypeUtils.ClearExactAssemblyTypeCache(); } catch { /* swallow during unload */ }
-            try { com.IvanMurzak.ReflectorNet.Utils.TypeUtils.ClearEnumerableItemTypeCache(); } catch { /* swallow during unload */ }
         }
 
         /// <summary>
@@ -798,14 +764,11 @@ namespace com.IvanMurzak.Godot.MCP
         }
 
         /// <summary>
-        /// Drop the RQL engine and RQL's Type-keyed caches. Its own non-inlined method so the JIT resolves the RQL
+        /// Drop the RQL engine. Its own non-inlined method so the JIT resolves the RQL
         /// (NuGet-dependency) types only when teardown runs, never while JIT-compiling Teardown itself.
         /// </summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
         static void UninstallRql() => Editor.Rql.RqlInstaller.Uninstall();
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        static void ClearRqlCaches() => Editor.Rql.RqlStaticCaches.Clear();
 
         /// <summary>
         /// Free a still-live Node referenced by <paramref name="node"/> and null the reference, so the

@@ -10,6 +10,7 @@
 #nullable enable
 using System;
 using System.Collections;
+using System.Text.Json.Nodes;
 using Rql.Execution;
 
 namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
@@ -20,11 +21,18 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
     /// </summary>
     public sealed class Godot_Array_Adapter : RqlTypeAdapter<global::Godot.Collections.Array>
     {
+        private readonly EngineDefaults _defaults;
+
+        public Godot_Array_Adapter(EngineDefaults defaults) { _defaults = defaults; }
+
+        protected override JsonNode? Encode(global::Godot.Collections.Array value, EncodeContext context) =>
+            GodotContainers.Encode(value, _defaults.MaxListItems, context);
+
         public override AdapterOutcome TryCoerce(object? value, Type target, RqlKernel kernel, out object? result, out string? reason)
         {
             result = null;
             reason = null;
-            if (target != typeof(global::Godot.Collections.Array) || value is not IEnumerable || value is string) return AdapterOutcome.NotHandled;
+            if (target != typeof(global::Godot.Collections.Array) || value is not IEnumerable || value is string or IDictionary) return AdapterOutcome.NotHandled;
             try
             {
                 result = GodotVariants.ToVariant(value).AsGodotArray();

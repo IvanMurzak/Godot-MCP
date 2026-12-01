@@ -23,7 +23,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         /// Godot-specific throughout — Godot compiles EVERY <c>.cs</c> under the project into one assembly
         /// (so there is no Unity <c>.asmdef</c> placement problem, but the project's own
         /// <c>PackageReference</c>s must cover the addon's), the editor API must be reached on the main
-        /// thread via ReflectorNet's dispatcher, and a new tool only becomes callable after the project is
+        /// thread via McpPlugin's dispatcher, and a new tool only becomes callable after the project is
         /// REBUILT (Godot builds C# out-of-band, unlike Unity's automatic domain reload).
         /// </para>
         /// </summary>
@@ -46,7 +46,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
             "domain reload. Trigger a build, then re-list the tools.\n\n" +
             "## Requirements for the file to compile\n\n" +
             "The CONSUMER project's `.csproj` must already declare the same NuGet `PackageReference`s the " +
-            "addon depends on (`com.IvanMurzak.ReflectorNet`, `com.IvanMurzak.McpPlugin`) — the addon ships " +
+            "addon depends on (`com.IvanMurzak.McpPlugin`, `com.IvanMurzak.McpPlugin.Rql`, `com.IvanMurzak.Rql`) — the addon ships " +
             "as source, so its own csproj does not carry into the project. If they are missing, the whole " +
             "project assembly fails to compile, not just the new file.\n\n" +
             "## Full sample\n\n" +
@@ -119,7 +119,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
             "explicitly: pure reads are read-only; deleting or overwriting anything, or running arbitrary code, is destructive. " +
             "MCP clients use these hints to decide which calls need the user's confirmation.\n\n" +
             "### Return structured data, not formatted strings\n" +
-            "Prefer returning a data model (ReflectorNet serializes it for the client) over hand-formatted " +
+            "Prefer returning a data model (RQL shows it to the client) over hand-formatted " +
             "text, so the AI can read individual fields. Return `void` for side-effect-only operations.\n\n" +
             "### Validate inputs first and throw clearly\n" +
             "Validate required parameters at the top of the method, before any Godot API call, and throw " +

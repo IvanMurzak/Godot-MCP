@@ -28,17 +28,28 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
         public void Configure(RqlModuleContext ctx)
         {
             // Never expose native handles (garbage or a crash when read) nor plumbing members by type.
-            ctx.ExcludeTypes(t => t == typeof(IntPtr) || t == typeof(UIntPtr) || t.IsPointer || t == typeof(System.Threading.CancellationToken)
-                                  || t == typeof(global::Godot.Signal));
+            ctx.ExcludeTypes(t => t == typeof(IntPtr) || t == typeof(UIntPtr) || t.IsPointer || t.IsFunctionPointer || t == typeof(System.Threading.CancellationToken)
+                                  || t == typeof(global::Godot.Signal)
+                                  || t.Namespace is "Godot.NativeInterop" or "Godot.Bridge");
+
+            RefuseAwaiterLiterals(ctx.Engine.Mutations);
+
+            ctx.AddAdapter(new Object_Adapter())
+               .AddAdapter(new Godot_GuardedMembers_Adapter())
+               .AddAdapter(new Godot_FontFile_Adapter())
+               .AddAdapter(new Clr_Delegate_Adapter());
 
             // Values
             ctx.AddAdapter(new Godot_Variant_Adapter())
-               .AddAdapter(new Godot_Array_Adapter())
+               .AddAdapter(new Godot_Array_Adapter(ctx.Engine.Defaults))
+               .AddAdapter(new Godot_Elements_Adapter(ctx.Engine.Defaults))
+               .AddAdapter(new Godot_Dictionary_Adapter(ctx.Engine.Defaults))
                .AddAdapter(new Godot_ObjectList_Adapter<global::Godot.Resource>())
                .AddAdapter(new Godot_ObjectList_Adapter<global::Godot.Node>())
                .AddAdapter(new Godot_StringName_Adapter())
                .AddAdapter(new Godot_NodePath_Adapter())
-               .AddAdapter(new Godot_Rid_Adapter());
+               .AddAdapter(new Godot_Rid_Adapter())
+               .AddAdapter(new Godot_Signal_Adapter());
 
             // Structs
             ctx.AddAdapter(new Godot_Vector2_Adapter())
@@ -65,5 +76,22 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
                .AddAdapter(new RqlValue_Adapter())
                .AddAdapter(new RqlValues_Adapter());
         }
+
+        /// <summary>
+        /// RQL builds a class without a parameterless constructor through another one (ADR-0015), also while a mutation is only
+        /// being planned (dry runs). SignalAwaiter is the one such class of GodotSharp whose constructor acts on the engine; a
+        /// subclass runs it too. A kind or advice the host set keeps its say.
+        /// </summary>
+        private static void RefuseAwaiterLiterals(MutationPolicy mutations)
+        {
+            var kind = mutations.LiteralKindOf;
+            var hint = mutations.LiteralRefusalHint;
+            mutations.LiteralKindOf = type => kind?.Invoke(type) ?? (AwaiterAdvice(type) != null ? LiteralKind.Engine : (LiteralKind?)null);
+            mutations.LiteralRefusalHint = type => hint?.Invoke(type) ?? AwaiterAdvice(type);
+        }
+
+        /// <summary>The advice ending the refusal of an awaiter's literal; null for another type.</summary>
+        private static string? AwaiterAdvice(Type type) =>
+            typeof(global::Godot.SignalAwaiter).IsAssignableFrom(type) ? "its constructor connects to the signal, so only C# code creates one" : null;
     }
 }

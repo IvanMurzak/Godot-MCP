@@ -5,7 +5,16 @@ import {
   projectGodotPath as resolveProjectGodotPath,
   togglePluginInText,
 } from '../utils/project-godot.js';
-import { addAddonPackageReferences, addAddonEmbeddedResources, ensureEnableDynamicLoading } from '../utils/csproj-deps.js';
+import { COMPANION_PACKAGES, RETIRED_PACKAGES } from '../utils/addon-deps.js';
+import {
+  addAddonPackageReferences,
+  addAddonEmbeddedResources,
+  ensureEnableDynamicLoading,
+  removeRetiredPackageReferences,
+  type CsprojPatchChange,
+} from '../utils/csproj-deps.js';
+import { EXTENSIONS_CATALOG } from '../utils/extensions-catalog.js';
+import { FLOAT_VERSION, parsePackageReferences } from '../utils/extension-install.js';
 import { resolveAddonNugetDeps } from '../utils/addon-nuget-deps.js';
 import {
   addonDownloadUrl,
@@ -68,6 +77,10 @@ export async function installPlugin(opts: InstallPluginOptions): Promise<Install
       phase: 'start',
       message: `Installing godot_mcp addon into ${projectPath}`,
     });
+
+    // A csproj that cannot be written must not leave the new addon beside the old packages.
+    const csprojToPatch = findConsumerCsproj(projectPath, []);
+    if (csprojToPatch !== null) fs.accessSync(csprojToPatch, fs.constants.W_OK);
 
     // 1. Materialize the addon files (download / local copy / skip).
     const materialize = await materializeAddon(projectPath, opts, warnings);
@@ -320,11 +333,12 @@ function patchConsumerCsproj(
   }
 
   const before = fs.readFileSync(csprojPath, 'utf-8');
-  const pkgPatched = addAddonPackageReferences(before, deps.refs);
+  const retired = removeRetiredPackageReferences(before, deps.refs);
+  const pkgPatched = addAddonPackageReferences(retired.text, deps.refs);
   const embedPatched = addAddonEmbeddedResources(pkgPatched.text);
   // Godot's template has it; without it a game run from the editor cannot instantiate C# scripts (package DLLs not copied).
   const loadingPatched = ensureEnableDynamicLoading(embedPatched.text);
-  const changed = pkgPatched.changed || embedPatched.changed || loadingPatched.changed;
+  const changed = retired.changed || pkgPatched.changed || embedPatched.changed || loadingPatched.changed;
   if (changed) {
     fs.writeFileSync(csprojPath, loadingPatched.text);
     emitProgress(onProgress, {
@@ -334,11 +348,16 @@ function patchConsumerCsproj(
     });
   }
 
+  warnings.push(...removedPackageWarnings(retired.changes, csprojPath));
+  // The first addon without the retired packages.
+  const crossed = retired.changes.length > 0 || pkgPatched.changes.some((c) => c.action === 'added' && COMPANION_PACKAGES.some((p) => p.package === c.id));
+  if (crossed) warnings.push(...pinnedExtensionWarnings(pkgPatched.text, deps.refs));
+
   return {
     csprojPath,
     changed,
     packagesOrigin: deps.origin,
-    packages: pkgPatched.changes.map((c) => ({
+    packages: [...pkgPatched.changes, ...retired.changes].map((c) => ({
       id: c.id,
       action: c.action,
       version: c.version,
@@ -349,6 +368,55 @@ function patchConsumerCsproj(
       logicalName: c.logicalName,
     })),
   };
+}
+
+/** What `removeRetiredPackageReferences` took out, for the user. */
+function removedPackageWarnings(changes: readonly CsprojPatchChange[], csprojPath: string): string[] {
+  return changes.map(({ id, version }) => {
+    const retired = RETIRED_PACKAGES.find((r) => r.package.toLowerCase() === id.toLowerCase());
+    return `Removed ${id}${version && ` ${version}`} from ${path.basename(csprojPath)}: ` + (retired
+      ? `its types are part of ${retired.movedInto} now (same namespaces; converters are an exception: https://github.com/IvanMurzak/Godot-MCP/blob/main/docs/migration-reflectornet.md).`
+      : 'the installed addon is older than it and cannot be restored with it.');
+  });
+}
+
+/** An extension package of the time before depends on the retired packages, so it brings them back transitively. */
+function pinnedExtensionWarnings(csprojText: string, refs: readonly { id: string }[]): string[] {
+  const gone = RETIRED_PACKAGES.filter((r) => !refs.some((ref) => ref.id === r.package)).map((r) => r.package).join(', ');
+  const pinned = pinnedExtensions(csprojText);
+  if (pinned.length === 0 || gone === '') return [];
+  return [
+    `Pinned extensions can still bring ${gone} (compile errors CS0433: a type exists in both): ${pinned.join(', ')}. ` +
+      'Set their Version to "*", or to a version released after this addon.',
+  ];
+}
+
+/**
+ * Finish a project that an older godot-cli (or an interrupted install) brought the new addon to, without reinstalling it: the retired
+ * packages go, and what the addon needs comes. Nothing for an addon that does not say what it needs.
+ */
+export function removeRetiredPackages(projectPath: string, dryRun: boolean): { changes: CsprojPatchChange[]; warnings: string[] } {
+  const csprojPath = findConsumerCsproj(projectPath, []);
+  const deps = resolveAddonNugetDeps(path.join(projectPath, ADDON_REL_DIR));
+  if (csprojPath === null || deps.origin !== 'addon-manifest') return { changes: [], warnings: [] };
+  const before = fs.readFileSync(csprojPath, 'utf-8');
+  const retired = removeRetiredPackageReferences(before, deps.refs);
+  const added = addAddonPackageReferences(retired.text, deps.refs);
+  // A project that has none of the marks of the migration keeps its own pins.
+  const halfMigrated = retired.changed || added.changes.some((c) => c.action === 'added' && COMPANION_PACKAGES.some((p) => p.package === c.id));
+  if (!halfMigrated) return { changes: [], warnings: [] };
+  if (!dryRun && added.text !== before) fs.writeFileSync(csprojPath, added.text);
+  const changes = [...retired.changes, ...added.changes.filter((c) => c.action !== 'unchanged')];
+  return { changes, warnings: dryRun ? [] : [...removedPackageWarnings(retired.changes, csprojPath), ...pinnedExtensionWarnings(added.text, deps.refs)] };
+}
+
+/** The extension packages a csproj takes at a concrete version, as `id version`. */
+function pinnedExtensions(csprojText: string): string[] {
+  const references = parsePackageReferences(csprojText);
+  return EXTENSIONS_CATALOG.flatMap(({ packageId }) => {
+    const version = references.get(packageId.toLowerCase());
+    return !version || version.includes(FLOAT_VERSION) ? [] : [`${packageId} ${version}`];
+  });
 }
 
 /** The single `*.csproj` directly at the project root, or null when none/ambiguous. */

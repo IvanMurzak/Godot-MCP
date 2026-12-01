@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { findGodotProjectRoot, updateProject } from '../src/lib/update-project.js';
+import { RETIRED_PACKAGES } from '../src/utils/addon-deps.js';
 
 const CSG = 'com.IvanMurzak.Godot.MCP.CSG';
 const TILEMAP = 'com.IvanMurzak.Godot.MCP.Tilemap';
@@ -102,6 +103,55 @@ describe('updateProject', () => {
     if (result.kind !== 'success') throw result.error;
     expect(result.updated).toEqual([]);
     expect(result.warnings.join('\n')).toContain('dotnet restore exited with 1');
+  });
+
+  it('takes a retired package out of a project whose addon is current (an older godot-cli updated it)', async () => {
+    const id = RETIRED_PACKAGES[0].package;
+    const retired = `<PackageReference Include="${id}" Version="5.7.0" />`;
+    const root = project('2.0.0', `${retired}\n<PackageReference Include="${CSG}" Version="1.0.0" />`);
+    const csproj = path.join(root, 'Game.csproj');
+    const manifest = path.join(root, 'addons', 'godot_mcp', 'nuget-deps.json');
+
+    // The addon does not say what it needs: nothing is taken away.
+    const silent = await updateProject({ godotProjectPath: root, version: '2.0.0' });
+    expect(silent.kind === 'success' && silent.items.map((item) => item.kind)).toEqual(['plugin', 'extension']);
+
+    fs.writeFileSync(manifest, JSON.stringify({ schemaVersion: 1, packageReferences: [{ id: 'com.IvanMurzak.McpPlugin', version: '9.0.0' }] }));
+    const check = await updateProject({ godotProjectPath: root, version: '2.0.0', dryRun: true });
+    if (check.kind !== 'success') throw check.error;
+    expect(check.items.filter((item) => item.kind === 'package')).toEqual([
+      { kind: 'package', name: id, packageId: id, from: '5.7.0', to: null, status: 'outdated' },
+      { kind: 'package', name: 'com.IvanMurzak.McpPlugin', packageId: 'com.IvanMurzak.McpPlugin', from: '', to: '9.0.0', status: 'outdated' },
+    ]);
+    expect(fs.readFileSync(csproj, 'utf-8')).toContain(retired);
+
+    const result = await updateProject({ godotProjectPath: root, version: '2.0.0' });
+    if (result.kind !== 'success') throw result.error;
+    expect(result.updated.map((item) => item.name)).toEqual([id, 'com.IvanMurzak.McpPlugin']);
+    expect(result.warnings.join()).toContain(`Removed ${id} 5.7.0 from Game.csproj`);
+    expect(result.warnings.filter((w) => w.includes('CS0433') && w.includes(`${CSG} 1.0.0`))).toHaveLength(1);
+    expect(fs.readFileSync(csproj, 'utf-8')).not.toContain(retired);
+
+    // An older addon that needs it keeps it.
+    fs.writeFileSync(csproj, fs.readFileSync(csproj, 'utf-8').replace('</PropertyGroup>', `</PropertyGroup><ItemGroup>${retired}</ItemGroup>`));
+    fs.writeFileSync(manifest, JSON.stringify({ schemaVersion: 1, packageReferences: [{ id, version: '5.7.0' }] }));
+    await updateProject({ godotProjectPath: root, version: '2.0.0' });
+    expect(fs.readFileSync(csproj, 'utf-8')).toContain(retired);
+  });
+
+  it('finishes a project whose csproj an interrupted update left half-migrated, once', async () => {
+    const root = project('2.0.0', '<PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.1" />');
+    const csproj = path.join(root, 'Game.csproj');
+    fs.writeFileSync(path.join(root, 'addons', 'godot_mcp', 'nuget-deps.json'), JSON.stringify({
+      schemaVersion: 1,
+      packageReferences: [{ id: 'com.IvanMurzak.McpPlugin', version: '9.0.0' }, { id: 'com.IvanMurzak.McpPlugin.Rql', version: '9.0.0' }],
+    }));
+    const result = await updateProject({ godotProjectPath: root, version: '2.0.0' });
+    if (result.kind !== 'success') throw result.error;
+    expect(fs.readFileSync(csproj, 'utf-8')).toContain('Include="com.IvanMurzak.McpPlugin.Rql" Version="9.0.0"');
+    expect(fs.readFileSync(csproj, 'utf-8')).not.toContain('8.26.1');
+    const again = await updateProject({ godotProjectPath: root, version: '2.0.0' });
+    expect(again.kind === 'success' && again.updated).toEqual([]);
   });
 
   it('leaves a linked addon alone', async () => {

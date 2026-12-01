@@ -435,7 +435,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
             switch (a.VariantType)
             {
                 case Variant.Type.Nil: return true;
-                case Variant.Type.Object: return ReferenceEquals(a.AsGodotObject(), b.AsGodotObject());
+                case Variant.Type.Object: return ReferenceEquals(GodotVariants.ToClr(a), GodotVariants.ToClr(b));
                 case Variant.Type.Array: return a.AsGodotArray().RecursiveEqual(b.AsGodotArray());
                 case Variant.Type.Dictionary: return a.AsGodotDictionary().RecursiveEqual(b.AsGodotDictionary());
                 case Variant.Type.StringName:

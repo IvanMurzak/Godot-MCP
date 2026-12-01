@@ -142,7 +142,6 @@ class PackageVerification(unittest.TestCase):
         self.module = {'project': 'module/package.csproj', 'packageId': 'example', 'version': '1.2.3'}
         (self.source / 'package.csproj').write_text('''<Project><ItemGroup>
 <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.8.1"/>
-<PackageReference Include="com.IvanMurzak.ReflectorNet" Version="5.4.3"/>
 <PackageReference Include="com.IvanMurzak.Rql" Version="0.1.1"/>
 </ItemGroup></Project>''')
         self.files = {'src/Editor/Test.cs': b'#if TOOLS\nusing Rql;\nclass Example {}\n#endif\n', 'build/example.props': b'<Project/>',
@@ -153,7 +152,6 @@ class PackageVerification(unittest.TestCase):
             path.write_bytes(value)
         self.files['example.nuspec'] = b'''<package><metadata><id>example</id><version>1.2.3</version>
 <dependencies><dependency id="com.IvanMurzak.McpPlugin" version="8.8.1"/>
-<dependency id="com.IvanMurzak.ReflectorNet" version="5.4.3"/>
 <dependency id="com.IvanMurzak.Rql" version="0.1.1" exclude="Runtime,Build,Analyzers"/></dependencies></metadata></package>'''
 
     def verify(self):
@@ -337,28 +335,28 @@ class ConsumerTargetFramework(unittest.TestCase):
 
 class CorePinParity(unittest.TestCase):
     def test_extensions_and_template_pin_the_core_versions(self):
-        # Drift here broke a release-train leg with NU1605 (an extension's ReflectorNet pin was
-        # below what a newer McpPlugin requires). Fix: scripts/update_core.py.
+        # Drift here broke a release-train leg with NU1605 (an extension's pin was below what a
+        # newer McpPlugin requires). Fix: scripts/update_core.py.
         self.assertEqual([], extensions.core_pin_drift())
 
     def test_pin_differing_from_core_is_reported(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / 'Godot-MCP.csproj').write_text('''<Project><ItemGroup>
-<PackageReference Include="com.IvanMurzak.ReflectorNet" Version="5.4.3"/>
 <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.8.1"/>
+<PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="8.8.1"/>
 <PackageReference Include="com.IvanMurzak.Rql" Version="0.1.1"/>
 </ItemGroup></Project>''')
             tests = root / 'extensions/Godot-AI-Example/tests/Example.Tests'
             tests.mkdir(parents=True)
             (tests / 'Example.Tests.csproj').write_text('''<Project><ItemGroup>
-<PackageReference Include="com.IvanMurzak.ReflectorNet" Version="5.4.1"/>
 <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.8.1"/>
+<PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="8.7.0"/>
 <PackageReference Include="com.IvanMurzak.Rql" Version="0.1.0"/>
 <PackageReference Include="xunit" Version="2.9.2"/>
 </ItemGroup></Project>''')
             self.assertEqual(['extensions/Godot-AI-Example/tests/Example.Tests/Example.Tests.csproj: '
-                              'com.IvanMurzak.ReflectorNet 5.4.1 != core 5.4.3',
+                              'com.IvanMurzak.McpPlugin.Rql 8.7.0 != core 8.8.1',
                               'extensions/Godot-AI-Example/tests/Example.Tests/Example.Tests.csproj: '
                               'com.IvanMurzak.Rql 0.1.0 != core 0.1.1',
                               'templates/extension: no csproj found'],

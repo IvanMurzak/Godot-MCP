@@ -27,9 +27,9 @@ Godot 会把项目中的所有 `.cs` 文件编译成一个程序集，因此项�
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.McpPlugin"   Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.Rql"         Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin"     Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.Rql"           Version="<version>" />
 </ItemGroup>
 
 <!-- 仅编辑器：导出的游戏（ExportDebug / ExportRelease）不包含 Roslyn。 -->
@@ -41,14 +41,14 @@ Godot 会把项目中的所有 `.cs` 文件编译成一个程序集，因此项�
 
 <!-- 嵌入扩展目录，否则停靠面板的 Extensions 列表为空。 -->
 <ItemGroup>
-  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" />
+  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" Condition="Exists('addons/godot_mcp/extensions.catalog.json')" />
 </ItemGroup>
 ```
 
 | 包 | 作用 |
 | --- | --- |
-| [`com.IvanMurzak.ReflectorNet`](https://www.nuget.org/packages/com.IvanMurzak.ReflectorNet) | 反射核心：查找并调用工具方法（McpPlugin 的依赖） |
 | [`com.IvanMurzak.McpPlugin`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin) | MCP 插件客户端 |
+| [`com.IvanMurzak.McpPlugin.Rql`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin.Rql) | McpPlugin 的 RQL 层：工具的 schema、参数和结果 |
 | [`com.IvanMurzak.Rql`](https://www.nuget.org/packages/com.IvanMurzak.Rql) | RQL，所有工具的值层，在编辑器和游戏中均使用（PolyForm Shield） |
 | [`com.IvanMurzak.CodeExec`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec) + [`.Roslyn`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec.Roslyn) | Code-Exec，`csharp-exec` 的底层实现（PolyForm Shield） |
 | [`Microsoft.CodeAnalysis.CSharp`](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp) | Roslyn，`csharp-exec` 使用的 C# 编译器 |
@@ -58,6 +58,8 @@ Godot 会把项目中的所有 `.cs` 文件编译成一个程序集，因此项�
 - 在 `<PropertyGroup>` 中保留 `<EnableDynamicLoading>true</EnableDynamicLoading>`（Godot 的 C# 模板自带）。没有它，包的程序集不会被复制到游戏程序集旁边，从编辑器启动的游戏将无法创建任何 C# 脚本（"Cannot instantiate C# script because the associated class could not be found"）。
 
 运行 `dotnet restore`，然后构建。无需复制任何 DLL：在编辑器运行时，插件的程序集解析器会通过构建生成的 `*.deps.json` 在 NuGet 全局包文件夹中找到它们。
+
+用旧版插件创建的项目：[从 ReflectorNet 迁移](migration-reflectornet.zh-CN.md)。
 
 <a id="3-enable-the-plugin"></a>
 ## 3. 启用插件

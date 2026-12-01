@@ -9,6 +9,8 @@
 */
 #nullable enable
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json.Nodes;
 using Godot;
 using Rql.Execution;
@@ -23,7 +25,11 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
     /// </summary>
     public sealed class Godot_Variant_Adapter : RqlTypeAdapter<Variant>
     {
-        public override string Description => "Variant: any value (number — a whole number on its own is an int —, text, bool, vector, color, object, list, map)";
+        public override string Description => "Variant: any value (number — a whole number on its own is an int —, text, bool, vector, color, object, list, map); " +
+            "another type by name: {variantType: \"Vector3\", value: [1, 2, 3]}";
+
+        /// <summary>Nil and a freed object are null (never read: before Godot 4.5 that makes a wrapper around freed memory, and the game crashes when it ends).</summary>
+        protected override bool? Alive(Variant value) => GodotVariants.HasValue(value);
 
         protected override JsonNode? Encode(Variant value, EncodeContext context) => context.EncodeValue(GodotVariants.ToClr(value));
 
@@ -32,8 +38,25 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             result = null;
             reason = null;
             if (target != typeof(Variant)) return AdapterOutcome.NotHandled;
+            if (value is ObjectValue literal && literal.TryGetValue("variantType", out var name) && literal.Keys.All(k => k is "variantType" or "value"))
+            {
+                if (!(name is string text) || !Enum.TryParse<Variant.Type>(text, ignoreCase: true, out var type) || type == Variant.Type.Max || !Enum.IsDefined(type))
+                {
+                    reason = $"no variantType '{name}' ({string.Join(", ", Enum.GetNames<Variant.Type>().Where(n => n != nameof(Variant.Type.Max)))})";
+                    return AdapterOutcome.Failed;
+                }
+                literal.TryGetValue("value", out value);
+                if (type == Variant.Type.Nil && value != null) reason = "Nil has no value";
+                else if (type != Variant.Type.Nil && !kernel.TryCoerce(value, GodotVariants.ClrType(type), out value, out var why)) reason = "'value': " + why;
+                else if (type != Variant.Type.Nil && type != Variant.Type.Object && value == null) reason = $"a {type} has a value";
+                if (reason != null) return AdapterOutcome.Failed;
+                result = GodotVariants.ToVariant(value);
+                return AdapterOutcome.Ok;
+            }
             try
             {
+                // The form results have ({"$ref": "Node3D#12", …}) is the object, also in a list or map; one that resolves to nothing is refused.
+                if (!TryResolve(value, kernel, out value, out reason)) return AdapterOutcome.Failed;
                 result = GodotVariants.ToVariant(Input(value));
                 return AdapterOutcome.Ok;
             }
@@ -41,6 +64,41 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
             {
                 reason = ex.Message;
                 return AdapterOutcome.Failed;
+            }
+        }
+
+        private static bool TryResolve(object? value, RqlKernel kernel, out object? resolved, out string? reason)
+        {
+            reason = null;
+            resolved = value;
+            switch (value)
+            {
+                case ObjectValue literal when literal.ContainsKey("$ref"):
+                    return kernel.TryCoerce(literal, typeof(GodotObject), out resolved, out reason);
+                case ObjectValue map:
+                {
+                    var copy = new Dictionary<object, object?>();
+                    foreach (var entry in map)
+                    {
+                        if (!TryResolve(entry.Value, kernel, out var item, out reason)) return false;
+                        copy[entry.Key] = item;
+                    }
+                    resolved = copy;
+                    return true;
+                }
+                case List<object?> list:
+                {
+                    var copy = new List<object?>(list.Count);
+                    foreach (var item in list)
+                    {
+                        if (!TryResolve(item, kernel, out var element, out reason)) return false;
+                        copy.Add(element);
+                    }
+                    resolved = copy;
+                    return true;
+                }
+                default:
+                    return true;
             }
         }
 

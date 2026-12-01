@@ -51,7 +51,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
             "output, or void for side-effect-only operations.\n" +
             "\n" +
             "The CONSUMER project's .csproj must already declare the addon's NuGet package references " +
-            "(com.IvanMurzak.ReflectorNet, com.IvanMurzak.McpPlugin) — without them the whole project " +
+            "(com.IvanMurzak.McpPlugin, com.IvanMurzak.McpPlugin.Rql, com.IvanMurzak.Rql) — without them the whole project " +
             "assembly fails to compile.")]
         public ScriptInfo Create
         (

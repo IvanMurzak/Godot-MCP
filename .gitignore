@@ -224,6 +224,8 @@ PublishScripts/
 
 # NuGet Packages
 *.nupkg
+# ...except the temporary pre-release packages (Directory.Build.props)
+!prerelease-packages/*.nupkg
 # NuGet Symbol Packages
 *.snupkg
 # The packages folder can be ignored because of Package Restore

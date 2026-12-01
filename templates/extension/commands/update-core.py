@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Update the core MCP / reflection / query pins in lockstep across package/tests/testbed.
+"""Update the core MCP / query pins in lockstep across package/tests/testbed.
 
-The pins (com.IvanMurzak.McpPlugin, com.IvanMurzak.ReflectorNet, com.IvanMurzak.Rql = the RQL module API) must
-EQUAL the core Godot-MCP addon's (Godot-MCP/Godot-MCP.csproj); scripts/extensions.py core_pin_drift fails CI otherwise.
+The pins (com.IvanMurzak.McpPlugin and its RQL layer com.IvanMurzak.McpPlugin.Rql, always one version; com.IvanMurzak.Rql
+= the RQL module API) must EQUAL the core Godot-MCP addon's (Godot-MCP/Godot-MCP.csproj); scripts/extensions.py core_pin_drift fails CI otherwise.
 Inside the Godot-MCP monorepo use `scripts/update_core.py`, which moves every module in lockstep.
 
 Usage:
   python commands/update-core.py --mcp-plugin 6.11.0
-  python commands/update-core.py --mcp-plugin 6.11.0 --reflector-net 5.4.0 --what-if
+  python commands/update-core.py --mcp-plugin 6.11.0 --rql 0.2.0 --what-if
   python commands/update-core.py --rql 0.2.0
 """
 from __future__ import annotations
@@ -19,15 +19,14 @@ from pathlib import Path
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mcp-plugin")
-    ap.add_argument("--reflector-net")
     ap.add_argument("--rql")
     ap.add_argument("--what-if", action="store_true")
     args = ap.parse_args()
     pins = {pid: ver for pid, ver in (("com.IvanMurzak.McpPlugin", args.mcp_plugin),
-                                      ("com.IvanMurzak.ReflectorNet", args.reflector_net),
+                                      ("com.IvanMurzak.McpPlugin.Rql", args.mcp_plugin),
                                       ("com.IvanMurzak.Rql", args.rql)) if ver}
     if not pins:
-        raise SystemExit("error: pass --mcp-plugin, --reflector-net and/or --rql")
+        raise SystemExit("error: pass --mcp-plugin and/or --rql")
     if not all(re.fullmatch(r"[0-9A-Za-z.+-]+", ver) for ver in pins.values()):
         raise SystemExit("error: a version may hold only letters, digits and . - +")
 

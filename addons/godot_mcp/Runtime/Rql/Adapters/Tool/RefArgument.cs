@@ -55,7 +55,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Adapters
                     return Check<T>(GodotObject.IsInstanceValid(o) ? o : null, "the object", ref instanceId, out reason);
                 case string s when TryParseRef(s, out var id) || TryParseId(s, out id):
                     return Check<T>(GodotRqlRuntime.ObjectById(id), s, ref instanceId, out reason);
-                // A number is a double: above 2^53 (every Resource id) its digits are lost.
+                // A whole number is exact (a Resource's id is a ulong); one written as 9.2e18 is a double, whose digits are lost.
+                case ulong u when u != 0:
+                    return Check<T>(GodotRqlRuntime.ObjectById(u), u.ToString(CultureInfo.InvariantCulture), ref instanceId, out reason);
                 case double d when d >= 1 && d < 9007199254740992d && Math.Floor(d) == d:
                     return Check<T>(GodotRqlRuntime.ObjectById((ulong)d), d.ToString("F0", CultureInfo.InvariantCulture), ref instanceId, out reason);
                 case double d:

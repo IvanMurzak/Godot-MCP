@@ -4,6 +4,8 @@ import {
   ADDON_EMBEDDED_RESOURCES,
   CODE_EXEC_IN_GAME_CONDITION,
   EDITOR_ONLY_CONDITION,
+  COMPANION_PACKAGES,
+  RETIRED_PACKAGES,
   canonicalCondition,
   type AddonPackageReference,
   type AddonEmbeddedResource,
@@ -30,7 +32,8 @@ import {
 export type CsprojPatchChange =
   | { id: string; action: 'added'; version: string }
   | { id: string; action: 'updated'; from: string; version: string }
-  | { id: string; action: 'unchanged'; version: string };
+  | { id: string; action: 'unchanged'; version: string }
+  | { id: string; action: 'removed'; version: string };
 
 export interface CsprojPatchResult {
   /** The new csproj text (identical to input when nothing changed). */
@@ -270,6 +273,42 @@ export function addAddonPackageReferences(
 }
 
 /**
+ * Remove the references to `RETIRED_PACKAGES` from a csproj text: with both, the project has every moved type twice and does
+ * not compile. One stays that the installed addon needs (`requiredRefs`, an addon older than the move), that only forwards
+ * types (`forwardsFrom`), or that is commented out. Likewise `COMPANION_PACKAGES` of an addon that has none. Pure; an
+ * `<ItemGroup>` left empty goes too.
+ */
+export function removeRetiredPackageReferences(
+  csprojText: string,
+  requiredRefs: readonly AddonPackageReference[] = ADDON_PACKAGE_REFERENCES,
+): CsprojPatchResult {
+  const requires = (id: string): boolean => requiredRefs.some((ref) => ref.id.toLowerCase() === id.toLowerCase());
+  // Lower-case id -> the version from which the package may stay ('' = none).
+  const unwanted = new Map<string, string>();
+  for (const r of RETIRED_PACKAGES) if (!requires(r.package)) unwanted.set(r.package.toLowerCase(), r.forwardsFrom);
+  for (const c of COMPANION_PACKAGES) if (!requires(c.package) && requires(c.of)) unwanted.set(c.package.toLowerCase(), '');
+
+  const changes: CsprojPatchChange[] = [];
+  // A comment, or a reference with its line: self-closing, or with a closing tag (it may hold <Version> / <ExcludeAssets>).
+  const element = /<!--[\s\S]*?-->|(?:\r?\n[ \t]*)?<PackageReference\b(?:"[^"]*"|'[^']*'|[^"'>])*(?:\/>|(?<!\/)>[\s\S]*?<\/PackageReference\s*>)/gi;
+  const text = csprojText.replace(element, (match) => {
+    if (match.startsWith('<!--')) return match;
+    const include = /\bInclude\s*=\s*(["'])(.*?)\1/i.exec(match)?.[2].trim();
+    const staysFrom = include === undefined ? undefined : unwanted.get(include.toLowerCase());
+    if (include === undefined || staysFrom === undefined) return match;
+    const version = (
+      /\bVersion(?:Override)?\s*=\s*(["'])(.*?)\1/i.exec(match)?.[2] ?? /<Version(?:Override)?\b[^>]*>(.*?)<\//is.exec(match)?.[1] ?? ''
+    ).trim();
+    const lowest = /^[[(]?\s*(\d[\w.+-]*)/.exec(version)?.[1];
+    if (staysFrom !== '' && lowest !== undefined && !isNewerVersion(lowest, staysFrom)) return match;
+    changes.push({ id: include, action: 'removed', version });
+    return '';
+  });
+  if (changes.length === 0) return { text: csprojText, changed: false, changes };
+  return { text: text.replace(/(?:\r?\n)?[ \t]*<ItemGroup>\s*<\/ItemGroup>/gi, ''), changed: true, changes };
+}
+
+/**
  * Idempotently reconcile a Godot consumer `.csproj`'s `<EmbeddedResource>`s so it
  * declares exactly the addon's required embeds (see `addon-deps.ts`
  * `ADDON_EMBEDDED_RESOURCES`). Pure (operates on csproj TEXT, never touches the
@@ -378,8 +417,8 @@ function findPackageReferenceItemGroupClose(text: string): number {
 }
 
 /**
- * Return the index of the `</ItemGroup>` that closes the FIRST `<ItemGroup>` whose
- * body matches `childTagRe`, or -1 when none exists. Used to group an added element
+ * Return the index of the line of the `</ItemGroup>` (or of the tag, when something precedes it on its line) that closes the
+ * FIRST `<ItemGroup>` whose body matches `childTagRe`, or -1 when none exists. Used to group an added element
  * with the consumer's existing items of the same kind. `childTagRe` MUST NOT be a
  * global regex (a stateful `lastIndex` would corrupt the `.test` below).
  */
@@ -390,7 +429,8 @@ function findItemGroupCloseContaining(text: string, childTagRe: RegExp): number 
     if (childTagRe.test(m[1])) {
       // The close tag starts at the end of the match minus its length.
       const closeTag = '</ItemGroup>';
-      return m.index + m[0].length - closeTag.length;
+      const close = m.index + m[0].length - closeTag.length;
+      return close - /[ \t]*$/.exec(text.slice(0, close))![0].length;
     }
   }
   return -1;

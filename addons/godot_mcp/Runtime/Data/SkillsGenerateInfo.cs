@@ -20,7 +20,7 @@ namespace com.IvanMurzak.Godot.MCP.Data
     ///
     /// <para>
     /// Deliberate deviation from the Unity reference, whose <c>unity-skill-generate</c> returns <c>void</c>:
-    /// this repo's <c>conventions.md</c> requires a structured, ReflectorNet-serialized result over ad-hoc
+    /// this repo's <c>conventions.md</c> requires a structured result over ad-hoc
     /// strings, and the destination is genuinely non-obvious to the caller (it is resolved from the editor's
     /// SELECTED agent, not passed in) — so echoing it back is what makes the tool verifiable from the client
     /// side without a second round-trip.

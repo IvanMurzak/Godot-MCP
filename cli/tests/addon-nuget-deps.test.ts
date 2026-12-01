@@ -15,12 +15,12 @@ describe('parseAddonNugetDeps', () => {
     const text = JSON.stringify({
       schemaVersion: 1,
       packageReferences: [
-        { id: 'com.IvanMurzak.ReflectorNet', version: '5.4.1' },
+        { id: 'com.IvanMurzak.McpPlugin.Rql', version: '5.4.1' },
         { id: 'com.IvanMurzak.McpPlugin', version: '8.7.0-rc.1' },
       ],
     });
     expect(parseAddonNugetDeps(text)).toEqual([
-      { id: 'com.IvanMurzak.ReflectorNet', version: '5.4.1' },
+      { id: 'com.IvanMurzak.McpPlugin.Rql', version: '5.4.1' },
       { id: 'com.IvanMurzak.McpPlugin', version: '8.7.0-rc.1' },
     ]);
   });

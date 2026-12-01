@@ -35,7 +35,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include=""com.IvanMurzak.ReflectorNet"" Version=""5.3.1"" />
+    <PackageReference Include=""com.IvanMurzak.McpPlugin.Rql"" Version=""5.3.1"" />
     <PackageReference Include=""com.IvanMurzak.McpPlugin"" Version=""6.7.0"" />
   </ItemGroup>
   <ItemGroup>
@@ -92,7 +92,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             var refs = InstalledStateDetector.ParsePackageReferences(plan.ResultingCsproj);
 
             // Both originals survive, unchanged.
-            Assert.Equal("5.3.1", refs["com.IvanMurzak.ReflectorNet"]);
+            Assert.Equal("5.3.1", refs["com.IvanMurzak.McpPlugin.Rql"]);
             Assert.Equal("6.7.0", refs["com.IvanMurzak.McpPlugin"]);
             // New one added.
             Assert.Equal("1.2.0", refs["com.IvanMurzak.Godot.MCP.ProBuilder"]);
@@ -161,7 +161,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             var refs = InstalledStateDetector.ParsePackageReferences(plan.ResultingCsproj);
             Assert.Equal("1.2.0", refs["com.IvanMurzak.Godot.MCP.ProBuilder"]);
             // Siblings still intact after the bump.
-            Assert.Equal("5.3.1", refs["com.IvanMurzak.ReflectorNet"]);
+            Assert.Equal("5.3.1", refs["com.IvanMurzak.McpPlugin.Rql"]);
             Assert.Equal("6.7.0", refs["com.IvanMurzak.McpPlugin"]);
         }
 
@@ -445,7 +445,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         public void InState_PicksOnlyTheRequestedState()
         {
             var installed = InstalledStateDetector.ParsePackageReferences(SampleCsproj);
-            var present = Descriptor("com.IvanMurzak.ReflectorNet");
+            var present = Descriptor("com.IvanMurzak.McpPlugin.Rql");
             var missing = Descriptor("com.IvanMurzak.Godot.MCP.CSG");
             var outdated = Descriptor("com.IvanMurzak.McpPlugin", "7.0.0");
             var all = new[] { present, missing, outdated };
@@ -471,7 +471,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public void InstallMany_NothingToDo_DoesNotAskForRebuild()
         {
-            var result = ExtensionInstaller.InstallMany(new[] { Descriptor("com.IvanMurzak.ReflectorNet") }, new FakeProjectFile(SampleCsproj));
+            var result = ExtensionInstaller.InstallMany(new[] { Descriptor("com.IvanMurzak.McpPlugin.Rql") }, new FakeProjectFile(SampleCsproj));
 
             Assert.Equal(ExtensionInstallOutcome.AlreadyUpToDate, result.Outcome);
             Assert.False(result.RebuildRequired);

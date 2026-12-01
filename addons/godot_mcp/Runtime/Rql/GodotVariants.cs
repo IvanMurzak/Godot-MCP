@@ -24,13 +24,19 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
     /// </summary>
     internal static class GodotVariants
     {
-        /// <summary>The CLR value of a Variant (null for Nil); a Godot array reads as a live view of the values its Variants hold.</summary>
+        /// <summary>The CLR value of a Variant (null for Nil and a freed object); a Godot array reads as a live view of the values its Variants hold.</summary>
         public static object? ToClr(Variant v) => v.VariantType switch
         {
             Variant.Type.Nil => null,
             Variant.Type.Array => Elements(v.AsGodotArray()),
+#if !GODOT4_5_OR_GREATER // a wrapper around the memory of a freed object
+            Variant.Type.Object when !GodotExpressions.IsValid(v) => null,
+#endif
             _ => v.Obj,
         };
+
+        /// <summary>Whether <see cref="ToClr"/> is not null, without reading a value that cannot be.</summary>
+        public static bool HasValue(Variant v) => v.VariantType != Variant.Type.Nil && (v.VariantType != Variant.Type.Object || ToClr(v) != null);
 
         /// <summary>
         /// A Godot array as RQL lists it: the held values instead of Variant structs (whose only members are VariantType and Obj),
@@ -73,6 +79,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
                 case Color x: return x;
                 case Rid x: return x;
                 case Callable x: return x;
+                case Signal x: return x;
                 case StringName x: return x;
                 case NodePath x: return x;
                 case GodotObject x: return x;
@@ -87,6 +94,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
                 case string[] x: return x;
                 case Vector2[] x: return x;
                 case Vector3[] x: return x;
+                case Vector4[] x: return x;
                 case Color[] x: return x;
                 case IDictionary map:
                 {
@@ -147,8 +155,10 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
             Variant.Type.PackedStringArray => typeof(string[]),
             Variant.Type.PackedVector2Array => typeof(Vector2[]),
             Variant.Type.PackedVector3Array => typeof(Vector3[]),
+            Variant.Type.PackedVector4Array => typeof(Vector4[]),
             Variant.Type.PackedColorArray => typeof(Color[]),
-            _ => typeof(object), // Nil (a Variant property), Signal, Packed types newer than 4.3
+            Variant.Type.Signal => typeof(Signal),
+            _ => typeof(object), // Nil (a Variant property)
         };
 
         // A typed array of resources or nodes (Array[Resource], Array[Texture2D], Array[Node3D], a script class) takes a list of

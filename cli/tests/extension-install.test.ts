@@ -19,7 +19,7 @@ const SampleCsproj = `<Project Sdk="Godot.NET.Sdk/4.3.0">
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="5.3.1" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="5.3.1" />
     <PackageReference Include="com.IvanMurzak.McpPlugin" Version="6.7.0" />
   </ItemGroup>
   <ItemGroup>
@@ -91,7 +91,7 @@ describe('planExtensionInstall — ADD', () => {
   it('preserves existing PackageReferences and unrelated XML, joining the existing ItemGroup', () => {
     const plan = planExtensionInstall(descriptor(), SampleCsproj);
     const refs = parsePackageReferences(plan.resultingCsproj);
-    expect(refs.get('com.ivanmurzak.reflectornet')).toBe('5.3.1');
+    expect(refs.get('com.ivanmurzak.mcpplugin.rql')).toBe('5.3.1');
     expect(refs.get('com.ivanmurzak.mcpplugin')).toBe('6.7.0');
     expect(refs.get('com.ivanmurzak.godot.mcp.probuilder')).toBe('1.2.0');
     // Unrelated XML survives.
@@ -148,7 +148,7 @@ describe('planExtensionInstall — UPDATE', () => {
     expect(plan.toVersion).toBe('1.2.0');
     const refs = parsePackageReferences(plan.resultingCsproj);
     expect(refs.get('com.ivanmurzak.godot.mcp.probuilder')).toBe('1.2.0');
-    expect(refs.get('com.ivanmurzak.reflectornet')).toBe('5.3.1');
+    expect(refs.get('com.ivanmurzak.mcpplugin.rql')).toBe('5.3.1');
     expect(refs.get('com.ivanmurzak.mcpplugin')).toBe('6.7.0');
   });
 

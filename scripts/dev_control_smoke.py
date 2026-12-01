@@ -153,7 +153,8 @@ class Smoke:
         self.assert_state("auth-required alert cleared", "authRequiredAlertVisible", "false")
         self.step("cloud-authorize (empty -> 400)", "POST", "/control/cloud-authorize", {"token": ""}, {400})
         self.step("click revoke", "POST", "/control/click", {"target": "revoke"}, ACCEPT_CLICK)
-        self.assert_state("token cleared after revoke", "cloudTokenPresent", "false")
+        # Revoke opens the confirmation of the machine-wide sign-out; it is not confirmed here (that would sign this machine out).
+        self.assert_state("token kept until the sign-out is confirmed", "cloudTokenPresent", "true")
 
         print("\n== agent configurators: select + per-agent buttons ==")
         for agent in ("claude-code", "cursor", "vscode", "claude-desktop"):

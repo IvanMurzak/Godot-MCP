@@ -116,7 +116,7 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
             var config = ResolveConfig(builder);
 
             // 2) Guarantee a main-thread dispatcher in the running SceneTree (unless the developer owns one),
-            //    and route ReflectorNet's MainThread.Instance through it, so tool handlers can marshal Godot
+            //    and route McpPlugin's MainThread.Instance through it, so tool handlers can marshal Godot
             //    API calls onto the main thread via MainThread.Instance.Run(...). MUST happen before any tool
             //    runs; doing it at build time keeps the contract simple.
             if (builder.InstallDispatcher)
@@ -125,7 +125,7 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
             // 3) The reflector only invokes the tool methods (McpPlugin's MethodWrapper): RQL is the value layer of every
             //    in-game tool (step 4d) and of the Godot values in the reflector's JSON (prompts, resources).
             var binding = Editor.Rql.GodotRqlRuntime.CreateBinding(Editor.Rql.GodotRqlRuntime.CreateEngine());
-            Reflector reflector = Editor.Rql.ToolFormat.GodotJsonConverter.CreateReflector(binding);
+            Reflector reflector = binding.Host.CreateReflector();
 
             var version = new McpVersion
             {
@@ -321,7 +321,7 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
 
         /// <summary>
         /// Ensure a <see cref="MainThreadDispatcher"/> Node exists in the running game's
-        /// <see cref="SceneTree"/> and that <see cref="GodotMainThread"/> is installed as ReflectorNet's
+        /// <see cref="SceneTree"/> and that <see cref="GodotMainThread"/> is installed as McpPlugin's
         /// <c>MainThread.Instance</c>.
         ///
         /// <para>

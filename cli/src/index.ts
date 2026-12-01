@@ -40,6 +40,8 @@ program
   .name('godot-cli')
   .description('Cross-platform CLI tool for Godot-MCP operations')
   .version(pkg.version)
+  // A subcommand's own options win over the program's: `install-plugin --version <x>` is not `godot-cli --version`.
+  .enablePositionalOptions()
   .option('-v, --verbose', 'Enable verbose diagnostic output');
 
 // Register all subcommands

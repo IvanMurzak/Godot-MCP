@@ -27,9 +27,9 @@ Godot はプロジェクト内のすべての `.cs` ファイルをひとつの�
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.McpPlugin"   Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.Rql"         Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin"     Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.Rql"           Version="<version>" />
 </ItemGroup>
 
 <!-- エディターのみ: エクスポートしたゲーム(ExportDebug / ExportRelease)には Roslyn は含まれない。 -->
@@ -41,14 +41,14 @@ Godot はプロジェクト内のすべての `.cs` ファイルをひとつの�
 
 <!-- 拡張カタログを埋め込む。埋め込まないとドックの Extensions 一覧が空になる。 -->
 <ItemGroup>
-  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" />
+  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" Condition="Exists('addons/godot_mcp/extensions.catalog.json')" />
 </ItemGroup>
 ```
 
 | パッケージ | 役割 |
 | --- | --- |
-| [`com.IvanMurzak.ReflectorNet`](https://www.nuget.org/packages/com.IvanMurzak.ReflectorNet) | リフレクションのコア: ツールメソッドを検索・呼び出す(McpPlugin の依存関係) |
 | [`com.IvanMurzak.McpPlugin`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin) | MCP プラグインクライアント |
+| [`com.IvanMurzak.McpPlugin.Rql`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin.Rql) | McpPlugin の RQL レイヤー: ツールのスキーマ、引数、結果 |
 | [`com.IvanMurzak.Rql`](https://www.nuget.org/packages/com.IvanMurzak.Rql) | RQL、すべてのツールの値の層。エディターでもゲームでも使われる(PolyForm Shield) |
 | [`com.IvanMurzak.CodeExec`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec) + [`.Roslyn`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec.Roslyn) | Code-Exec、`csharp-exec` の基盤(PolyForm Shield) |
 | [`Microsoft.CodeAnalysis.CSharp`](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp) | Roslyn、`csharp-exec` が実行する C# コンパイラ |
@@ -58,6 +58,8 @@ Godot はプロジェクト内のすべての `.cs` ファイルをひとつの�
 - `<PropertyGroup>` には `<EnableDynamicLoading>true</EnableDynamicLoading>` を残してください(Godot の C# テンプレートにはこれがあります)。これがないとパッケージのアセンブリがゲームのアセンブリの隣にコピーされず、エディターから起動したゲームはすべての C# スクリプトの作成に失敗します("Cannot instantiate C# script because the associated class could not be found")。
 
 `dotnet restore` を実行してからビルドします。DLL をコピーする必要はありません: エディター実行時に、アドオンのアセンブリリゾルバーがビルドの `*.deps.json` を通じて NuGet のグローバルパッケージフォルダーから見つけます。
+
+以前のアドオンで作成したプロジェクト：[ReflectorNet からの移行](migration-reflectornet.ja.md)。
 
 <a id="3-enable-the-plugin"></a>
 ## 3. プラグインを有効化する

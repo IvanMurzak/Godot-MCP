@@ -14,7 +14,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using com.IvanMurzak.Godot.MCP.Connection;
-using com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat;
 using com.IvanMurzak.Godot.MCP.Reflection;
 using com.IvanMurzak.Godot.MCP.Tools;
 using Godot;
@@ -44,17 +43,12 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         public static RqlEngine Engine => _engine ??= Create();
 
         /// <summary>
-        /// Drop the engine and everything cached from it (tool signatures, mutation state). Returns whether an engine had
-        /// been created since the last reset — only then can RQL's process-wide caches hold types of this collectible
-        /// assembly (see <see cref="RqlStaticCaches"/>). Called on plugin teardown.
+        /// Drop the engine and everything cached from it (mutation state). Called on plugin teardown.
         /// </summary>
-        public static bool Reset()
+        public static void Reset()
         {
-            var used = _engine != null;
             _engine = null;
-            RqlToolBinding.Instance.Reset();
             ResetState();
-            return used;
         }
 
         public static RqlEngine Create()
@@ -135,9 +129,13 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         public static string PathOf(Node node)
         {
             var root = EditedRoot();
-            if (root == null || !GodotObject.IsInstanceValid(root)) return node.GetPath().ToString();
-            if (node == root) return ".";
-            return root.IsAncestorOf(node) ? root.GetPathTo(node).ToString() : node.GetPath().ToString();
+            if (root != null && GodotObject.IsInstanceValid(root))
+            {
+                if (node == root) return ".";
+                if (root.IsAncestorOf(node)) return root.GetPathTo(node).ToString();
+            }
+            // A node out of the tree has no path (Godot prints an error when asked for one): its name.
+            return node.IsInsideTree() ? node.GetPath().ToString() : node.Name.ToString();
         }
 
         // ------------------------------------------------------------ functions

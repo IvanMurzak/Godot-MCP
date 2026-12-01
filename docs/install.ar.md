@@ -31,9 +31,9 @@
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="com.IvanMurzak.ReflectorNet" Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.McpPlugin"   Version="<version>" />
-  <PackageReference Include="com.IvanMurzak.Rql"         Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin"     Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="<version>" />
+  <PackageReference Include="com.IvanMurzak.Rql"           Version="<version>" />
 </ItemGroup>
 
 <!-- Editor-only: exported games (ExportDebug / ExportRelease) ship no Roslyn. -->
@@ -45,7 +45,7 @@
 
 <!-- Embed the extension catalog, or the dock's Extensions list is empty. -->
 <ItemGroup>
-  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" />
+  <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" Condition="Exists('addons/godot_mcp/extensions.catalog.json')" />
 </ItemGroup>
 ```
 
@@ -53,8 +53,8 @@
 
 | الحزمة | الدور |
 | --- | --- |
-| [`com.IvanMurzak.ReflectorNet`](https://www.nuget.org/packages/com.IvanMurzak.ReflectorNet) | نواة الانعكاس: تجد دوال الأدوات وتستدعيها (اعتمادية McpPlugin) |
 | [`com.IvanMurzak.McpPlugin`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin) | عميل المكوّن الإضافي لـ MCP |
+| [`com.IvanMurzak.McpPlugin.Rql`](https://www.nuget.org/packages/com.IvanMurzak.McpPlugin.Rql) | طبقة RQL في McpPlugin: مخططات الأدوات ووسائطها ونتائجها |
 | [`com.IvanMurzak.Rql`](https://www.nuget.org/packages/com.IvanMurzak.Rql) | ‏RQL، طبقة القيم لكل الأدوات، في المحرر وفي اللعبة (PolyForm Shield) |
 | [`com.IvanMurzak.CodeExec`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec) + [`.Roslyn`](https://www.nuget.org/packages/com.IvanMurzak.CodeExec.Roslyn) | ‏Code-Exec، الذي يعمل خلف `csharp-exec` (PolyForm Shield) |
 | [`Microsoft.CodeAnalysis.CSharp`](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp) | ‏Roslyn، مترجم C# الذي يشغّله `csharp-exec` |
@@ -64,6 +64,8 @@
 - أبقِ `<EnableDynamicLoading>true</EnableDynamicLoading>` في `<PropertyGroup>` (قالب C# في Godot يتضمنه). بدونه لا تُنسخ تجميعات الحزم بجوار تجميعة اللعبة، وتفشل اللعبة المُشغَّلة من المحرر في إنشاء أي سكربت C# ("Cannot instantiate C# script because the associated class could not be found").
 
 شغّل `dotnet restore` ثم ابنِ المشروع. لا حاجة إلى نسخ أي ملفات DLL: أثناء تشغيل المحرر يعثر محلّل التجميعات في الإضافة عليها في مجلد الحزم العام لـ NuGet عبر ملف `*.deps.json` الناتج عن البناء.
+
+مشروع أُنشئ بإصدار أقدم من الإضافة: [الانتقال من ReflectorNet](migration-reflectornet.ar.md).
 
 <a id="3-enable-the-plugin"></a>
 ## 3. فعّل المكوّن الإضافي

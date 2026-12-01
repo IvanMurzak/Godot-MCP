@@ -322,7 +322,7 @@ describe('docs single-source: counts + McpPlugin version derive from addon sourc
     const pinMatch = csproj.match(/McpPlugin"\s+Version="([^"]+)"/);
     expect(pinMatch, 'Godot-MCP.csproj must declare a com.IvanMurzak.McpPlugin PackageReference').not.toBeNull();
     const expectedMcpPlugin = pinMatch![1];
-    expect(expectedMcpPlugin).toBe('8.26.1');
+    expect(expectedMcpPlugin).toBe('8.26.2-dev.1e88d03');
 
     // edit.hbs renders `com.IvanMurzak.McpPlugin     version 7.1.1` — tolerate the
     // literal lowercase word `version` and runs of spaces between name and version.
@@ -352,13 +352,12 @@ describe('docs single-source: counts + McpPlugin version derive from addon sourc
   // check precise — it never reaches across to an unrelated number, and it ignores
   // the many prose/`using`/URL mentions that carry no version at all. The full-id
   // requirement (plus a `(?!\.)` guard) skips sub-packages (`McpPlugin.Common`,
-  // `ReflectorNet.Utils`) and bare-name prose such as the historical
-  // `'ReflectorNet, Version=5.3.1.0'` exception text.
+  // `McpPlugin.Rql`) and bare-name prose.
   // The agent index (AGENTS.md) is deliberately NOT gated: it must not restate pins at all.
   // User docs (README.md, docs/install.md) name the packages without versions (no time-sensitive facts), so they
   // are not gated; `godot-cli install-plugin` writes the matching versions.
   const PIN_DOCS = ['docs/ARCHITECTURE.md', 'docs/RELEASING.md'];
-  const PINNED_PACKAGES = ['com.IvanMurzak.ReflectorNet', 'com.IvanMurzak.McpPlugin', 'com.IvanMurzak.Rql'];
+  const PINNED_PACKAGES = ['com.IvanMurzak.McpPlugin', 'com.IvanMurzak.McpPlugin.Rql', 'com.IvanMurzak.Rql'];
 
   /** Escape a literal package id so it cannot act as a regex pattern (`.` above all). */
   function reEscape(literal: string): string {

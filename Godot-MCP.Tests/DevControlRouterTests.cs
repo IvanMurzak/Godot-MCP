@@ -136,7 +136,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [InlineData(null)]
         [InlineData("")]
         [InlineData("explode")]
-        [InlineData("check")] // the footer's former ReflectorNet "Check" window
+        [InlineData("check")] // the footer's former "Check" window
         [InlineData("start server")]
         public void TryNormalizeClickTarget_RejectsUnknown(string? target)
         {
