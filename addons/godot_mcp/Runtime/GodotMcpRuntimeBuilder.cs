@@ -314,9 +314,9 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
         }
 
         /// <summary>
-        /// Old name of <see cref="WithCsharpExec"/> (the tool was <c>script-execute</c>). DEV-314: remove in 0.45.0.
+        /// Old name of <see cref="WithCsharpExec"/> (the tool was <c>script-execute</c>). DEV-314: remove in 0.46.0.
         /// </summary>
-        [Obsolete("Renamed to WithCsharpExec() with the tool (script-execute is now csharp-exec, DEV-314). Removed in 0.45.0.")]
+        [Obsolete("Renamed to WithCsharpExec() with the tool (script-execute is now csharp-exec, DEV-314). Removed in 0.46.0.")]
         public GodotMcpRuntimeBuilder WithScriptExecute() => WithCsharpExec();
 
         /// <summary>The warning <see cref="WithCsharpExec"/> logs in a build without code execution.</summary>

@@ -12,14 +12,13 @@
     Reused libraries (shared with Unity-MCP). Referenced via NuGet, never vendored/forked.
     Versions match the pins in Unity-MCP-Server (com.IvanMurzak.Unity.MCP.Server.csproj).
     com.IvanMurzak.McpPlugin is the client package; it transitively pulls McpPlugin.Common.
-    McpPlugin.Rql is its RQL layer, always at the same version. TEMPORARY PRE-RELEASE PINS: the -dev versions
-    below come from prerelease-packages/ (Directory.Build.props).
+    McpPlugin.Rql is its RQL layer, always at the same version.
   -->
   <ItemGroup>
-    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.2-dev.1e88d03" />
-    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="8.26.2-dev.1e88d03" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="9.0.0" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="9.0.0" />
     <!-- RQL is the value layer of every tool, in the editor and in a game (GodotMcpRuntime), so it ships in exports too. -->
-    <PackageReference Include="com.IvanMurzak.Rql" Version="0.5.1-dev.693e3df" />
+    <PackageReference Include="com.IvanMurzak.Rql" Version="0.6.0" />
   </ItemGroup>
 
   <!--

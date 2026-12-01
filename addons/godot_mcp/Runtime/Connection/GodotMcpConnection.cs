@@ -64,7 +64,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
         /// drift if you forget). The live, parsed value in <see cref="PluginVersion"/> is the source of
         /// truth; <see cref="ResolvePluginVersion"/> emits a warning whenever it has to fall back here.
         /// </summary>
-        const string FallbackPluginVersion = "0.44.0";
+        const string FallbackPluginVersion = "0.45.0";
 
         /// <summary>
         /// Plugin version reported to the server in the MCP handshake. Resolved ONCE from
@@ -503,7 +503,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
             try
             {
                 _plugin = builder.Build(reflector);
-                // DEV-314: old tool ids as hidden aliases, before the editor configuration wraps the tools. Remove in 0.45.0.
+                // DEV-314: old tool ids as hidden aliases, before the editor configuration wraps the tools. Remove in 0.46.0.
                 Tools.DeprecatedToolAliases.Register(_plugin.McpManager?.ToolManager, reflector);
 
                 // The editor's configuration of the built plugin (the RQL tool data layer, the editor tool surface), run

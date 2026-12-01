@@ -37,7 +37,7 @@ FAILURES: list[str] = []
 
 
 TOOL = "csharp-exec"
-# DEV-314: the tool's old id, a hidden alias (not listed, still callable). Remove with the alias in 0.45.0.
+# DEV-314: the tool's old id, a hidden alias (not listed, still callable). Remove with the alias in 0.46.0.
 ALIAS = "script-execute"
 
 

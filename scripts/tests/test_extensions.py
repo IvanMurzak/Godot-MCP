@@ -216,9 +216,14 @@ class PackageVerification(unittest.TestCase):
             self.verify()
 
     def test_train_package_requires_exact_candidate_dependency(self):
-        (self.root / 'Directory.Build.targets').write_text('''<Project><ItemGroup>
-<PackageReference Update="com.IvanMurzak.McpPlugin" Version="[8.7.1-ws.ga1b2c3d4]"/>
-</ItemGroup></Project>''')
+        self.check_train_package('<PackageReference Update="com.IvanMurzak.McpPlugin" Version="[8.7.1-ws.ga1b2c3d4]"/>')
+
+    def test_train_package_reads_the_conditional_version_element(self):
+        self.check_train_package('<PackageReference Update="com.IvanMurzak.McpPlugin">'
+                                 '<Version Condition="true">[8.7.1-ws.ga1b2c3d4]</Version></PackageReference>')
+
+    def check_train_package(self, override):
+        (self.root / 'Directory.Build.targets').write_text(f'<Project><ItemGroup>{override}</ItemGroup></Project>')
         with patch.dict(os.environ, {'CHAIN_ACTIVE': '1'}):
             with self.assertRaisesRegex(ValueError, 'dependency floor'):
                 self.verify()

@@ -23,11 +23,11 @@ namespace com.IvanMurzak.Godot.MCP.Tools
     /// (<see cref="GodotSkillFileGenerator"/>), no dock row (<c>ToolManagerAdapter</c>) and no <c>tools</c> RQL row, so
     /// agents never see two copies. Un-gated: the skill generator and the dock adapter compile into every build.
     /// DEPRECATED (DEV-314): remove each alias two releases after its rename shipped; for <c>script-execute</c>
-    /// (renamed in 0.43.0) that is 0.45.0. Then delete this class and its two <see cref="Register"/> calls.
+    /// (renamed in 0.43.0) that is 0.46.0. Then delete this class and its two <see cref="Register"/> calls.
     /// </summary>
     public static class DeprecatedToolAliases
     {
-        /// <summary>Old id of <c>csharp-exec</c> (DEV-314, renamed in 0.43.0). Remove in 0.45.0.</summary>
+        /// <summary>Old id of <c>csharp-exec</c> (DEV-314, renamed in 0.43.0). Remove in 0.46.0.</summary>
         public const string ScriptExecute = "script-execute";
 
         /// <summary>The new id of <see cref="ScriptExecute"/>.</summary>
