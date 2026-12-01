@@ -46,8 +46,8 @@
     <!-- Same pins as Godot-MCP.csproj; never bumped here (owned by the upstream release pipeline).
          com.IvanMurzak.McpPlugin is needed because GodotMcpConfig extends its ConnectionConfig and
          Tool_Ping uses its [AiTool]/[AiToolType] attributes — both pure-managed and CI-friendly. -->
-    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.2-dev.cfb99ed" />
-    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="8.26.2-dev.cfb99ed" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="8.26.2-dev.1e88d03" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="8.26.2-dev.1e88d03" />
     <PackageReference Include="com.IvanMurzak.Rql" Version="0.5.1-dev.693e3df" />
     <PackageReference Include="com.IvanMurzak.CodeExec" Version="0.5.1" />
     <PackageReference Include="com.IvanMurzak.CodeExec.Roslyn" Version="0.5.1" />

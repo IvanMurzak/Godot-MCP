@@ -81,8 +81,8 @@ export interface AddonEmbeddedResource {
  * Order matches the addon csproj (McpPlugin, McpPlugin.Rql, Rql, then Code-Exec and its Roslyn).
  */
 export const ADDON_PACKAGE_REFERENCES: readonly AddonPackageReference[] = [
-  { id: 'com.IvanMurzak.McpPlugin', version: '8.26.2-dev.cfb99ed' },
-  { id: 'com.IvanMurzak.McpPlugin.Rql', version: '8.26.2-dev.cfb99ed' },
+  { id: 'com.IvanMurzak.McpPlugin', version: '8.26.2-dev.1e88d03' },
+  { id: 'com.IvanMurzak.McpPlugin.Rql', version: '8.26.2-dev.1e88d03' },
   { id: 'com.IvanMurzak.Rql', version: '0.5.1-dev.693e3df' },
   { id: 'com.IvanMurzak.CodeExec', version: '0.5.1', editorOnly: true, inGameOptIn: true },
   { id: 'com.IvanMurzak.CodeExec.Roslyn', version: '0.5.1', editorOnly: true, inGameOptIn: true },

@@ -1,6 +1,6 @@
 <Project>
   <!-- TEMPORARY pre-release feed for every project in this repo: prerelease-packages/ holds com.IvanMurzak.McpPlugin,
-       .Common and .Rql 8.26.2-dev.cfb99ed (MCP-Plugin-dotnet integration/rn-retire cfb99ed) and com.IvanMurzak.Rql
+       .Common and .Rql 8.26.2-dev.1e88d03 (MCP-Plugin-dotnet integration/rn-retire 1e88d03) and com.IvanMurzak.Rql
        0.5.1-dev.693e3df (RQL integration/rn-retire 693e3df). Delete this file, prerelease-packages/ and the .gitignore exception
        when the pins return to published versions (the release train does; scripts/release_dependency_guard.py refuses a release before). -->
   <PropertyGroup>
