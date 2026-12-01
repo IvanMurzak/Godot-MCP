@@ -44,7 +44,7 @@ Godot-MCP の組み込みツールは、Godot エディターでできること�
 - `script-attach-to-node`: ノードにスクリプトをアタッチ。
 - `script-validate`: GDScript ファイルをパース・コンパイルし、構造化された診断を返す。
 - `script-build`: 新しいスクリプトが読み込まれるよう、プロジェクトの C# をビルド(`dotnet build`、Debug)。ビルドはバックグラウンドで実行されます。成功すると Godot が C# アセンブリをリロードし、プラグインが再接続し、結果(警告またはエラー)はリロード後に届きます。[C# アセンブリのリロード](custom-tools.ja.md#c-assembly-reloads)を参照。
-- `csharp-exec`: [Code-Exec](https://github.com/IvanMurzak/Code-Exec) を通じ、Roslyn でエディター内の C# をコンパイル・実行。最後の式を結果とする普通の文(独自の `using`、ローカルクラス、`await` が使える)、または静的メソッドを持つクラス。ゲームのコンパイル済みの型が見えます。`include` で `<project>/.ai-game-dev/snippets` からヘルパーの `.cs` ファイルを追加します。`parameters` は名前付きの RQL 値です(`{n: 6, target: ref("Node3D#12"), "Vector3 at": [1, 2, 3]}`: 名前の前に型を書くと値をその型に変換します)。型の後に RQL テキストで示した値(`System.Int32: 3`、`Dictionary<string, int>: {a:1,b:2}`)と、コードが出力した内容(`Console`。プロジェクトが Godot.NET.Sdk 4.5+ でビルドされていれば `GD.Print`、push_warning、push_error も)を返します。ターミナルからは: `godot-cli exec '1 + 2'`。 旧名の `script-execute` も、0.45.0 までは非表示のエイリアス(一覧にもスキルにも出ない)として実行できます。
+- `csharp-exec`: [Code-Exec](https://github.com/IvanMurzak/Code-Exec) を通じ、Roslyn でエディター内の C# をコンパイル・実行。最後の式を結果とする普通の文(独自の `using`、ローカルクラス、`await` が使える)、または静的メソッドを持つクラス。ゲームのコンパイル済みの型が見えます。`include` で `<project>/.ai-game-dev/snippets` からヘルパーの `.cs` ファイルを追加します。`parameters` は名前付きの RQL 値です(`{n: 6, target: ref("Node3D#12"), "Vector3 at": [1, 2, 3]}`: 名前の前に型を書くと値をその型に変換します)。型の後に RQL テキストで示した値(`System.Int32: 3`、`Dictionary<string, int>: {a:1,b:2}`)と、コードが出力した内容(`Console`。プロジェクトが Godot.NET.Sdk 4.5+ でビルドされていれば `GD.Print`、push_warning、push_error も)を返します。ターミナルからは: `godot-cli exec '1 + 2'`。 旧名の `script-execute` も、0.46.0 までは非表示のエイリアス(一覧にもスキルにも出ない)として実行できます。
 
 <a id="screenshot"></a>
 ## game

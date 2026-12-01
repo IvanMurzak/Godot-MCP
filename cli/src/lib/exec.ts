@@ -10,7 +10,7 @@ export const CSHARP_EXEC_TOOL = 'csharp-exec';
 
 /**
  * The tool's old id, a hidden alias of {@link CSHARP_EXEC_TOOL} in the addon (DEV-314). `execCode` falls back to it
- * for an addon older than the rename. Remove in 0.45.0.
+ * for an addon older than the rename. Remove in 0.46.0.
  * @deprecated Use {@link CSHARP_EXEC_TOOL}.
  */
 export const SCRIPT_EXECUTE_TOOL = 'script-execute';
@@ -97,7 +97,7 @@ export async function execCode(options: ExecCodeOptions): Promise<ExecCodeResult
     timeoutMs: options.timeoutMs ?? DEFAULT_EXEC_TIMEOUT_MS,
   });
   let result = await call(CSHARP_EXEC_TOOL);
-  // DEV-314: an addon older than the rename has only the old id. Remove in 0.45.0 with SCRIPT_EXECUTE_TOOL.
+  // DEV-314: an addon older than the rename has only the old id. Remove in 0.46.0 with SCRIPT_EXECUTE_TOOL.
   if (result.kind === 'failure' && isUnknownTool(result, CSHARP_EXEC_TOOL)) {
     const old = await call(SCRIPT_EXECUTE_TOOL);
     // Neither id exists (e.g. a game without WithCsharpExec()): report the tool that was asked for.
@@ -119,7 +119,7 @@ export function buildCsharpExecInput(code: string, usings: string[], include: st
 }
 
 /**
- * Old name of {@link buildCsharpExecInput} (DEV-314). Remove in 0.45.0.
+ * Old name of {@link buildCsharpExecInput} (DEV-314). Remove in 0.46.0.
  * @deprecated Use {@link buildCsharpExecInput}.
  */
 export const buildScriptExecuteInput = buildCsharpExecInput;

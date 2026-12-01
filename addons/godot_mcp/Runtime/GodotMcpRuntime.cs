@@ -179,7 +179,7 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
             if (builder.ToolTypes.Contains(typeof(Tools.Tool_GameScript)))
                 Tools.Tool_GameScript.EnsureRegistered(plugin.McpManager?.ToolManager, reflector);
 #endif
-            // DEV-314: old tool ids as hidden aliases of the final tools (script-execute of csharp-exec). Remove in 0.45.0.
+            // DEV-314: old tool ids as hidden aliases of the final tools (script-execute of csharp-exec). Remove in 0.46.0.
             Tools.DeprecatedToolAliases.Register(plugin.McpManager?.ToolManager, reflector);
 
             // 4d) RQL is the value layer of every in-game tool, as in the editor: schemas from RQL's type model, arguments as
