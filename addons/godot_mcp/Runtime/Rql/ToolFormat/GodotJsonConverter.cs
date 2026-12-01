@@ -49,8 +49,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.ToolFormat
                 case JsonConverterFactory factory: return factory.CreateConverter(type, options)!;
                 case { } converter: return converter;
             }
-            var rql = (JsonConverter<object?>)_rql.CreateConverter(type, new JsonSerializerOptions());
-            return type == typeof(global::Godot.Variant) ? new VariantValue(_host, rql) : new EngineObject(_host, rql);
+            var rql = _rql.CreateObjectConverter(type);
+            return TypedJsonConverter.Of(type, type == typeof(global::Godot.Variant) ? new VariantValue(_host, rql) : new EngineObject(_host, rql));
         }
 
         /// <summary>RQL's converter of the type: its schema, keys and reading.</summary>
