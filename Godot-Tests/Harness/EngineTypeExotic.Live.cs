@@ -192,7 +192,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
             Refuses<Signal>(true, "{Name: \"ready\"}", "Signal");
             Refuses<Signal>(true, "{}", "engine object", "Connect(");
             Refuses<EngineTypeBox<Signal>>(true, "{Value: {}}", "excluded"); // no member type
-            Refuses<global::Godot.Collections.Array<Signal>>(true, "[{}]", "engine object");
+            Refuses<global::Godot.Collections.Array<Signal>>(true, "[{}]", "excluded"); // a list of an excluded type is excluded (RQL 0.6.1)
             Refuses<Callable>(true, "queue_free", "Callable");
 #if TOOLS
             if (Engine.IsEditorHint()) Refuses<EditorNode3DGizmoPlugin>(true, "{}", "EditorNode3DGizmoPlugin", "ref(");
