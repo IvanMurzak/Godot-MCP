@@ -4,6 +4,12 @@ All notable changes to `godot-cli` are documented in this file.
 
 ## Unreleased
 
+- **`tools` shows whether a tool reads or changes the project.** `tools` keeps each tool's MCP behaviour hints from
+  `tools/list` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`): the list marks a tool `[read-only]`,
+  `[modifies]` or `[destructive]`, `tools <name>` prints the hints, and `--format json` and the saved `tools.json` carry them
+  (`annotations`), so a harness can gate mutating tools without a hand-made list (DEV-371, as `unity-mcp-cli` in DEV-361). A
+  tool that is not read-only and does not say `destructiveHint: false` counts as destructive, as in the MCP spec. The
+  built-in list (no editor, no cache) has no hints.
 - **`test`: a run that verified nothing says so.** When no test ran (none found in the dirs, `--filter` matched no
   script, or every test was skipped) it exits `6` with the new error code `NO_TESTS_RAN` (was `TEST_RUN_ERROR` with
   "No tests ran: no verdict", and an all-skipped run passed with `0`); the message echoes the runner, `--dir` and

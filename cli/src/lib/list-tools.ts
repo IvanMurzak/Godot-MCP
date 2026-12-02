@@ -1,16 +1,53 @@
 // The editor's AI tools: MCP `tools/list` on the server, cached in `<project>/.ai-game-dev/tools.json` so the list
-// (and each tool's input schema) is available while the editor is closed. Library-safe: no console output, no exit.
+// (and each tool's input schema and behaviour hints) is available while the editor is closed. Library-safe: no console
+// output, no exit.
 
 import * as fs from 'fs';
 import * as path from 'path';
 import { ensureAiGameDevGitignore, networkFailureReason } from '@baizor/gamedev-cli-core';
 import { SKILL_FAMILIES } from '../utils/skills.js';
 
+const HINT_KEYS = ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'] as const;
+
+/** The MCP behaviour hints a tool declares in `tools/list` `annotations`; a hint it does not declare is absent. */
+export type ToolAnnotations = Partial<Record<(typeof HINT_KEYS)[number], boolean>>;
+
 export interface ToolInfo {
   name: string;
   title?: string;
   description: string;
   inputSchema?: { type?: string; properties?: Record<string, { type?: string | string[]; description?: string }>; required?: string[] };
+  /** Behaviour hints from MCP `tools/list`; absent when the tool declares none or the list is the built-in one. */
+  annotations?: ToolAnnotations;
+}
+
+/** The boolean behaviour hints of a `tools/list` entry's `annotations`, or undefined when it has none. */
+export function pickAnnotations(annotations: unknown): ToolAnnotations | undefined {
+  if (typeof annotations !== 'object' || annotations === null) return undefined;
+  const picked: ToolAnnotations = {};
+  for (const key of HINT_KEYS) {
+    const value = (annotations as Record<string, unknown>)[key];
+    if (typeof value === 'boolean') picked[key] = value;
+  }
+  return Object.keys(picked).length > 0 ? picked : undefined;
+}
+
+/**
+ * One word for what a tool does to the project, from its hints: `read-only`, `destructive` (may delete or overwrite),
+ * `modifies` (changes the project, never destroys), or undefined when it declares neither `readOnlyHint` nor
+ * `destructiveHint`. As in the MCP spec, a tool that is not read-only is destructive unless it says `destructiveHint: false`.
+ */
+export function behaviourLabel(annotations: ToolAnnotations | undefined): string | undefined {
+  if (annotations?.readOnlyHint === undefined && annotations?.destructiveHint === undefined) return undefined;
+  if (annotations.readOnlyHint === true) return 'read-only';
+  return annotations.destructiveHint === false ? 'modifies' : 'destructive';
+}
+
+/** A `tools/list` entry (or a cached one) as a ToolInfo: only the boolean hints of its `annotations` are kept. */
+function toToolInfo(t: ToolInfo & { annotations?: unknown }): ToolInfo {
+  const { annotations, ...rest } = t;
+  const hints = pickAnnotations(annotations);
+  return hints ? { ...rest, annotations: hints } : rest;
 }
 
 export type ListToolsResult =
@@ -86,7 +123,7 @@ export async function listToolsLive(
     let cursor: string | undefined;
     for (let page = 0, id = 2; page < 50; page++, id++) {
       const result = await rpc(id, 'tools/list', cursor ? { cursor } : {});
-      for (const t of (result?.tools as ToolInfo[] | undefined) ?? []) tools.push(t);
+      for (const t of (result?.tools as ToolInfo[] | undefined) ?? []) tools.push(toToolInfo(t));
       cursor = typeof result?.nextCursor === 'string' ? result.nextCursor : undefined;
       if (!cursor) break;
     }
@@ -120,7 +157,8 @@ export function toolsCachePath(projectPath: string): string {
 export function readToolsCache(projectPath: string): ToolsCache | undefined {
   try {
     const cache = JSON.parse(fs.readFileSync(toolsCachePath(projectPath), 'utf-8')) as ToolsCache;
-    return Array.isArray(cache.tools) ? cache : undefined;
+    // A cache written before the hints were kept holds the raw `annotations` (title included).
+    return Array.isArray(cache.tools) ? { ...cache, tools: cache.tools.map(toToolInfo) } : undefined;
   } catch {
     return undefined;
   }

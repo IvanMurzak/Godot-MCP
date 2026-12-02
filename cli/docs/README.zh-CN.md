@@ -63,7 +63,7 @@ godot-cli rql 'nodes | where name starts-with "Tree" | count'
 - **`export <preset> <output>`** — 以无界面方式导出一个预设（`--debug`、`--pack`）；先检查导出模板，之后检查输出。Web 预设在同一版本的标准（非 .NET）编辑器上运行。
 - **`run-script <script> [args...]`** — 运行一次性的 `SceneTree` GDScript（`godot --headless -s`）；仅在 `quit(0)` 后以 0 退出。
 - **`commands`** — 所有命令及其参数、选项和退出码的机器可读清单（`--format json`）。
-- **`tools [name]`** — 编辑器的 AI 工具（MCP `tools/list`；没有编辑器响应时启动一个无界面编辑器，并将列表缓存到 `.ai-game-dev/tools.json`，已被 git 忽略）。带名称时：输出其描述、参数和一个 `run-tool` 调用示例。`--refresh` 重新向编辑器查询；`--no-start` 使用缓存或内置列表。
+- **`tools [name]`** — 编辑器的 AI 工具（MCP `tools/list`；没有编辑器响应时启动一个无界面编辑器，并将列表缓存到 `.ai-game-dev/tools.json`，已被 git 忽略）。每个工具根据其 MCP 行为提示标记为 `[read-only]`、`[modifies]` 或 `[destructive]`（`--format json` 以 `annotations` 输出）。带名称时：输出其描述、行为提示、参数和一个 `run-tool` 调用示例。`--refresh` 重新向编辑器查询；`--no-start` 使用缓存或内置列表。
 - **`status [path]`** — 检测项目是否有正在运行的 Godot 编辑器，并探测 MCP 服务器的健康状态。
 - **`wait-for-ready [path]`** — 轮询 MCP 服务器，直到它响应 `ping`。
 - **`login [path]`** — 通过 OAuth 2.1 设备授权流程（RFC 8628）在 ai-game.dev 云端进行认证——打开浏览器，然后将云端凭据保存到共享的本机存储（`~/.ai-game-dev/credentials.json`），编辑器插件会自动采用。其 `--project` / `--base-url` / `--force` / `--tools-only` / `--yes` 参数见下方 `login` 一节。
