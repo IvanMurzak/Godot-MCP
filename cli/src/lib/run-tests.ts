@@ -23,6 +23,9 @@ import { isGodotProjectRoot } from '../utils/project-godot.js';
 
 export type TestRunner = 'gut' | 'gdunit4';
 
+/** What gdUnit4's command-line tool logs when its targets hold no test suite. */
+const GDUNIT_NO_SUITES = /No test suites found/i;
+
 export const TEST_RUNNERS: Record<TestRunner, { label: string; script: string; install: string }> = {
   gut: {
     label: 'GUT',
@@ -81,7 +84,7 @@ export function defaultTestDirs(projectPath: string): string[] {
   return found.length > 0 ? found : ['res://'];
 }
 
-/** The `.gd` files under `dirs` whose name contains `filter` (for gdUnit4, which has no file filter of its own). */
+/** The `.gd` / `.cs` files under `dirs` whose name contains `filter` (for gdUnit4, which has no file filter of its own). */
 export function findTestScripts(projectPath: string, dirs: string[], filter: string): string[] {
   const out: string[] = [];
   const walk = (res: string): void => {
@@ -95,7 +98,7 @@ export function findTestScripts(projectPath: string, dirs: string[], filter: str
       if (e.name.startsWith('.') || (res === 'res://' && e.name === 'addons')) continue;
       const child = res === 'res://' ? `res://${e.name}` : `${res}/${e.name}`;
       if (e.isDirectory()) walk(child);
-      else if (e.name.endsWith('.gd') && e.name.includes(filter)) out.push(child);
+      else if ((e.name.endsWith('.gd') || e.name.endsWith('.cs')) && e.name.includes(filter)) out.push(child);
     }
   };
   for (const d of dirs) walk(d);
@@ -169,7 +172,7 @@ export function noTestsMessage(runner: TestRunner, filter: string | undefined, d
     dirs.length > 0 ? ` in ${dirs.join(', ')}` : ' in the .gutconfig.json dirs',
     filter ? ` whose script name contains "${filter}"` : '',
   ].join('');
-  if (total > 0) return `No tests ran, so nothing was verified: all ${total} ${selection} were skipped (pending or risky).`;
+  if (total > 0) return `No tests ran, so nothing was verified: all ${total} ${selection} were skipped.`;
   return `No tests ran, so nothing was verified: no ${selection} were found. Check --filter and --dir.`;
 }
 
@@ -223,6 +226,8 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
   // GUT renames the report to junit_<timestamp>.xml when junit_xml_timestamp is on (.gutconfig.json; GUT reads any
   // -gjunit_xml_timestamp value as true): take the newest junit*.xml in this run's folder, which starts empty.
   const xmlFile = runner === 'gut' ? newestReport(runDir, /^junit.*\.xml$/) : newestReport(reportDir, /^results\.xml$/, 3);
+  // gdUnit4 finds no test suite in its targets: it says so and writes no report.
+  if (runner === 'gdunit4' && !xmlFile && GDUNIT_NO_SUITES.test(run.output)) return noTests(0);
   if (!xmlFile || !fs.existsSync(xmlFile)) {
     return fail(headlessFailure('test-run-error', `${TEST_RUNNERS[runner].label} wrote no JUnit report (exit ${run.exitCode}): no verdict.`));
   }

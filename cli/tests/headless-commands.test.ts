@@ -231,7 +231,7 @@ describe('runTests', () => {
     expect(allSkipped.message).toContain('all 1 GUT tests in res://test were skipped');
   });
 
-  it('refuses a gdUnit4 filter that matches no test script before starting Godot', async () => {
+  it('refuses a gdUnit4 filter that matches no test script before starting Godot, and a run that found no suite', async () => {
     fs.mkdirSync(path.join(project, 'addons', 'gdUnit4', 'bin'), { recursive: true });
     fs.writeFileSync(path.join(project, 'addons', 'gdUnit4', 'bin', 'GdUnitCmdTool.gd'), '');
     fs.mkdirSync(path.join(project, 'test'));
@@ -241,6 +241,10 @@ describe('runTests', () => {
     expect(r).toMatchObject({ kind: 'failure', reason: 'no-tests' });
     expect(r.message).toContain('whose script name contains "enemy"');
     expect(godot.calls).toHaveLength(0);
+
+    const noSuites = fakeDeps(() => ({ output: BANNER + 'No test suites found, abort test run!\n' }));
+    const r2 = await runTests({ projectPath: project, timeoutMs: 10_000, deps: noSuites.deps, skipImport: true, filter: 'player' });
+    expect(r2).toMatchObject({ kind: 'failure', reason: 'no-tests' });
   });
 
   it('fails on a suite-level failure with no failing case, and reports an interruption as such', async () => {

@@ -8,7 +8,7 @@ All notable changes to `godot-cli` are documented in this file.
   script, or every test was skipped) it exits `6` with the new error code `NO_TESTS_RAN` (was `TEST_RUN_ERROR` with
   "No tests ran: no verdict", and an all-skipped run passed with `0`); the message echoes the runner, `--dir` and
   `--filter`, and `data.filter` carries the filter. A gdUnit4 `--filter` that matches no test script is refused before
-  Godot starts (it used to start gdUnit4 with no test to run).
+  Godot starts (it used to start gdUnit4 with no test to run); `--filter` now matches gdUnit4 C# suites (`.cs`) too.
 - **ReflectorNet is retired.** `install-plugin` and `update` remove `com.IvanMurzak.ReflectorNet` from the project's `.csproj`
   (its types are part of `com.IvanMurzak.McpPlugin` now, under the same namespaces; a project with both has every type twice
   and fails with `CS0433`) and add `com.IvanMurzak.McpPlugin.Rql`. They say what they removed, and name the extension packages
