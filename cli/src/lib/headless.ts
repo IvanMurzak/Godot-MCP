@@ -20,6 +20,7 @@ export type HeadlessFailureReason =
   | 'export-failed'
   | 'tests-failed'
   | 'test-run-error'
+  | 'no-tests'
   | 'interrupted';
 
 /** One Godot / dotnet process a headless command ran. */

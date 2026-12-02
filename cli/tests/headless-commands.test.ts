@@ -213,9 +213,34 @@ describe('runTests', () => {
     const noXml = fakeDeps(gutWrites(null));
     expect(await runTests({ projectPath: project, timeoutMs: 10_000, deps: noXml.deps, skipImport: true })).toMatchObject({ reason: 'test-run-error' });
     const empty = fakeDeps(gutWrites('<testsuites></testsuites>'));
-    expect(await runTests({ projectPath: project, timeoutMs: 10_000, deps: empty.deps, skipImport: true })).toMatchObject({ reason: 'test-run-error' });
+    expect(await runTests({ projectPath: project, timeoutMs: 10_000, deps: empty.deps, skipImport: true })).toMatchObject({ reason: 'no-tests' });
     const hung = fakeDeps(() => ({ timedOut: true, exitCode: null }));
     expect(await runTests({ projectPath: project, timeoutMs: 10_000, deps: hung.deps, skipImport: true })).toMatchObject({ reason: 'timeout' });
+  });
+
+  it('says nothing was verified when no test ran or every test was skipped, echoing the selection', async () => {
+    installGut();
+    const empty = fakeDeps(gutWrites('<testsuites></testsuites>'));
+    const none = await runTests({ projectPath: project, timeoutMs: 10_000, deps: empty.deps, skipImport: true, filter: 'nope' });
+    expect(none).toMatchObject({ kind: 'failure', reason: 'no-tests' });
+    expect(none.message).toBe('No tests ran, so nothing was verified: no GUT tests in res://test whose script name contains "nope" were found. Check --filter and --dir.');
+
+    const skipped = fakeDeps(gutWrites('<testsuites><testsuite name="t"><testcase name="a"><skipped/></testcase></testsuite></testsuites>'));
+    const allSkipped = await runTests({ projectPath: project, timeoutMs: 10_000, deps: skipped.deps, skipImport: true });
+    expect(allSkipped).toMatchObject({ kind: 'failure', reason: 'no-tests' });
+    expect(allSkipped.message).toContain('all 1 GUT tests in res://test were skipped');
+  });
+
+  it('refuses a gdUnit4 filter that matches no test script before starting Godot', async () => {
+    fs.mkdirSync(path.join(project, 'addons', 'gdUnit4', 'bin'), { recursive: true });
+    fs.writeFileSync(path.join(project, 'addons', 'gdUnit4', 'bin', 'GdUnitCmdTool.gd'), '');
+    fs.mkdirSync(path.join(project, 'test'));
+    fs.writeFileSync(path.join(project, 'test', 'player_test.gd'), '');
+    const godot = fakeDeps();
+    const r = await runTests({ projectPath: project, timeoutMs: 10_000, deps: godot.deps, skipImport: true, filter: 'enemy' });
+    expect(r).toMatchObject({ kind: 'failure', reason: 'no-tests' });
+    expect(r.message).toContain('whose script name contains "enemy"');
+    expect(godot.calls).toHaveLength(0);
   });
 
   it('fails on a suite-level failure with no failing case, and reports an interruption as such', async () => {

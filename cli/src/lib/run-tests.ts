@@ -102,14 +102,20 @@ export function findTestScripts(projectPath: string, dirs: string[], filter: str
   return out.sort();
 }
 
+/** The test dirs a run searches: `dirs`, else the defaults; none for GUT with a .gutconfig.json (its own dirs). */
+export function testDirs(runner: TestRunner, projectPath: string, dirs?: string[]): string[] {
+  if (dirs) return dirs;
+  if (runner === 'gut' && fs.existsSync(path.join(projectPath, '.gutconfig.json'))) return [];
+  return defaultTestDirs(projectPath);
+}
+
 /** The runner's command line (after `--headless --path <project>`). */
 export function runnerArgs(
   runner: TestRunner,
   options: { projectPath: string; dirs?: string[]; filter?: string; junitFile: string; reportDir: string },
 ): string[] {
+  const dirs = testDirs(runner, options.projectPath, options.dirs);
   if (runner === 'gut') {
-    const hasConfig = fs.existsSync(path.join(options.projectPath, '.gutconfig.json'));
-    const dirs = options.dirs ?? (hasConfig ? [] : defaultTestDirs(options.projectPath));
     return [
       '-s', `res://${TEST_RUNNERS.gut.script}`,
       '-gexit',
@@ -119,7 +125,6 @@ export function runnerArgs(
       `-gjunit_xml_file=${options.junitFile}`,
     ];
   }
-  const dirs = options.dirs ?? defaultTestDirs(options.projectPath);
   const targets = options.filter ? findTestScripts(options.projectPath, dirs, options.filter) : dirs;
   return [
     '-s', `res://${TEST_RUNNERS.gdunit4.script}`,
@@ -157,6 +162,17 @@ export function newestReport(root: string, nameRe: RegExp, maxDepth = 0): string
   return best?.file;
 }
 
+/** Why a run verified nothing, with the runner, the dirs and the filter echoed so the caller can correct them. */
+export function noTestsMessage(runner: TestRunner, filter: string | undefined, dirs: string[], total: number): string {
+  const selection = [
+    `${TEST_RUNNERS[runner].label} tests`,
+    dirs.length > 0 ? ` in ${dirs.join(', ')}` : ' in the .gutconfig.json dirs',
+    filter ? ` whose script name contains "${filter}"` : '',
+  ].join('');
+  if (total > 0) return `No tests ran, so nothing was verified: all ${total} ${selection} were skipped (pending or risky).`;
+  return `No tests ran, so nothing was verified: no ${selection} were found. Check --filter and --dir.`;
+}
+
 export async function runTests(options: RunTestsOptions): Promise<RunTestsResult> {
   const projectPath = path.resolve(options.projectPath);
   // Before prepareHeadless: a missing runner is reported without looking for a binary or an open editor.
@@ -184,6 +200,12 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
   const report: TestsReport = { projectPath: ctx.projectPath, runner, steps: ctx.steps, loadErrors: [] };
   const fail = (failure: HeadlessFailure): RunTestsResult => ({ ...failure, ...report });
 
+  const args = runnerArgs(runner, { projectPath: ctx.projectPath, ...(dirs ? { dirs } : {}), ...(options.filter ? { filter: options.filter } : {}), junitFile, reportDir });
+  const noTests = (total: number): RunTestsResult =>
+    fail(headlessFailure('no-tests', noTestsMessage(runner, options.filter, testDirs(runner, ctx.projectPath, dirs), total)));
+  // gdUnit4 gets the filter as the matching scripts: none means there is nothing to run.
+  if (runner === 'gdunit4' && options.filter && !args.includes('-a')) return noTests(0);
+
   if (!options.skipImport) {
     progress('Importing the project (godot --headless --import)...');
     const imported = await runImportStep(ctx);
@@ -191,7 +213,7 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
   }
 
   progress(`Running ${TEST_RUNNERS[runner].label} tests...`);
-  const run = await runGodotStep(ctx, 'test', runnerArgs(runner, { projectPath: ctx.projectPath, ...(dirs ? { dirs } : {}), ...(options.filter ? { filter: options.filter } : {}), junitFile, reportDir }));
+  const run = await runGodotStep(ctx, 'test', args);
   report.loadErrors = parseGodotLog(run.output).filter((d) => d.severity === 'error' && d.source === 'gdscript' && d.phase === 'load' && !d.file?.startsWith('res://addons/'));
   const stopped = stoppedRun(run, `The ${TEST_RUNNERS[runner].label} run`);
   if (stopped) return fail(stopped);
@@ -217,6 +239,6 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
   if (report.loadErrors.length > 0) {
     return fail(headlessFailure('test-run-error', `${report.loadErrors.length} test script(s) failed to load, so their tests never ran.`));
   }
-  if (tests === 0) return fail(headlessFailure('test-run-error', 'No tests ran: no verdict.'));
+  if (report.report.passed === 0) return noTests(tests);
   return { kind: 'success', success: true, ...report };
 }
