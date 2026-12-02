@@ -15,10 +15,10 @@
     McpPlugin.Rql is its RQL layer, always at the same version.
   -->
   <ItemGroup>
-    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="9.0.0" />
-    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="9.0.0" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="9.0.1" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="9.0.1" />
     <!-- RQL is the value layer of every tool, in the editor and in a game (GodotMcpRuntime), so it ships in exports too. -->
-    <PackageReference Include="com.IvanMurzak.Rql" Version="0.6.0" />
+    <PackageReference Include="com.IvanMurzak.Rql" Version="0.6.1" />
   </ItemGroup>
 
   <!--
