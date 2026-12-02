@@ -63,7 +63,7 @@ godot-cli rql 'nodes | where name starts-with "Tree" | count'
 - **`export <preset> <output>`** — プリセットをヘッドレスでエクスポートします(`--debug`、`--pack`)。事前にエクスポートテンプレートを、事後に出力を確認します。Web プリセットは同じバージョンの標準(非 .NET)エディターで実行されます。
 - **`run-script <script> [args...]`** — 単発の `SceneTree` GDScript を実行します(`godot --headless -s`)。`quit(0)` のあとでのみ終了コード 0 になります。
 - **`commands`** — 全コマンド、その引数とオプション、終了コードの機械可読なマニフェスト(`--format json`)。
-- **`tools [name]`** — エディターの AI ツール(MCP `tools/list`。応答するエディターがなければヘッドレスエディターを起動し、一覧を git で無視される `.ai-game-dev/tools.json` にキャッシュ)。名前を指定すると、その説明、引数、`run-tool` 呼び出しの例を表示します。`--refresh` はエディターに再度問い合わせ、`--no-start` はキャッシュまたは組み込みの一覧を使います。
+- **`tools [name]`** — エディターの AI ツール(MCP `tools/list`。応答するエディターがなければヘッドレスエディターを起動し、一覧を git で無視される `.ai-game-dev/tools.json` にキャッシュ)。各ツールには MCP の動作ヒントから `[read-only]`、`[modifies]`、`[destructive]` の印が付きます(`--format json` では `annotations` として出力)。名前を指定すると、その説明、動作ヒント、引数、`run-tool` 呼び出しの例を表示します。`--refresh` はエディターに再度問い合わせ、`--no-start` はキャッシュまたは組み込みの一覧を使います。
 - **`status [path]`** — プロジェクトで起動中の Godot エディターを検出し、MCP サーバーのヘルスを確認します。
 - **`wait-for-ready [path]`** — MCP サーバーが `ping` に応答するまでポーリングします。
 - **`login [path]`** — OAuth 2.1 デバイス認可フロー(RFC 8628)で ai-game.dev クラウドに認証します。ブラウザを開き、エディタープラグインが自動で採用するクラウド資格情報を共有マシンストア(`~/.ai-game-dev/credentials.json`)に保存します。`--project` / `--base-url` / `--force` / `--tools-only` / `--yes` フラグは後述の `login` セクションを参照してください。
