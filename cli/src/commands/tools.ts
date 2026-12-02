@@ -9,6 +9,7 @@ import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 import { ensureEditor } from '../lib/session.js';
 import {
+  behaviourLabel,
   exampleCall,
   listToolsLive,
   offlineTools,
@@ -110,6 +111,10 @@ export const toolsCommand = addFormatOption(
     if (!output.machine) {
       ui.heading(tool.name);
       console.log(tool.description);
+      if (tool.annotations) {
+        const hints = Object.entries(tool.annotations).map(([key, value]) => `${key}=${value}`).join(', ');
+        console.log(`\nBehaviour: ${behaviourLabel(tool.annotations) ?? 'not declared'} (${hints})`);
+      }
       const props = tool.inputSchema?.properties ?? {};
       const required = new Set(tool.inputSchema?.required ?? []);
       if (Object.keys(props).length > 0) {
@@ -129,9 +134,15 @@ export const toolsCommand = addFormatOption(
   }
 
   if (!output.machine) {
-    for (const t of tools) console.log(`${t.name.padEnd(28)} ${firstSentence(t.description)}`);
+    if (tools.some((t) => t.annotations)) {
+      console.log('[read-only] never changes the project; [modifies] changes it; [destructive] may delete or overwrite (MCP tool hints).\n');
+    }
+    for (const t of tools) {
+      const label = behaviourLabel(t.annotations);
+      console.log(`${t.name.padEnd(28)} ${label ? `[${label}] ` : ''}${firstSentence(t.description)}`);
+    }
     console.log('');
     console.log(`${tools.length} tools (${source}). Details and an example call: godot-cli tools <name>. Run one: godot-cli run-tool <name> --input '{...}'.`);
   }
-  return output.finish(ExitCode.Success, { source, tools: tools.map((t) => ({ name: t.name, description: t.description })) });
+  return output.finish(ExitCode.Success, { source, tools: tools.map((t) => ({ name: t.name, description: t.description, ...(t.annotations ? { annotations: t.annotations } : {}) })) });
 });
