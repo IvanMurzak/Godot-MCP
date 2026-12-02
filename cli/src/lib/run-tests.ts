@@ -200,10 +200,11 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
   const report: TestsReport = { projectPath: ctx.projectPath, runner, steps: ctx.steps, loadErrors: [] };
   const fail = (failure: HeadlessFailure): RunTestsResult => ({ ...failure, ...report });
 
-  const args = runnerArgs(runner, { projectPath: ctx.projectPath, ...(dirs ? { dirs } : {}), ...(options.filter ? { filter: options.filter } : {}), junitFile, reportDir });
+  const searchDirs = testDirs(runner, ctx.projectPath, dirs);
+  const args = runnerArgs(runner, { projectPath: ctx.projectPath, dirs: searchDirs, ...(options.filter ? { filter: options.filter } : {}), junitFile, reportDir });
   const noTests = (total: number): RunTestsResult =>
-    fail(headlessFailure('no-tests', noTestsMessage(runner, options.filter, testDirs(runner, ctx.projectPath, dirs), total)));
-  // gdUnit4 gets the filter as the matching scripts: none means there is nothing to run.
+    fail(headlessFailure('no-tests', noTestsMessage(runner, options.filter, searchDirs, total)));
+  // gdUnit4 gets the filter as the matching scripts, one `-a` each: no `-a` means no script matched, nothing to run.
   if (runner === 'gdunit4' && options.filter && !args.includes('-a')) return noTests(0);
 
   if (!options.skipImport) {
@@ -232,13 +233,13 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
     return fail(headlessFailure('test-run-error', `Unreadable JUnit report ${xmlFile}: ${err instanceof Error ? err.message : String(err)}`));
   }
 
-  const { failures, errors, tests, suiteFailures } = report.report;
+  const { failures, errors, tests, passed, suiteFailures } = report.report;
   if (failures + errors > 0) return fail(headlessFailure('tests-failed', `${failures + errors} of ${tests} test(s) failed.`));
   // A suite-level setup/teardown failure leaves every case passing.
   if (suiteFailures > 0) return fail(headlessFailure('tests-failed', `${suiteFailures} suite-level failure(s) (setup/teardown) although no test case failed.`));
   if (report.loadErrors.length > 0) {
     return fail(headlessFailure('test-run-error', `${report.loadErrors.length} test script(s) failed to load, so their tests never ran.`));
   }
-  if (report.report.passed === 0) return noTests(tests);
+  if (passed === 0) return noTests(tests);
   return { kind: 'success', success: true, ...report };
 }
