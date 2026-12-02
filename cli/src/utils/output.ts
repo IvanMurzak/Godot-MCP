@@ -32,6 +32,7 @@ export type ErrorCode =
   | 'AWAITING_INPUT'
   | 'TESTS_FAILED'
   | 'TEST_RUN_ERROR'
+  | 'NO_TESTS_RAN'
   | 'COMPILATION_FAILED'
   | 'SCRIPT_ERRORS'
   | 'IMPORT_FAILED'

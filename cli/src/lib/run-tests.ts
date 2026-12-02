@@ -23,6 +23,9 @@ import { isGodotProjectRoot } from '../utils/project-godot.js';
 
 export type TestRunner = 'gut' | 'gdunit4';
 
+/** What gdUnit4's command-line tool logs when its targets hold no test suite. */
+const GDUNIT_NO_SUITES = /No test suites found/i;
+
 export const TEST_RUNNERS: Record<TestRunner, { label: string; script: string; install: string }> = {
   gut: {
     label: 'GUT',
@@ -81,7 +84,7 @@ export function defaultTestDirs(projectPath: string): string[] {
   return found.length > 0 ? found : ['res://'];
 }
 
-/** The `.gd` files under `dirs` whose name contains `filter` (for gdUnit4, which has no file filter of its own). */
+/** The `.gd` / `.cs` files under `dirs` whose name contains `filter` (for gdUnit4, which has no file filter of its own). */
 export function findTestScripts(projectPath: string, dirs: string[], filter: string): string[] {
   const out: string[] = [];
   const walk = (res: string): void => {
@@ -95,11 +98,18 @@ export function findTestScripts(projectPath: string, dirs: string[], filter: str
       if (e.name.startsWith('.') || (res === 'res://' && e.name === 'addons')) continue;
       const child = res === 'res://' ? `res://${e.name}` : `${res}/${e.name}`;
       if (e.isDirectory()) walk(child);
-      else if (e.name.endsWith('.gd') && e.name.includes(filter)) out.push(child);
+      else if ((e.name.endsWith('.gd') || e.name.endsWith('.cs')) && e.name.includes(filter)) out.push(child);
     }
   };
   for (const d of dirs) walk(d);
   return out.sort();
+}
+
+/** The test dirs a run searches: `dirs`, else the defaults; none for GUT with a .gutconfig.json (its own dirs). */
+export function testDirs(runner: TestRunner, projectPath: string, dirs?: string[]): string[] {
+  if (dirs) return dirs;
+  if (runner === 'gut' && fs.existsSync(path.join(projectPath, '.gutconfig.json'))) return [];
+  return defaultTestDirs(projectPath);
 }
 
 /** The runner's command line (after `--headless --path <project>`). */
@@ -107,9 +117,8 @@ export function runnerArgs(
   runner: TestRunner,
   options: { projectPath: string; dirs?: string[]; filter?: string; junitFile: string; reportDir: string },
 ): string[] {
+  const dirs = testDirs(runner, options.projectPath, options.dirs);
   if (runner === 'gut') {
-    const hasConfig = fs.existsSync(path.join(options.projectPath, '.gutconfig.json'));
-    const dirs = options.dirs ?? (hasConfig ? [] : defaultTestDirs(options.projectPath));
     return [
       '-s', `res://${TEST_RUNNERS.gut.script}`,
       '-gexit',
@@ -119,7 +128,6 @@ export function runnerArgs(
       `-gjunit_xml_file=${options.junitFile}`,
     ];
   }
-  const dirs = options.dirs ?? defaultTestDirs(options.projectPath);
   const targets = options.filter ? findTestScripts(options.projectPath, dirs, options.filter) : dirs;
   return [
     '-s', `res://${TEST_RUNNERS.gdunit4.script}`,
@@ -157,6 +165,17 @@ export function newestReport(root: string, nameRe: RegExp, maxDepth = 0): string
   return best?.file;
 }
 
+/** Why a run verified nothing, with the runner, the dirs and the filter echoed so the caller can correct them. */
+export function noTestsMessage(runner: TestRunner, filter: string | undefined, dirs: string[], total: number): string {
+  const selection = [
+    `${TEST_RUNNERS[runner].label} tests`,
+    dirs.length > 0 ? ` in ${dirs.join(', ')}` : ' in the .gutconfig.json dirs',
+    filter ? ` whose script name contains "${filter}"` : '',
+  ].join('');
+  if (total > 0) return `No tests ran, so nothing was verified: all ${total} ${selection} were skipped.`;
+  return `No tests ran, so nothing was verified: no ${selection} were found. Check --filter and --dir.`;
+}
+
 export async function runTests(options: RunTestsOptions): Promise<RunTestsResult> {
   const projectPath = path.resolve(options.projectPath);
   // Before prepareHeadless: a missing runner is reported without looking for a binary or an open editor.
@@ -184,6 +203,13 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
   const report: TestsReport = { projectPath: ctx.projectPath, runner, steps: ctx.steps, loadErrors: [] };
   const fail = (failure: HeadlessFailure): RunTestsResult => ({ ...failure, ...report });
 
+  const searchDirs = testDirs(runner, ctx.projectPath, dirs);
+  const args = runnerArgs(runner, { projectPath: ctx.projectPath, dirs: searchDirs, ...(options.filter ? { filter: options.filter } : {}), junitFile, reportDir });
+  const noTests = (total: number): RunTestsResult =>
+    fail(headlessFailure('no-tests', noTestsMessage(runner, options.filter, searchDirs, total)));
+  // gdUnit4 gets the filter as the matching scripts, one `-a` each: no `-a` means no script matched, nothing to run.
+  if (runner === 'gdunit4' && options.filter && !args.includes('-a')) return noTests(0);
+
   if (!options.skipImport) {
     progress('Importing the project (godot --headless --import)...');
     const imported = await runImportStep(ctx);
@@ -191,7 +217,7 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
   }
 
   progress(`Running ${TEST_RUNNERS[runner].label} tests...`);
-  const run = await runGodotStep(ctx, 'test', runnerArgs(runner, { projectPath: ctx.projectPath, ...(dirs ? { dirs } : {}), ...(options.filter ? { filter: options.filter } : {}), junitFile, reportDir }));
+  const run = await runGodotStep(ctx, 'test', args);
   report.loadErrors = parseGodotLog(run.output).filter((d) => d.severity === 'error' && d.source === 'gdscript' && d.phase === 'load' && !d.file?.startsWith('res://addons/'));
   const stopped = stoppedRun(run, `The ${TEST_RUNNERS[runner].label} run`);
   if (stopped) return fail(stopped);
@@ -200,6 +226,8 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
   // GUT renames the report to junit_<timestamp>.xml when junit_xml_timestamp is on (.gutconfig.json; GUT reads any
   // -gjunit_xml_timestamp value as true): take the newest junit*.xml in this run's folder, which starts empty.
   const xmlFile = runner === 'gut' ? newestReport(runDir, /^junit.*\.xml$/) : newestReport(reportDir, /^results\.xml$/, 3);
+  // gdUnit4 finds no test suite in its targets: it says so and writes no report.
+  if (runner === 'gdunit4' && !xmlFile && GDUNIT_NO_SUITES.test(run.output)) return noTests(0);
   if (!xmlFile || !fs.existsSync(xmlFile)) {
     return fail(headlessFailure('test-run-error', `${TEST_RUNNERS[runner].label} wrote no JUnit report (exit ${run.exitCode}): no verdict.`));
   }
@@ -210,13 +238,13 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
     return fail(headlessFailure('test-run-error', `Unreadable JUnit report ${xmlFile}: ${err instanceof Error ? err.message : String(err)}`));
   }
 
-  const { failures, errors, tests, suiteFailures } = report.report;
+  const { failures, errors, tests, passed, suiteFailures } = report.report;
   if (failures + errors > 0) return fail(headlessFailure('tests-failed', `${failures + errors} of ${tests} test(s) failed.`));
   // A suite-level setup/teardown failure leaves every case passing.
   if (suiteFailures > 0) return fail(headlessFailure('tests-failed', `${suiteFailures} suite-level failure(s) (setup/teardown) although no test case failed.`));
   if (report.loadErrors.length > 0) {
     return fail(headlessFailure('test-run-error', `${report.loadErrors.length} test script(s) failed to load, so their tests never ran.`));
   }
-  if (tests === 0) return fail(headlessFailure('test-run-error', 'No tests ran: no verdict.'));
+  if (passed === 0) return noTests(tests);
   return { kind: 'success', success: true, ...report };
 }
