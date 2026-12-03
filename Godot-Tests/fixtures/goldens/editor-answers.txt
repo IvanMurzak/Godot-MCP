@@ -12230,7 +12230,7 @@ exotic ExoticHandles refuses {Token: {}}
 exotic ExoticHandles gives no handle
   Give {} -> Success: {Good:1}
 exotic IntPtr refuses 5
-  Take {"value": "5"} -> Error: Parameter validation failed for tool 'Take': 'value': expected IntPtr. Expected IntPtr {}
+  Take {"value": "5"} -> Error: Parameter validation failed for tool 'Take': 'value': IntPtr is excluded by the host. Expected IntPtr {}
 exotic ExoticPicky refuses [1, 2]
   Take {"value": "[1, 2]"} -> Error: Parameter validation failed for tool 'Take': 'value': adding to ExoticPicky failed: only one. Expected [int]
 exotic int[,,] refuses [[1]]
@@ -12423,9 +12423,9 @@ exotic Variant gives a part of a long chain
 exotic AnimationPlayer: a paused one keeps its position
   Take {"value": "ref(\u0022AnimationPlayer#n\u0022).CurrentAnimationPosition"} -> Success: ok
 exotic Variant refuses {variantType: "Signal", value: "ready"}
-  Take {"value": "{variantType: \u0022Signal\u0022, value: \u0022ready\u0022}"} -> Error: Parameter validation failed for tool 'Take': 'value': 'value': expected Signal. Expected Variant — Variant: any value (number — a whole number on its own is an int —, text, bool, vector, color, object, list, map); another type by name: {variantType: "Vector3", value: [1, 2, 3]}
+  Take {"value": "{variantType: \u0022Signal\u0022, value: \u0022ready\u0022}"} -> Error: Parameter validation failed for tool 'Take': 'value': 'value': Signal is excluded by the host. Expected Variant — Variant: any value (number — a whole number on its own is an int —, text, bool, vector, color, object, list, map); another type by name: {variantType: "Vector3", value: [1, 2, 3]}
 exotic Variant refuses {variantType: "Signal", value: 5}
-  Take {"value": "{variantType: \u0022Signal\u0022, value: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': 'value': expected Signal. Expected Variant — Variant: any value (number — a whole number on its own is an int —, text, bool, vector, color, object, list, map); another type by name: {variantType: "Vector3", value: [1, 2, 3]}
+  Take {"value": "{variantType: \u0022Signal\u0022, value: 5}"} -> Error: Parameter validation failed for tool 'Take': 'value': 'value': Signal is excluded by the host. Expected Variant — Variant: any value (number — a whole number on its own is an int —, text, bool, vector, color, object, list, map); another type by name: {variantType: "Vector3", value: [1, 2, 3]}
 exotic Node3D.Quaternion takes no zero quaternion
 exotic Dictionary<string, Vector3> gives typed
   Give {} -> Success: {a:"(1, 2, 3)"}
@@ -12502,7 +12502,7 @@ exotic Signal refuses {}
 exotic EngineTypeBox<Signal> refuses {Value: {}}
   Take {"value": "{Value: {}}"} -> Error: Parameter validation failed for tool 'Take': 'value': EngineTypeBox<Signal> is excluded by the host. Expected EngineTypeBox<Signal> {}
 exotic Array<Signal> refuses [{}]
-  Take {"value": "[{}]"} -> Error: Parameter validation failed for tool 'Take': 'value': [0]: Signal is an engine object and cannot be built from an object literal; a signal is named by the node that has it (call Connect(signal, target, method)). Expected [Signal]
+  Take {"value": "[{}]"} -> Error: Parameter validation failed for tool 'Take': 'value': Array<Signal> is excluded by the host. Expected [Signal]
 exotic Callable refuses queue_free
   Take {"value": "queue_free"} -> Error: Parameter validation failed for tool 'Take': 'value': a Callable is written "<target>::<method>", e.g. "Player::_on_hit" (target: a node path, a res:// path or C… (434 characters, 8E23E9EBDF722A86)
 exotic EditorNode3DGizmoPlugin refuses {}
