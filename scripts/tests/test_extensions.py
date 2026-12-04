@@ -257,13 +257,13 @@ class SuiteGuards(unittest.TestCase):
             with self.subTest(level=level):
                 rejected = (f'{level}: [McpPlugin] McpToolManager: Error Response to AI:\n'
                             'error coercion-failed: Amount must be at least 1 (got 0)\n'
-                            '   at: void Godot.GD.PushWarning(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:366)\n')
+                            '   at: void Godot.GD.PushWarning(string) (GD.cs:366)\n')
                 log = 'boot\n' + rejected + 'later call\n'
                 self.assertFalse(any(extension_live.check_editor_log(log, failure_windows=[(1, 4)]).values()))
                 with self.assertRaisesRegex(ValueError, 'Unexpected tool error'):
                     extension_live.check_editor_log(log, failure_windows=[(4, 5)])  # outside its window
-                with self.assertRaisesRegex(ValueError, 'Unexpected tool error'):
-                    extension_live.check_editor_log('boot\n' + rejected * 2, failure_windows=[(1, 7)])  # two in one window
+                with self.assertRaisesRegex(ValueError, 'Unexpected tool error'):  # two in one window
+                    extension_live.check_editor_log('boot\n' + rejected * 2, failure_windows=[(1, 7)])
                 with self.assertRaisesRegex(ValueError, 'Unexpected tool error'):
                     extension_live.check_editor_log(log)
         with self.assertRaisesRegex(ValueError, 'left no error response'):
