@@ -266,6 +266,10 @@ class SuiteGuards(unittest.TestCase):
                     extension_live.check_editor_log('boot\n' + rejected * 2, failure_windows=[(1, 7)])
                 with self.assertRaisesRegex(ValueError, 'Unexpected tool error'):
                     extension_live.check_editor_log(log)
+        mixed = ('ERROR: [McpPlugin] McpToolManager: Error Response to AI:\nerror one\n'
+                 'WARNING: [McpPlugin] McpToolManager: Error Response to AI:\nerror two\n')
+        with self.assertRaisesRegex(ValueError, 'Unexpected tool error'):  # one of each level in one window
+            extension_live.check_editor_log(mixed, failure_windows=[(0, 4)])
         with self.assertRaisesRegex(ValueError, 'left no error response'):
             extension_live.check_editor_log('boot\n', failure_windows=[(0, 1)])
 
