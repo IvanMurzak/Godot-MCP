@@ -138,6 +138,10 @@ def stop(process):
     print('Stopped owned process tree PID', process.pid, flush=True)
 
 
+TOOL_ERROR_RESPONSE_HEADERS = {f'{level}: [McpPlugin] McpToolManager: Error Response to AI:'
+                               for level in ('ERROR', 'WARNING')}
+
+
 def check_editor_log(text, sdk=None, *, startup_lines=0, failure_windows=()):
     """Fail on script / assembly / engine errors. `failure_windows` are the [start, end) line ranges of the
     manifest's expectFailure calls: each must hold exactly one McpPlugin error response (the rejected value);
@@ -153,18 +157,21 @@ def check_editor_log(text, sdk=None, *, startup_lines=0, failure_windows=()):
         'ERROR: Condition "!tasks.has(p_task)" is true. Returning: canceled',
         'ERROR: Condition "!tasks.has(p_task)" is true.'}
     for index, line in enumerate(lines):
-        if not line.startswith('ERROR:'):
+        if not line.startswith(('ERROR:', 'WARNING:')):
             continue
         context = '\n'.join(lines[index:index + 20])
         # A manifest call marked expectFailure (a value the module must reject) is logged by McpPlugin as an
         # error response carrying the RQL error text; it is tolerated only inside that call's own log window.
-        if (line == 'ERROR: [McpPlugin] McpToolManager: Error Response to AI:'
+        # McpPlugin 9.1+ logs a refused value at Warning (push_warning prints WARNING:), 9.0 at Error.
+        if (line in TOOL_ERROR_RESPONSE_HEADERS
                 and index + 1 < len(lines) and lines[index + 1].startswith('error ')):
             window = next((i for i, (start, end) in enumerate(failure_windows) if start <= index < end), None)
             if window is None or window_hits[window]:
                 raise ValueError('Unexpected tool error response in combined editor log:\n' + context)
             window_hits[window] += 1
             continue
+        if line.startswith('WARNING:'):
+            continue  # any other warning is tolerated
         # Upstream godotengine/godot#103398: native cold-import progress UI
         # diagnostics in 4.4. Match only the exact native frames during startup;
         # the same messages during tool calls or script failures remain fatal.

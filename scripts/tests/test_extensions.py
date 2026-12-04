@@ -252,18 +252,29 @@ class SuiteGuards(unittest.TestCase):
             extension_live.check_editor_log('ERROR: Parameter "instance" is null.\ninstance_geometry_set_transparency')
 
     def test_expected_tool_error_is_allowed_only_in_its_own_call_window(self):
-        rejected = ('ERROR: [McpPlugin] McpToolManager: Error Response to AI:\n'
-                    'error coercion-failed: Amount must be at least 1 (got 0)\n')
-        log = 'boot\n' + rejected + 'later call\n'
-        self.assertFalse(any(extension_live.check_editor_log(log, failure_windows=[(1, 3)]).values()))
-        with self.assertRaisesRegex(ValueError, 'Unexpected tool error'):
-            extension_live.check_editor_log(log, failure_windows=[(3, 4)])  # outside its window
-        with self.assertRaisesRegex(ValueError, 'Unexpected tool error'):
-            extension_live.check_editor_log('boot\n' + rejected * 2, failure_windows=[(1, 5)])  # two in one window
+        # McpPlugin 9.0 logs the refused value at Error (ERROR:), 9.1+ at Warning (WARNING:): both count once.
+        for level in ('ERROR', 'WARNING'):
+            with self.subTest(level=level):
+                rejected = (f'{level}: [McpPlugin] McpToolManager: Error Response to AI:\n'
+                            'error coercion-failed: Amount must be at least 1 (got 0)\n'
+                            '   at: void Godot.GD.PushWarning(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:366)\n')
+                log = 'boot\n' + rejected + 'later call\n'
+                self.assertFalse(any(extension_live.check_editor_log(log, failure_windows=[(1, 4)]).values()))
+                with self.assertRaisesRegex(ValueError, 'Unexpected tool error'):
+                    extension_live.check_editor_log(log, failure_windows=[(4, 5)])  # outside its window
+                with self.assertRaisesRegex(ValueError, 'Unexpected tool error'):
+                    extension_live.check_editor_log('boot\n' + rejected * 2, failure_windows=[(1, 7)])  # two in one window
+                with self.assertRaisesRegex(ValueError, 'Unexpected tool error'):
+                    extension_live.check_editor_log(log)
         with self.assertRaisesRegex(ValueError, 'left no error response'):
             extension_live.check_editor_log('boot\n', failure_windows=[(0, 1)])
-        with self.assertRaisesRegex(ValueError, 'Unexpected tool error'):
-            extension_live.check_editor_log(log)
+
+    def test_other_warnings_are_ignored_and_do_not_fill_a_window(self):
+        log = ('WARNING: [McpPlugin] McpToolManager: Error Response to AI:\nnot an error line\n'
+               'WARNING: Some other editor warning\n   at: foo (bar.cpp:1)\n')
+        self.assertFalse(any(extension_live.check_editor_log(log).values()))
+        with self.assertRaisesRegex(ValueError, 'left no error response'):
+            extension_live.check_editor_log(log, failure_windows=[(0, 4)])
 
     def test_godot44_native_cold_import_is_reported_only_during_startup(self):
         error = ('ERROR: Do not use progress dialog (task) while flushing the message queue or using call_deferred()!\n'
