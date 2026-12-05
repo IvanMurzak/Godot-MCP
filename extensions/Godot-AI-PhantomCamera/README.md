@@ -31,6 +31,8 @@ godot-cli build /path/to/project
 ```
 
 The installer resolves the latest stable version from NuGet; use `--version <x.y.z>` to request an exact version.
+Without Node.js, run `dotnet add package com.IvanMurzak.Godot.MCP.PhantomCamera` in the folder that holds the project's `.csproj`, then `dotnet build`.
+In the editor, the **Extensions** section of the **AI Game Developer** dock installs it too.
 Packages contain C# source and build props, compiled against the project's own GodotSharp.
 Previous NuGet versions remain installable after the repository migration.
 
