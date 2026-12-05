@@ -76,29 +76,13 @@ Component releases never replace the core's GitHub `latest` release.
 
 ## Godot Asset Library
 
-Each component also carries `godot-mcp-<feature>-v<version>-assetlib.zip`, its `.sha256`,
-and `assetlib-submission.json` on the same independent GitHub release. The ZIP contains
-only that extension's C# sources, README, license and installation instructions under
-`addons/godot_mcp_extensions/<Feature>/`. It includes no core, sibling modules, DLLs,
-test projects or third-party addons. Godot MCP core must already be installed with its
-NuGet dependencies configured. Use the source ZIP or the extension's NuGet package in
-a project; installing both produces duplicate C# types.
-
-`release_extensions.yml` submits initial entries and later version edits through the
-Asset Library API using the existing `GODOT_ASSETLIB_USERNAME` and `GODOT_ASSETLIB_PASSWORD`
-repository secrets. `Custom` download URLs point at the selected component ZIP, not the
-monorepo source archive. The core's existing `assetlib-edit` release job is unchanged.
-
-Submissions require moderator approval. A receipt with `status: submitted` records a
-pending edit ID, not a public catalog entry. The publisher reconciles existing owned
-assets and pending edits before submitting, reuses matching submissions on retry, and
-does not duplicate or overwrite an in-review edit. Unchanged ZIPs and receipts are reused.
-The Train verifies their version, archive URL/digest and submission ID when the inventory's
-`assetLibrary` flag is enabled. Approval by Godot moderators remains external to the release.
-
-Every supported SDK compiles an additional consumer containing the extracted source ZIPs
-without extension NuGet references. The existing isolated NuGet consumers, sibling-reference
-canary and combined one-editor suite remain in place; the archive check launches no editor.
+Extensions are **not** submitted to the Godot Asset Library. The Asset Library moderators rejected
+the per-extension entries as asset spam and asked us to stop
+([#557](https://github.com/IvanMurzak/Godot-MCP/issues/557)): an extension is not a standalone asset,
+because it needs the core addon. Only the core addon has an Asset Library entry. Users install
+extensions with the in-editor **Extensions** dock, `godot-cli install-extension`, or
+`dotnet add package` (see the README's Extensions section). Do not add an Asset Library step to
+`release_extensions.yml`.
 
 The CLI and dock resolve each package's latest stable version from NuGet, independently of
 GitHub tags. Package IDs stay unchanged, so historical versions remain installable. Extensions

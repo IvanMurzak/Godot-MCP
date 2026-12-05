@@ -85,4 +85,6 @@ godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
 godot-cli build ./MyGodotProject
 ```
 
+Without Node.js, run `dotnet add package com.IvanMurzak.Godot.MCP.CSG` in the project folder, then `dotnet build`. It pins the current latest version instead of `Version="*"`, so run it again to update.
+
 The installer adds only the extension's NuGet package; install a required third-party addon into the project yourself. The dock's **Extensions** section has **Install All**. `godot-cli update` updates the addon and re-resolves floating extensions (`Version="*"`) to their latest versions; an extension you pinned to a version is kept. If an extension needs a newer McpPlugin than the addon pins, the restore fails with `NU1605` until you update the addon or pin the extension.

@@ -215,26 +215,74 @@ Details: [Connection and server](docs/connection.md) and [GameDev-MCP-Server REA
 
 ## Extensions
 
-Extensions are optional NuGet packages that extend RQL; they add no tools of their own.
+Extensions are optional NuGet packages that extend RQL; they add no tools of their own. They are not on the Godot Asset Library: install the Godot-MCP addon first (from the AssetLib tab or with `godot-cli`), then add extensions in whichever way suits you.
+
+1. **In the editor, no terminal.** Open the **AI Game Developer** dock, find the **Extensions** section, press **Install** on an extension (or **Install All**), then build the C# project (the **Build Project** button at the top right of the editor).
+2. **With `godot-cli`.** Adds the package reference to the project's `.csproj`:
+
+   ```bash
+   godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
+   godot-cli build ./MyGodotProject
+   ```
+
+3. **With the .NET CLI, no Node.js.** Run it in the folder that holds your project's `.csproj`:
+
+   ```bash
+   dotnet add package com.IvanMurzak.Godot.MCP.CSG
+   dotnet build
+   ```
+
+   `dotnet add package` pins the current latest version: run it again to update (`godot-cli update` only moves `Version="*"` references).
+
+| Extension | Adds | Package | Requires |
+| --- | --- | --- | --- |
+| [Animation](extensions/Godot-AI-Animation/README.md) | AnimationPlayer libraries, tracks and keys | `com.IvanMurzak.Godot.MCP.Animation` |  |
+| [Beehave](extensions/Godot-AI-Beehave/README.md) | Behaviour trees and their nodes | `com.IvanMurzak.Godot.MCP.Beehave` | [Beehave](https://github.com/bitbrain/beehave) addon |
+| [CSG](extensions/Godot-AI-CSG/README.md) | CSG shapes with validated dimensions | `com.IvanMurzak.Godot.MCP.CSG` |  |
+| [Dialogic](extensions/Godot-AI-Dialogic/README.md) | Timelines and characters | `com.IvanMurzak.Godot.MCP.Dialogic` | [Dialogic](https://github.com/dialogic-godot/dialogic) addon, Godot 4.4+ |
+| [GridMap](extensions/Godot-AI-GridMap/README.md) | GridMap settings, cell rows and cell editing | `com.IvanMurzak.Godot.MCP.GridMap` |  |
+| [Navigation](extensions/Godot-AI-Navigation/README.md) | Navigation agents, regions, links, baking | `com.IvanMurzak.Godot.MCP.Navigation` |  |
+| [Particles](extensions/Godot-AI-Particles/README.md) | GPU particles in 2D and 3D | `com.IvanMurzak.Godot.MCP.Particles` |  |
+| [PhantomCamera](extensions/Godot-AI-PhantomCamera/README.md) | Virtual cameras, follow and look-at | `com.IvanMurzak.Godot.MCP.PhantomCamera` | [Phantom Camera](https://github.com/ramokz/phantom-camera) addon, Godot 4.4+ |
+| [Terrain3D](extensions/Godot-AI-Terrain3D/README.md) | Terrain source, region size and materials | `com.IvanMurzak.Godot.MCP.Terrain3D` | [Terrain3D](https://github.com/TokisanGames/Terrain3D) addon, Godot 4.4+ |
+| [Tilemap](extensions/Godot-AI-Tilemap/README.md) | TileMapLayer cell rows and cell editing | `com.IvanMurzak.Godot.MCP.Tilemap` |  |
+
+An extension with a **Requires** entry works only once that third-party addon is installed and enabled in your project. Install it yourself (each is on the Godot Asset Library or its GitHub releases); Godot-MCP never downloads or bundles it.
+
+<details>
+<summary>Commands for every extension</summary>
+
+`godot-cli`:
 
 ```bash
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Animation ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Beehave ./MyGodotProject
 godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Dialogic ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.GridMap ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Navigation ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Particles ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.PhantomCamera ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Terrain3D ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Tilemap ./MyGodotProject
 ```
 
-| Extension | Adds | Requires |
-| --- | --- | --- |
-| [Animation](extensions/Godot-AI-Animation/README.md) | AnimationPlayer libraries, tracks and keys | |
-| [Beehave](extensions/Godot-AI-Beehave/README.md) | Behaviour trees and their nodes | [Beehave](https://github.com/bitbrain/beehave) addon |
-| [CSG](extensions/Godot-AI-CSG/README.md) | CSG shapes with validated dimensions | |
-| [Dialogic](extensions/Godot-AI-Dialogic/README.md) | Timelines and characters | [Dialogic](https://github.com/dialogic-godot/dialogic) addon, Godot 4.4+ |
-| [GridMap](extensions/Godot-AI-GridMap/README.md) | GridMap settings, cell rows and cell editing | |
-| [Navigation](extensions/Godot-AI-Navigation/README.md) | Navigation agents, regions, links, baking | |
-| [Particles](extensions/Godot-AI-Particles/README.md) | GPU particles in 2D and 3D | |
-| [PhantomCamera](extensions/Godot-AI-PhantomCamera/README.md) | Virtual cameras, follow and look-at | [Phantom Camera](https://github.com/ramokz/phantom-camera) addon, Godot 4.4+ |
-| [Terrain3D](extensions/Godot-AI-Terrain3D/README.md) | Terrain source, region size and materials | [Terrain3D](https://github.com/TokisanGames/Terrain3D) addon, Godot 4.4+ |
-| [Tilemap](extensions/Godot-AI-Tilemap/README.md) | TileMapLayer cell rows and cell editing | |
+.NET CLI:
 
-Install a required third-party addon into the project yourself; the dock's **Extensions** section can install them all.
+```bash
+dotnet add package com.IvanMurzak.Godot.MCP.Animation
+dotnet add package com.IvanMurzak.Godot.MCP.Beehave
+dotnet add package com.IvanMurzak.Godot.MCP.CSG
+dotnet add package com.IvanMurzak.Godot.MCP.Dialogic
+dotnet add package com.IvanMurzak.Godot.MCP.GridMap
+dotnet add package com.IvanMurzak.Godot.MCP.Navigation
+dotnet add package com.IvanMurzak.Godot.MCP.Particles
+dotnet add package com.IvanMurzak.Godot.MCP.PhantomCamera
+dotnet add package com.IvanMurzak.Godot.MCP.Terrain3D
+dotnet add package com.IvanMurzak.Godot.MCP.Tilemap
+```
+
+</details>
 
 ## Documentation
 
