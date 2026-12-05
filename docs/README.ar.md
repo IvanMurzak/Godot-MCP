@@ -261,7 +261,7 @@ godot-cli tools               # list the editor's tools
 
 الامتدادات حزم NuGet اختيارية توسّع RQL؛ ولا تضيف أدوات خاصة بها. وهي غير منشورة في Godot Asset Library: ثبّت إضافة Godot-MCP أولًا (من تبويب AssetLib أو باستخدام `godot-cli`)، ثم أضف الامتدادات بالطريقة التي تناسبك.
 
-**1. داخل المحرر، بلا طرفية.** افتح لوحة **AI Game Developer**، وفي قسم **Extensions** اضغط **Install** على الامتداد (أو **Install all**)، ثم ابنِ مشروع C# (زر **Build** أعلى يمين المحرر).
+**1. داخل المحرر، بلا طرفية.** افتح لوحة **AI Game Developer**، وفي قسم **Extensions** اضغط **Install** على الامتداد (أو **Install All**)، ثم ابنِ مشروع C# (زر **Build Project** أعلى يمين المحرر).
 
 **2. باستخدام `godot-cli`.** يضيف مرجع الحزمة إلى ملف `.csproj` الخاص بالمشروع:
 
@@ -284,6 +284,8 @@ dotnet build
 ```
 
 <div dir="rtl">
+
+يثبّت `dotnet add package` أحدث إصدار حالي: شغّله مجددًا للتحديث (لا يحدّث `godot-cli update` إلا المراجع `Version="*"`).
 
 | الامتداد | ما يضيفه | الحزمة | المتطلبات |
 | --- | --- | --- | --- |

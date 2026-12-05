@@ -227,7 +227,7 @@ Detalles: [Conexión y servidor](connection.es.md) y el [README de GameDev-MCP-S
 
 Las extensiones son paquetes NuGet opcionales que amplían RQL; no añaden herramientas propias. No están en la Godot Asset Library: instala primero el addon Godot-MCP (desde la pestaña AssetLib o con `godot-cli`) y luego añade extensiones de la forma que prefieras.
 
-1. **En el editor, sin terminal.** Abre el dock **AI Game Developer**, busca la sección **Extensions**, pulsa **Install** en una extensión (o **Install all**) y compila el proyecto C# (el botón **Build** arriba a la derecha del editor).
+1. **En el editor, sin terminal.** Abre el dock **AI Game Developer**, busca la sección **Extensions**, pulsa **Install** en una extensión (o **Install All**) y compila el proyecto C# (el botón **Build Project** arriba a la derecha del editor).
 2. **Con `godot-cli`.** Añade la referencia del paquete al `.csproj` del proyecto:
 
    ```bash
@@ -241,6 +241,8 @@ Las extensiones son paquetes NuGet opcionales que amplían RQL; no añaden herra
    dotnet add package com.IvanMurzak.Godot.MCP.CSG
    dotnet build
    ```
+
+   `dotnet add package` fija la última versión actual: vuelve a ejecutarlo para actualizar (`godot-cli update` solo mueve las referencias `Version="*"`).
 
 | Extensión | Añade | Paquete | Requiere |
 | --- | --- | --- | --- |

@@ -227,7 +227,7 @@ godot-cli tools               # エディターのツール一覧
 
 拡張は RQL を拡張するオプションの NuGet パッケージで、独自のツールは追加しません。拡張は Godot Asset Library では公開していません。まず Godot-MCP アドオンを（AssetLib タブまたは `godot-cli` で）インストールし、その後お好みの方法で拡張を追加してください。
 
-1. **エディター内で（ターミナル不要）。** **AI Game Developer** ドックの **Extensions** セクションで拡張の **Install**（または **Install all**）を押し、C# プロジェクトをビルドします（エディター右上の **Build** ボタン）。
+1. **エディター内で（ターミナル不要）。** **AI Game Developer** ドックの **Extensions** セクションで拡張の **Install**（または **Install All**）を押し、C# プロジェクトをビルドします（エディター右上の **Build Project** ボタン）。
 2. **`godot-cli` で。** プロジェクトの `.csproj` にパッケージ参照を追加します：
 
    ```bash
@@ -241,6 +241,8 @@ godot-cli tools               # エディターのツール一覧
    dotnet add package com.IvanMurzak.Godot.MCP.CSG
    dotnet build
    ```
+
+   `dotnet add package` はその時点の最新バージョンに固定します。更新するにはもう一度実行してください（`godot-cli update` が更新するのは `Version="*"` の参照だけです）。
 
 | 拡張 | 追加するもの | パッケージ | 必要なもの |
 | --- | --- | --- | --- |

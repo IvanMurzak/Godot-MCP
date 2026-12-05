@@ -82,7 +82,10 @@ global-packages folder.
 Optional extensions add RQL support for Animation, Beehave, CSG, Dialogic, GridMap, Navigation,
 Particles, Phantom Camera, Terrain3D and Tilemap. They are NuGet packages, not separate Asset Library
 entries: install them from the Extensions section of the AI Game Developer dock, with godot-cli
-install-extension, or with dotnet add package com.IvanMurzak.Godot.MCP.<Name>, then build the C# project.
+install-extension, or with dotnet add package and the package ID (for example com.IvanMurzak.Godot.MCP.CSG),
+then build the C# project. The dock lists them only when the project's .csproj also embeds
+addons/godot_mcp/extensions.catalog.json as an EmbeddedResource with LogicalName Godot-MCP.extensions.catalog.json
+(godot-cli install-plugin adds it; see the install guide).
 
 Full documentation, the complete tool list, and connection setup:
 https://github.com/IvanMurzak/Godot-MCP

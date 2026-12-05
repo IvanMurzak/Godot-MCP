@@ -217,7 +217,7 @@ Details: [Connection and server](docs/connection.md) and [GameDev-MCP-Server REA
 
 Extensions are optional NuGet packages that extend RQL; they add no tools of their own. They are not on the Godot Asset Library: install the Godot-MCP addon first (from the AssetLib tab or with `godot-cli`), then add extensions in whichever way suits you.
 
-1. **In the editor, no terminal.** Open the **AI Game Developer** dock, find the **Extensions** section, press **Install** on an extension (or **Install all**), then build the C# project (the **Build** button at the top right of the editor).
+1. **In the editor, no terminal.** Open the **AI Game Developer** dock, find the **Extensions** section, press **Install** on an extension (or **Install All**), then build the C# project (the **Build Project** button at the top right of the editor).
 2. **With `godot-cli`.** Adds the package reference to the project's `.csproj`:
 
    ```bash
@@ -231,6 +231,8 @@ Extensions are optional NuGet packages that extend RQL; they add no tools of the
    dotnet add package com.IvanMurzak.Godot.MCP.CSG
    dotnet build
    ```
+
+   `dotnet add package` pins the current latest version: run it again to update (`godot-cli update` only moves `Version="*"` references).
 
 | Extension | Adds | Package | Requires |
 | --- | --- | --- | --- |

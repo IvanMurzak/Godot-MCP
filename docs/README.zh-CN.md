@@ -227,7 +227,7 @@ godot-cli tools               # 列出编辑器的工具
 
 扩展是可选的 NuGet 包，用于扩展 RQL；它们本身不添加任何工具。扩展不在 Godot Asset Library 上发布：请先安装 Godot-MCP 插件（通过 AssetLib 选项卡或 `godot-cli`），再用你喜欢的方式添加扩展。
 
-1. **在编辑器中，无需终端。** 打开 **AI Game Developer** 停靠面板，在 **Extensions** 区域点击某个扩展的 **Install**（或 **Install all**），然后构建 C# 项目（编辑器右上角的 **Build** 按钮）。
+1. **在编辑器中，无需终端。** 打开 **AI Game Developer** 停靠面板，在 **Extensions** 区域点击某个扩展的 **Install**（或 **Install All**），然后构建 C# 项目（编辑器右上角的 **Build Project** 按钮）。
 2. **使用 `godot-cli`。** 将包引用添加到项目的 `.csproj`：
 
    ```bash
@@ -241,6 +241,8 @@ godot-cli tools               # 列出编辑器的工具
    dotnet add package com.IvanMurzak.Godot.MCP.CSG
    dotnet build
    ```
+
+   `dotnet add package` 会固定为当前的最新版本：再次运行即可更新（`godot-cli update` 只会更新 `Version="*"` 引用）。
 
 | 扩展 | 新增内容 | 包 | 依赖 |
 | --- | --- | --- | --- |

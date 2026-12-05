@@ -227,7 +227,7 @@ godot-cli tools               # editor के tools की सूची
 
 Extensions वैकल्पिक NuGet packages हैं जो RQL को बढ़ाते हैं; वे अपने कोई tools नहीं जोड़ते। ये Godot Asset Library पर नहीं हैं: पहले Godot-MCP addon install करें (AssetLib tab से या `godot-cli` से), फिर extensions को अपनी पसंद के तरीके से जोड़ें।
 
-1. **Editor में, बिना terminal के।** **AI Game Developer** dock खोलें, **Extensions** section में किसी extension पर **Install** (या **Install all**) दबाएँ, फिर C# project build करें (editor के ऊपर दाईं ओर **Build** button)।
+1. **Editor में, बिना terminal के।** **AI Game Developer** dock खोलें, **Extensions** section में किसी extension पर **Install** (या **Install All**) दबाएँ, फिर C# project build करें (editor के ऊपर दाईं ओर **Build Project** button)।
 2. **`godot-cli` से।** Project की `.csproj` में package reference जोड़ता है:
 
    ```bash
@@ -241,6 +241,8 @@ Extensions वैकल्पिक NuGet packages हैं जो RQL को �
    dotnet add package com.IvanMurzak.Godot.MCP.CSG
    dotnet build
    ```
+
+   `dotnet add package` उस समय का latest version pin करता है: update के लिए इसे फिर से चलाएँ (`godot-cli update` सिर्फ़ `Version="*"` references को आगे बढ़ाता है)।
 
 | Extension | क्या जोड़ता है | Package | ज़रूरत |
 | --- | --- | --- | --- |
