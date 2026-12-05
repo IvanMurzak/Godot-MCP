@@ -225,26 +225,72 @@ Detalles: [Conexión y servidor](connection.es.md) y el [README de GameDev-MCP-S
 <a id="extensions"></a>
 ## Extensiones
 
-Las extensiones son paquetes NuGet opcionales que amplían RQL; no añaden herramientas propias.
+Las extensiones son paquetes NuGet opcionales que amplían RQL; no añaden herramientas propias. No están en la Godot Asset Library: instala primero el addon Godot-MCP (desde la pestaña AssetLib o con `godot-cli`) y luego añade extensiones de la forma que prefieras.
+
+1. **En el editor, sin terminal.** Abre el dock **AI Game Developer**, busca la sección **Extensions**, pulsa **Install** en una extensión (o **Install all**) y compila el proyecto C# (el botón **Build** arriba a la derecha del editor).
+2. **Con `godot-cli`.** Añade la referencia del paquete al `.csproj` del proyecto:
+
+   ```bash
+   godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
+   godot-cli build ./MyGodotProject
+   ```
+
+3. **Con la CLI de .NET, sin Node.js.** Ejecútalo en la carpeta que contiene el `.csproj` del proyecto:
+
+   ```bash
+   dotnet add package com.IvanMurzak.Godot.MCP.CSG
+   dotnet build
+   ```
+
+| Extensión | Añade | Paquete | Requiere |
+| --- | --- | --- | --- |
+| [Animation](../extensions/Godot-AI-Animation/README.md) | Bibliotecas, pistas y claves de AnimationPlayer | `com.IvanMurzak.Godot.MCP.Animation` | |
+| [Beehave](../extensions/Godot-AI-Beehave/README.md) | Árboles de comportamiento y sus nodos | `com.IvanMurzak.Godot.MCP.Beehave` | Addon [Beehave](https://github.com/bitbrain/beehave) |
+| [CSG](../extensions/Godot-AI-CSG/README.md) | Formas CSG con dimensiones validadas | `com.IvanMurzak.Godot.MCP.CSG` | |
+| [Dialogic](../extensions/Godot-AI-Dialogic/README.md) | Líneas de tiempo y personajes | `com.IvanMurzak.Godot.MCP.Dialogic` | Addon [Dialogic](https://github.com/dialogic-godot/dialogic), Godot 4.4+ |
+| [GridMap](../extensions/Godot-AI-GridMap/README.md) | Ajustes de GridMap, filas de celdas y edición de celdas | `com.IvanMurzak.Godot.MCP.GridMap` | |
+| [Navigation](../extensions/Godot-AI-Navigation/README.md) | Agentes, regiones y enlaces de navegación, horneado | `com.IvanMurzak.Godot.MCP.Navigation` | |
+| [Particles](../extensions/Godot-AI-Particles/README.md) | Partículas GPU en 2D y 3D | `com.IvanMurzak.Godot.MCP.Particles` | |
+| [PhantomCamera](../extensions/Godot-AI-PhantomCamera/README.md) | Cámaras virtuales, seguimiento y look-at | `com.IvanMurzak.Godot.MCP.PhantomCamera` | Addon [Phantom Camera](https://github.com/ramokz/phantom-camera), Godot 4.4+ |
+| [Terrain3D](../extensions/Godot-AI-Terrain3D/README.md) | Origen del terreno, tamaño de región y materiales | `com.IvanMurzak.Godot.MCP.Terrain3D` | Addon [Terrain3D](https://github.com/TokisanGames/Terrain3D), Godot 4.4+ |
+| [Tilemap](../extensions/Godot-AI-Tilemap/README.md) | Filas de celdas y edición de celdas de TileMapLayer | `com.IvanMurzak.Godot.MCP.Tilemap` | |
+
+Una extensión con una entrada en **Requiere** solo funciona cuando ese addon de terceros está instalado y activado en tu proyecto. Instálalo tú mismo (cada uno está en la Godot Asset Library o en sus releases de GitHub); Godot-MCP nunca lo descarga ni lo incluye.
+
+<details>
+<summary>Comandos para cada extensión</summary>
+
+`godot-cli`:
 
 ```bash
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Animation ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Beehave ./MyGodotProject
 godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Dialogic ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.GridMap ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Navigation ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Particles ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.PhantomCamera ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Terrain3D ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Tilemap ./MyGodotProject
 ```
 
-| Extensión | Añade | Requiere |
-| --- | --- | --- |
-| [Animation](../extensions/Godot-AI-Animation/README.md) | Bibliotecas, pistas y claves de AnimationPlayer | |
-| [Beehave](../extensions/Godot-AI-Beehave/README.md) | Árboles de comportamiento y sus nodos | Addon [Beehave](https://github.com/bitbrain/beehave) |
-| [CSG](../extensions/Godot-AI-CSG/README.md) | Formas CSG con dimensiones validadas | |
-| [Dialogic](../extensions/Godot-AI-Dialogic/README.md) | Líneas de tiempo y personajes | Addon [Dialogic](https://github.com/dialogic-godot/dialogic), Godot 4.4+ |
-| [GridMap](../extensions/Godot-AI-GridMap/README.md) | Ajustes de GridMap, filas de celdas y edición de celdas | |
-| [Navigation](../extensions/Godot-AI-Navigation/README.md) | Agentes, regiones y enlaces de navegación, horneado | |
-| [Particles](../extensions/Godot-AI-Particles/README.md) | Partículas GPU en 2D y 3D | |
-| [PhantomCamera](../extensions/Godot-AI-PhantomCamera/README.md) | Cámaras virtuales, seguimiento y look-at | Addon [Phantom Camera](https://github.com/ramokz/phantom-camera), Godot 4.4+ |
-| [Terrain3D](../extensions/Godot-AI-Terrain3D/README.md) | Origen del terreno, tamaño de región y materiales | Addon [Terrain3D](https://github.com/TokisanGames/Terrain3D), Godot 4.4+ |
-| [Tilemap](../extensions/Godot-AI-Tilemap/README.md) | Filas de celdas y edición de celdas de TileMapLayer | |
+CLI de .NET:
 
-Instala tú mismo en el proyecto el addon de terceros que se requiera; la sección **Extensions** del dock puede instalarlos todos.
+```bash
+dotnet add package com.IvanMurzak.Godot.MCP.Animation
+dotnet add package com.IvanMurzak.Godot.MCP.Beehave
+dotnet add package com.IvanMurzak.Godot.MCP.CSG
+dotnet add package com.IvanMurzak.Godot.MCP.Dialogic
+dotnet add package com.IvanMurzak.Godot.MCP.GridMap
+dotnet add package com.IvanMurzak.Godot.MCP.Navigation
+dotnet add package com.IvanMurzak.Godot.MCP.Particles
+dotnet add package com.IvanMurzak.Godot.MCP.PhantomCamera
+dotnet add package com.IvanMurzak.Godot.MCP.Terrain3D
+dotnet add package com.IvanMurzak.Godot.MCP.Tilemap
+```
+
+</details>
 
 <a id="documentation"></a>
 ## Documentación

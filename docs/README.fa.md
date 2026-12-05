@@ -259,30 +259,85 @@ godot-cli tools               # list the editor's tools
 <a id="extensions"></a>
 ## افزونه‌ها
 
-افزونه‌ها پکیج‌های اختیاری NuGet هستند که RQL را گسترش می‌دهند؛ هیچ ابزار جداگانه‌ای اضافه نمی‌کنند.
+افزونه‌ها پکیج‌های اختیاری NuGet هستند که RQL را گسترش می‌دهند؛ هیچ ابزار جداگانه‌ای اضافه نمی‌کنند. این افزونه‌ها در Godot Asset Library منتشر نمی‌شوند: ابتدا پلاگین Godot-MCP را نصب کنید (از زبانه‌ی AssetLib یا با `godot-cli`)، سپس افزونه‌ها را به هر روشی که برایتان راحت‌تر است اضافه کنید.
+
+**۱. داخل ویرایشگر، بدون ترمینال.** داک **AI Game Developer** را باز کنید، در بخش **Extensions** روی **Install** یک افزونه (یا **Install all**) بزنید، سپس پروژه‌ی C# را build کنید (دکمه‌ی **Build** در بالا سمت راست ویرایشگر).
+
+**۲. با `godot-cli`.** ارجاع پکیج را به فایل `.csproj` پروژه اضافه می‌کند:
 
 </div>
 
 ```bash
 godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
+godot-cli build ./MyGodotProject
 ```
 
 <div dir="rtl">
 
-| افزونه | چه اضافه می‌کند | پیش‌نیاز |
-| --- | --- | --- |
-| [Animation](../extensions/Godot-AI-Animation/README.md) | کتابخانه‌ها، ترک‌ها و کلیدهای AnimationPlayer | |
-| [Beehave](../extensions/Godot-AI-Beehave/README.md) | درخت‌های رفتاری و نودهای آن‌ها | پلاگین [Beehave](https://github.com/bitbrain/beehave) |
-| [CSG](../extensions/Godot-AI-CSG/README.md) | شکل‌های CSG با ابعاد اعتبارسنجی‌شده | |
-| [Dialogic](../extensions/Godot-AI-Dialogic/README.md) | تایم‌لاین‌ها و شخصیت‌ها | پلاگین [Dialogic](https://github.com/dialogic-godot/dialogic)، Godot 4.4+‎ |
-| [GridMap](../extensions/Godot-AI-GridMap/README.md) | تنظیمات GridMap، ردیف‌های سلول و ویرایش سلول | |
-| [Navigation](../extensions/Godot-AI-Navigation/README.md) | عامل‌ها، ناحیه‌ها و لینک‌های ناوبری، bake | |
-| [Particles](../extensions/Godot-AI-Particles/README.md) | ذرات GPU در 2D و 3D | |
-| [PhantomCamera](../extensions/Godot-AI-PhantomCamera/README.md) | دوربین‌های مجازی، follow و look-at | پلاگین [Phantom Camera](https://github.com/ramokz/phantom-camera)، Godot 4.4+‎ |
-| [Terrain3D](../extensions/Godot-AI-Terrain3D/README.md) | منبع زمین، اندازه‌ی ناحیه و متریال‌ها | پلاگین [Terrain3D](https://github.com/TokisanGames/Terrain3D)، Godot 4.4+‎ |
-| [Tilemap](../extensions/Godot-AI-Tilemap/README.md) | ردیف‌های سلول TileMapLayer و ویرایش سلول | |
+**۳. با .NET CLI، بدون Node.js.** آن را در پوشه‌ای اجرا کنید که فایل `.csproj` پروژه در آن است:
 
-پلاگین شخص ثالثِ موردنیاز را خودتان در پروژه نصب کنید؛ بخش **Extensions** در داک ویرایشگر می‌تواند همه را نصب کند.
+</div>
+
+```bash
+dotnet add package com.IvanMurzak.Godot.MCP.CSG
+dotnet build
+```
+
+<div dir="rtl">
+
+| افزونه | چه اضافه می‌کند | پکیج | پیش‌نیاز |
+| --- | --- | --- | --- |
+| [Animation](../extensions/Godot-AI-Animation/README.md) | کتابخانه‌ها، ترک‌ها و کلیدهای AnimationPlayer | `com.IvanMurzak.Godot.MCP.Animation` | |
+| [Beehave](../extensions/Godot-AI-Beehave/README.md) | درخت‌های رفتاری و نودهای آن‌ها | `com.IvanMurzak.Godot.MCP.Beehave` | پلاگین [Beehave](https://github.com/bitbrain/beehave) |
+| [CSG](../extensions/Godot-AI-CSG/README.md) | شکل‌های CSG با ابعاد اعتبارسنجی‌شده | `com.IvanMurzak.Godot.MCP.CSG` | |
+| [Dialogic](../extensions/Godot-AI-Dialogic/README.md) | تایم‌لاین‌ها و شخصیت‌ها | `com.IvanMurzak.Godot.MCP.Dialogic` | پلاگین [Dialogic](https://github.com/dialogic-godot/dialogic)، Godot 4.4+‎ |
+| [GridMap](../extensions/Godot-AI-GridMap/README.md) | تنظیمات GridMap، ردیف‌های سلول و ویرایش سلول | `com.IvanMurzak.Godot.MCP.GridMap` | |
+| [Navigation](../extensions/Godot-AI-Navigation/README.md) | عامل‌ها، ناحیه‌ها و لینک‌های ناوبری، bake | `com.IvanMurzak.Godot.MCP.Navigation` | |
+| [Particles](../extensions/Godot-AI-Particles/README.md) | ذرات GPU در 2D و 3D | `com.IvanMurzak.Godot.MCP.Particles` | |
+| [PhantomCamera](../extensions/Godot-AI-PhantomCamera/README.md) | دوربین‌های مجازی، follow و look-at | `com.IvanMurzak.Godot.MCP.PhantomCamera` | پلاگین [Phantom Camera](https://github.com/ramokz/phantom-camera)، Godot 4.4+‎ |
+| [Terrain3D](../extensions/Godot-AI-Terrain3D/README.md) | منبع زمین، اندازه‌ی ناحیه و متریال‌ها | `com.IvanMurzak.Godot.MCP.Terrain3D` | پلاگین [Terrain3D](https://github.com/TokisanGames/Terrain3D)، Godot 4.4+‎ |
+| [Tilemap](../extensions/Godot-AI-Tilemap/README.md) | ردیف‌های سلول TileMapLayer و ویرایش سلول | `com.IvanMurzak.Godot.MCP.Tilemap` | |
+
+افزونه‌ای که در ستون **پیش‌نیاز** مقدار دارد، فقط زمانی کار می‌کند که آن پلاگین شخص ثالث در پروژه‌ی شما نصب و فعال باشد. آن را خودتان نصب کنید (هر کدام در Godot Asset Library یا در releaseهای GitHub خودش موجود است)؛ Godot-MCP هرگز آن را دانلود یا همراه خود عرضه نمی‌کند.
+
+</div>
+
+<details>
+<summary>دستورهای همه‌ی افزونه‌ها</summary>
+
+`godot-cli`:
+
+```bash
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Animation ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Beehave ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Dialogic ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.GridMap ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Navigation ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Particles ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.PhantomCamera ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Terrain3D ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Tilemap ./MyGodotProject
+```
+
+.NET CLI:
+
+```bash
+dotnet add package com.IvanMurzak.Godot.MCP.Animation
+dotnet add package com.IvanMurzak.Godot.MCP.Beehave
+dotnet add package com.IvanMurzak.Godot.MCP.CSG
+dotnet add package com.IvanMurzak.Godot.MCP.Dialogic
+dotnet add package com.IvanMurzak.Godot.MCP.GridMap
+dotnet add package com.IvanMurzak.Godot.MCP.Navigation
+dotnet add package com.IvanMurzak.Godot.MCP.Particles
+dotnet add package com.IvanMurzak.Godot.MCP.PhantomCamera
+dotnet add package com.IvanMurzak.Godot.MCP.Terrain3D
+dotnet add package com.IvanMurzak.Godot.MCP.Tilemap
+```
+
+</details>
+
+<div dir="rtl">
 
 <a id="documentation"></a>
 ## مستندات

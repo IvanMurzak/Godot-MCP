@@ -225,26 +225,72 @@ godot-cli tools               # 列出编辑器的工具
 <a id="extensions"></a>
 ## 扩展
 
-扩展是可选的 NuGet 包，用于扩展 RQL；它们本身不添加任何工具。
+扩展是可选的 NuGet 包，用于扩展 RQL；它们本身不添加任何工具。扩展不在 Godot Asset Library 上发布：请先安装 Godot-MCP 插件（通过 AssetLib 选项卡或 `godot-cli`），再用你喜欢的方式添加扩展。
+
+1. **在编辑器中，无需终端。** 打开 **AI Game Developer** 停靠面板，在 **Extensions** 区域点击某个扩展的 **Install**（或 **Install all**），然后构建 C# 项目（编辑器右上角的 **Build** 按钮）。
+2. **使用 `godot-cli`。** 将包引用添加到项目的 `.csproj`：
+
+   ```bash
+   godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
+   godot-cli build ./MyGodotProject
+   ```
+
+3. **使用 .NET CLI，无需 Node.js。** 在包含项目 `.csproj` 的文件夹中运行：
+
+   ```bash
+   dotnet add package com.IvanMurzak.Godot.MCP.CSG
+   dotnet build
+   ```
+
+| 扩展 | 新增内容 | 包 | 依赖 |
+| --- | --- | --- | --- |
+| [Animation](../extensions/Godot-AI-Animation/README.md) | AnimationPlayer 动画库、轨道和关键帧 | `com.IvanMurzak.Godot.MCP.Animation` | |
+| [Beehave](../extensions/Godot-AI-Beehave/README.md) | 行为树及其节点 | `com.IvanMurzak.Godot.MCP.Beehave` | [Beehave](https://github.com/bitbrain/beehave) 插件 |
+| [CSG](../extensions/Godot-AI-CSG/README.md) | 带尺寸校验的 CSG 形状 | `com.IvanMurzak.Godot.MCP.CSG` | |
+| [Dialogic](../extensions/Godot-AI-Dialogic/README.md) | 时间线和角色 | `com.IvanMurzak.Godot.MCP.Dialogic` | [Dialogic](https://github.com/dialogic-godot/dialogic) 插件，Godot 4.4+ |
+| [GridMap](../extensions/Godot-AI-GridMap/README.md) | GridMap 设置、单元格行和单元格编辑 | `com.IvanMurzak.Godot.MCP.GridMap` | |
+| [Navigation](../extensions/Godot-AI-Navigation/README.md) | 导航代理、区域、链接、烘焙 | `com.IvanMurzak.Godot.MCP.Navigation` | |
+| [Particles](../extensions/Godot-AI-Particles/README.md) | 2D 和 3D 的 GPU 粒子 | `com.IvanMurzak.Godot.MCP.Particles` | |
+| [PhantomCamera](../extensions/Godot-AI-PhantomCamera/README.md) | 虚拟相机、跟随和注视 | `com.IvanMurzak.Godot.MCP.PhantomCamera` | [Phantom Camera](https://github.com/ramokz/phantom-camera) 插件，Godot 4.4+ |
+| [Terrain3D](../extensions/Godot-AI-Terrain3D/README.md) | 地形数据源、区域大小和材质 | `com.IvanMurzak.Godot.MCP.Terrain3D` | [Terrain3D](https://github.com/TokisanGames/Terrain3D) 插件，Godot 4.4+ |
+| [Tilemap](../extensions/Godot-AI-Tilemap/README.md) | TileMapLayer 单元格行和单元格编辑 | `com.IvanMurzak.Godot.MCP.Tilemap` | |
+
+**依赖** 列中有内容的扩展，只有在该第三方插件已安装并在项目中启用后才能工作。请自行安装（均可在 Godot Asset Library 或其 GitHub Releases 获取）；Godot-MCP 从不下载或捆绑这些插件。
+
+<details>
+<summary>所有扩展的命令</summary>
+
+`godot-cli`:
 
 ```bash
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Animation ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Beehave ./MyGodotProject
 godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Dialogic ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.GridMap ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Navigation ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Particles ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.PhantomCamera ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Terrain3D ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Tilemap ./MyGodotProject
 ```
 
-| 扩展 | 新增内容 | 依赖 |
-| --- | --- | --- |
-| [Animation](../extensions/Godot-AI-Animation/README.md) | AnimationPlayer 动画库、轨道和关键帧 | |
-| [Beehave](../extensions/Godot-AI-Beehave/README.md) | 行为树及其节点 | [Beehave](https://github.com/bitbrain/beehave) 插件 |
-| [CSG](../extensions/Godot-AI-CSG/README.md) | 带尺寸校验的 CSG 形状 | |
-| [Dialogic](../extensions/Godot-AI-Dialogic/README.md) | 时间线和角色 | [Dialogic](https://github.com/dialogic-godot/dialogic) 插件，Godot 4.4+ |
-| [GridMap](../extensions/Godot-AI-GridMap/README.md) | GridMap 设置、单元格行和单元格编辑 | |
-| [Navigation](../extensions/Godot-AI-Navigation/README.md) | 导航代理、区域、链接、烘焙 | |
-| [Particles](../extensions/Godot-AI-Particles/README.md) | 2D 和 3D 的 GPU 粒子 | |
-| [PhantomCamera](../extensions/Godot-AI-PhantomCamera/README.md) | 虚拟相机、跟随和注视 | [Phantom Camera](https://github.com/ramokz/phantom-camera) 插件，Godot 4.4+ |
-| [Terrain3D](../extensions/Godot-AI-Terrain3D/README.md) | 地形数据源、区域大小和材质 | [Terrain3D](https://github.com/TokisanGames/Terrain3D) 插件，Godot 4.4+ |
-| [Tilemap](../extensions/Godot-AI-Tilemap/README.md) | TileMapLayer 单元格行和单元格编辑 | |
+.NET CLI：
 
-所需的第三方插件需由你自行安装到项目中；停靠面板的 **Extensions** 区域可以一次性全部安装。
+```bash
+dotnet add package com.IvanMurzak.Godot.MCP.Animation
+dotnet add package com.IvanMurzak.Godot.MCP.Beehave
+dotnet add package com.IvanMurzak.Godot.MCP.CSG
+dotnet add package com.IvanMurzak.Godot.MCP.Dialogic
+dotnet add package com.IvanMurzak.Godot.MCP.GridMap
+dotnet add package com.IvanMurzak.Godot.MCP.Navigation
+dotnet add package com.IvanMurzak.Godot.MCP.Particles
+dotnet add package com.IvanMurzak.Godot.MCP.PhantomCamera
+dotnet add package com.IvanMurzak.Godot.MCP.Terrain3D
+dotnet add package com.IvanMurzak.Godot.MCP.Tilemap
+```
+
+</details>
 
 <a id="documentation"></a>
 ## 文档

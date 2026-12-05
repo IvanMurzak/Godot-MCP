@@ -79,6 +79,11 @@ Without them the addon's C# will not compile. Run dotnet restore after adding th
 copying is required — at editor runtime the addon's assembly resolver locates the DLLs in your NuGet
 global-packages folder.
 
+Optional extensions add RQL support for Animation, Beehave, CSG, Dialogic, GridMap, Navigation,
+Particles, Phantom Camera, Terrain3D and Tilemap. They are NuGet packages, not separate Asset Library
+entries: install them from the Extensions section of the AI Game Developer dock, with godot-cli
+install-extension, or with dotnet add package com.IvanMurzak.Godot.MCP.<Name>, then build the C# project.
+
 Full documentation, the complete tool list, and connection setup:
 https://github.com/IvanMurzak/Godot-MCP
 

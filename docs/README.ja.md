@@ -225,26 +225,72 @@ godot-cli tools               # エディターのツール一覧
 <a id="extensions"></a>
 ## 拡張
 
-拡張は RQL を拡張するオプションの NuGet パッケージで、独自のツールは追加しません。
+拡張は RQL を拡張するオプションの NuGet パッケージで、独自のツールは追加しません。拡張は Godot Asset Library では公開していません。まず Godot-MCP アドオンを（AssetLib タブまたは `godot-cli` で）インストールし、その後お好みの方法で拡張を追加してください。
+
+1. **エディター内で（ターミナル不要）。** **AI Game Developer** ドックの **Extensions** セクションで拡張の **Install**（または **Install all**）を押し、C# プロジェクトをビルドします（エディター右上の **Build** ボタン）。
+2. **`godot-cli` で。** プロジェクトの `.csproj` にパッケージ参照を追加します：
+
+   ```bash
+   godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
+   godot-cli build ./MyGodotProject
+   ```
+
+3. **.NET CLI で（Node.js 不要）。** プロジェクトの `.csproj` があるフォルダーで実行します：
+
+   ```bash
+   dotnet add package com.IvanMurzak.Godot.MCP.CSG
+   dotnet build
+   ```
+
+| 拡張 | 追加するもの | パッケージ | 必要なもの |
+| --- | --- | --- | --- |
+| [Animation](../extensions/Godot-AI-Animation/README.md) | AnimationPlayer のライブラリ、トラック、キー | `com.IvanMurzak.Godot.MCP.Animation` | |
+| [Beehave](../extensions/Godot-AI-Beehave/README.md) | ビヘイビアツリーとそのノード | `com.IvanMurzak.Godot.MCP.Beehave` | [Beehave](https://github.com/bitbrain/beehave) アドオン |
+| [CSG](../extensions/Godot-AI-CSG/README.md) | 寸法を検証する CSG シェイプ | `com.IvanMurzak.Godot.MCP.CSG` | |
+| [Dialogic](../extensions/Godot-AI-Dialogic/README.md) | タイムラインとキャラクター | `com.IvanMurzak.Godot.MCP.Dialogic` | [Dialogic](https://github.com/dialogic-godot/dialogic) アドオン、Godot 4.4+ |
+| [GridMap](../extensions/Godot-AI-GridMap/README.md) | GridMap の設定、セル行、セル編集 | `com.IvanMurzak.Godot.MCP.GridMap` | |
+| [Navigation](../extensions/Godot-AI-Navigation/README.md) | ナビゲーションエージェント、リージョン、リンク、ベイク | `com.IvanMurzak.Godot.MCP.Navigation` | |
+| [Particles](../extensions/Godot-AI-Particles/README.md) | 2D / 3D の GPU パーティクル | `com.IvanMurzak.Godot.MCP.Particles` | |
+| [PhantomCamera](../extensions/Godot-AI-PhantomCamera/README.md) | バーチャルカメラ、追従と注視 | `com.IvanMurzak.Godot.MCP.PhantomCamera` | [Phantom Camera](https://github.com/ramokz/phantom-camera) アドオン、Godot 4.4+ |
+| [Terrain3D](../extensions/Godot-AI-Terrain3D/README.md) | 地形ソース、リージョンサイズ、マテリアル | `com.IvanMurzak.Godot.MCP.Terrain3D` | [Terrain3D](https://github.com/TokisanGames/Terrain3D) アドオン、Godot 4.4+ |
+| [Tilemap](../extensions/Godot-AI-Tilemap/README.md) | TileMapLayer のセル行とセル編集 | `com.IvanMurzak.Godot.MCP.Tilemap` | |
+
+**必要なもの** 列に記載のある拡張は、そのサードパーティ製アドオンをプロジェクトにインストールして有効にした場合にのみ動作します。アドオンはご自身でインストールしてください（いずれも Godot Asset Library または GitHub リリースで入手できます）。Godot-MCP がアドオンをダウンロードしたり同梱したりすることはありません。
+
+<details>
+<summary>すべての拡張のコマンド</summary>
+
+`godot-cli`:
 
 ```bash
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Animation ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Beehave ./MyGodotProject
 godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Dialogic ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.GridMap ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Navigation ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Particles ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.PhantomCamera ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Terrain3D ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Tilemap ./MyGodotProject
 ```
 
-| 拡張 | 追加するもの | 必要なもの |
-| --- | --- | --- |
-| [Animation](../extensions/Godot-AI-Animation/README.md) | AnimationPlayer のライブラリ、トラック、キー | |
-| [Beehave](../extensions/Godot-AI-Beehave/README.md) | ビヘイビアツリーとそのノード | [Beehave](https://github.com/bitbrain/beehave) アドオン |
-| [CSG](../extensions/Godot-AI-CSG/README.md) | 寸法を検証する CSG シェイプ | |
-| [Dialogic](../extensions/Godot-AI-Dialogic/README.md) | タイムラインとキャラクター | [Dialogic](https://github.com/dialogic-godot/dialogic) アドオン、Godot 4.4+ |
-| [GridMap](../extensions/Godot-AI-GridMap/README.md) | GridMap の設定、セル行、セル編集 | |
-| [Navigation](../extensions/Godot-AI-Navigation/README.md) | ナビゲーションエージェント、リージョン、リンク、ベイク | |
-| [Particles](../extensions/Godot-AI-Particles/README.md) | 2D / 3D の GPU パーティクル | |
-| [PhantomCamera](../extensions/Godot-AI-PhantomCamera/README.md) | バーチャルカメラ、追従と注視 | [Phantom Camera](https://github.com/ramokz/phantom-camera) アドオン、Godot 4.4+ |
-| [Terrain3D](../extensions/Godot-AI-Terrain3D/README.md) | 地形ソース、リージョンサイズ、マテリアル | [Terrain3D](https://github.com/TokisanGames/Terrain3D) アドオン、Godot 4.4+ |
-| [Tilemap](../extensions/Godot-AI-Tilemap/README.md) | TileMapLayer のセル行とセル編集 | |
+.NET CLI:
 
-必要なサードパーティ製アドオンはご自身でプロジェクトにインストールしてください。ドックの **Extensions** セクションからまとめてインストールすることもできます。
+```bash
+dotnet add package com.IvanMurzak.Godot.MCP.Animation
+dotnet add package com.IvanMurzak.Godot.MCP.Beehave
+dotnet add package com.IvanMurzak.Godot.MCP.CSG
+dotnet add package com.IvanMurzak.Godot.MCP.Dialogic
+dotnet add package com.IvanMurzak.Godot.MCP.GridMap
+dotnet add package com.IvanMurzak.Godot.MCP.Navigation
+dotnet add package com.IvanMurzak.Godot.MCP.Particles
+dotnet add package com.IvanMurzak.Godot.MCP.PhantomCamera
+dotnet add package com.IvanMurzak.Godot.MCP.Terrain3D
+dotnet add package com.IvanMurzak.Godot.MCP.Tilemap
+```
+
+</details>
 
 <a id="documentation"></a>
 ## ドキュメント

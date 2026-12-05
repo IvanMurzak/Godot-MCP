@@ -225,26 +225,72 @@ godot-cli tools               # editor के tools की सूची
 <a id="extensions"></a>
 ## Extensions
 
-Extensions वैकल्पिक NuGet packages हैं जो RQL को बढ़ाते हैं; वे अपने कोई tools नहीं जोड़ते।
+Extensions वैकल्पिक NuGet packages हैं जो RQL को बढ़ाते हैं; वे अपने कोई tools नहीं जोड़ते। ये Godot Asset Library पर नहीं हैं: पहले Godot-MCP addon install करें (AssetLib tab से या `godot-cli` से), फिर extensions को अपनी पसंद के तरीके से जोड़ें।
+
+1. **Editor में, बिना terminal के।** **AI Game Developer** dock खोलें, **Extensions** section में किसी extension पर **Install** (या **Install all**) दबाएँ, फिर C# project build करें (editor के ऊपर दाईं ओर **Build** button)।
+2. **`godot-cli` से।** Project की `.csproj` में package reference जोड़ता है:
+
+   ```bash
+   godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
+   godot-cli build ./MyGodotProject
+   ```
+
+3. **.NET CLI से, बिना Node.js के।** इसे उस folder में चलाएँ जिसमें project की `.csproj` है:
+
+   ```bash
+   dotnet add package com.IvanMurzak.Godot.MCP.CSG
+   dotnet build
+   ```
+
+| Extension | क्या जोड़ता है | Package | ज़रूरत |
+| --- | --- | --- | --- |
+| [Animation](../extensions/Godot-AI-Animation/README.md) | AnimationPlayer libraries, tracks और keys | `com.IvanMurzak.Godot.MCP.Animation` | |
+| [Beehave](../extensions/Godot-AI-Beehave/README.md) | Behaviour trees और उनके nodes | `com.IvanMurzak.Godot.MCP.Beehave` | [Beehave](https://github.com/bitbrain/beehave) addon |
+| [CSG](../extensions/Godot-AI-CSG/README.md) | Validated dimensions वाले CSG shapes | `com.IvanMurzak.Godot.MCP.CSG` | |
+| [Dialogic](../extensions/Godot-AI-Dialogic/README.md) | Timelines और characters | `com.IvanMurzak.Godot.MCP.Dialogic` | [Dialogic](https://github.com/dialogic-godot/dialogic) addon, Godot 4.4+ |
+| [GridMap](../extensions/Godot-AI-GridMap/README.md) | GridMap settings, cell rows और cell editing | `com.IvanMurzak.Godot.MCP.GridMap` | |
+| [Navigation](../extensions/Godot-AI-Navigation/README.md) | Navigation agents, regions, links, baking | `com.IvanMurzak.Godot.MCP.Navigation` | |
+| [Particles](../extensions/Godot-AI-Particles/README.md) | 2D और 3D में GPU particles | `com.IvanMurzak.Godot.MCP.Particles` | |
+| [PhantomCamera](../extensions/Godot-AI-PhantomCamera/README.md) | Virtual cameras, follow और look-at | `com.IvanMurzak.Godot.MCP.PhantomCamera` | [Phantom Camera](https://github.com/ramokz/phantom-camera) addon, Godot 4.4+ |
+| [Terrain3D](../extensions/Godot-AI-Terrain3D/README.md) | Terrain source, region size और materials | `com.IvanMurzak.Godot.MCP.Terrain3D` | [Terrain3D](https://github.com/TokisanGames/Terrain3D) addon, Godot 4.4+ |
+| [Tilemap](../extensions/Godot-AI-Tilemap/README.md) | TileMapLayer cell rows और cell editing | `com.IvanMurzak.Godot.MCP.Tilemap` | |
+
+जिस extension की **ज़रूरत** column में entry है, वह तभी काम करता है जब वह third-party addon आपके project में install और enable हो। उसे खुद install करें (हर addon Godot Asset Library या उसके GitHub releases पर है); Godot-MCP उसे कभी download या bundle नहीं करता।
+
+<details>
+<summary>हर extension के commands</summary>
+
+`godot-cli`:
 
 ```bash
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Animation ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Beehave ./MyGodotProject
 godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Dialogic ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.GridMap ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Navigation ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Particles ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.PhantomCamera ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Terrain3D ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Tilemap ./MyGodotProject
 ```
 
-| Extension | क्या जोड़ता है | ज़रूरत |
-| --- | --- | --- |
-| [Animation](../extensions/Godot-AI-Animation/README.md) | AnimationPlayer libraries, tracks और keys | |
-| [Beehave](../extensions/Godot-AI-Beehave/README.md) | Behaviour trees और उनके nodes | [Beehave](https://github.com/bitbrain/beehave) addon |
-| [CSG](../extensions/Godot-AI-CSG/README.md) | Validated dimensions वाले CSG shapes | |
-| [Dialogic](../extensions/Godot-AI-Dialogic/README.md) | Timelines और characters | [Dialogic](https://github.com/dialogic-godot/dialogic) addon, Godot 4.4+ |
-| [GridMap](../extensions/Godot-AI-GridMap/README.md) | GridMap settings, cell rows और cell editing | |
-| [Navigation](../extensions/Godot-AI-Navigation/README.md) | Navigation agents, regions, links, baking | |
-| [Particles](../extensions/Godot-AI-Particles/README.md) | 2D और 3D में GPU particles | |
-| [PhantomCamera](../extensions/Godot-AI-PhantomCamera/README.md) | Virtual cameras, follow और look-at | [Phantom Camera](https://github.com/ramokz/phantom-camera) addon, Godot 4.4+ |
-| [Terrain3D](../extensions/Godot-AI-Terrain3D/README.md) | Terrain source, region size और materials | [Terrain3D](https://github.com/TokisanGames/Terrain3D) addon, Godot 4.4+ |
-| [Tilemap](../extensions/Godot-AI-Tilemap/README.md) | TileMapLayer cell rows और cell editing | |
+.NET CLI:
 
-ज़रूरी third-party addon प्रोजेक्ट में आपको खुद install करना होगा; dock का **Extensions** section इन सबको install कर सकता है।
+```bash
+dotnet add package com.IvanMurzak.Godot.MCP.Animation
+dotnet add package com.IvanMurzak.Godot.MCP.Beehave
+dotnet add package com.IvanMurzak.Godot.MCP.CSG
+dotnet add package com.IvanMurzak.Godot.MCP.Dialogic
+dotnet add package com.IvanMurzak.Godot.MCP.GridMap
+dotnet add package com.IvanMurzak.Godot.MCP.Navigation
+dotnet add package com.IvanMurzak.Godot.MCP.Particles
+dotnet add package com.IvanMurzak.Godot.MCP.PhantomCamera
+dotnet add package com.IvanMurzak.Godot.MCP.Terrain3D
+dotnet add package com.IvanMurzak.Godot.MCP.Tilemap
+```
+
+</details>
 
 <a id="documentation"></a>
 ## डॉक्यूमेंटेशन

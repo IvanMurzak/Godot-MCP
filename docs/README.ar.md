@@ -259,30 +259,85 @@ godot-cli tools               # list the editor's tools
 <a id="extensions"></a>
 ## الامتدادات
 
-الامتدادات حزم NuGet اختيارية توسّع RQL؛ ولا تضيف أدوات خاصة بها.
+الامتدادات حزم NuGet اختيارية توسّع RQL؛ ولا تضيف أدوات خاصة بها. وهي غير منشورة في Godot Asset Library: ثبّت إضافة Godot-MCP أولًا (من تبويب AssetLib أو باستخدام `godot-cli`)، ثم أضف الامتدادات بالطريقة التي تناسبك.
+
+**1. داخل المحرر، بلا طرفية.** افتح لوحة **AI Game Developer**، وفي قسم **Extensions** اضغط **Install** على الامتداد (أو **Install all**)، ثم ابنِ مشروع C# (زر **Build** أعلى يمين المحرر).
+
+**2. باستخدام `godot-cli`.** يضيف مرجع الحزمة إلى ملف `.csproj` الخاص بالمشروع:
 
 </div>
 
 ```bash
 godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
+godot-cli build ./MyGodotProject
 ```
 
 <div dir="rtl">
 
-| الامتداد | ما يضيفه | المتطلبات |
-| --- | --- | --- |
-| [Animation](../extensions/Godot-AI-Animation/README.md) | مكتبات AnimationPlayer ومساراتها ومفاتيحها | |
-| [Beehave](../extensions/Godot-AI-Beehave/README.md) | أشجار السلوك وعقدها | إضافة [Beehave](https://github.com/bitbrain/beehave) |
-| [CSG](../extensions/Godot-AI-CSG/README.md) | أشكال CSG بأبعاد مُتحقَّق منها | |
-| [Dialogic](../extensions/Godot-AI-Dialogic/README.md) | الخطوط الزمنية والشخصيات | إضافة [Dialogic](https://github.com/dialogic-godot/dialogic)، Godot 4.4+ |
-| [GridMap](../extensions/Godot-AI-GridMap/README.md) | إعدادات GridMap وصفوف الخلايا وتحرير الخلايا | |
-| [Navigation](../extensions/Godot-AI-Navigation/README.md) | وكلاء التنقل ومناطقه وروابطه، والخَبز (baking) | |
-| [Particles](../extensions/Godot-AI-Particles/README.md) | جسيمات GPU في 2D و3D | |
-| [PhantomCamera](../extensions/Godot-AI-PhantomCamera/README.md) | كاميرات افتراضية، والتتبع والنظر (follow / look-at) | إضافة [Phantom Camera](https://github.com/ramokz/phantom-camera)، Godot 4.4+ |
-| [Terrain3D](../extensions/Godot-AI-Terrain3D/README.md) | مصدر التضاريس وحجم المنطقة والمواد | إضافة [Terrain3D](https://github.com/TokisanGames/Terrain3D)، Godot 4.4+ |
-| [Tilemap](../extensions/Godot-AI-Tilemap/README.md) | صفوف خلايا TileMapLayer وتحرير الخلايا | |
+**3. باستخدام .NET CLI، بلا Node.js.** شغّله في المجلد الذي يحتوي ملف `.csproj` الخاص بمشروعك:
 
-ثبّت إضافة الطرف الثالث المطلوبة في المشروع بنفسك؛ ويستطيع قسم **Extensions** في اللوحة تثبيتها كلها.
+</div>
+
+```bash
+dotnet add package com.IvanMurzak.Godot.MCP.CSG
+dotnet build
+```
+
+<div dir="rtl">
+
+| الامتداد | ما يضيفه | الحزمة | المتطلبات |
+| --- | --- | --- | --- |
+| [Animation](../extensions/Godot-AI-Animation/README.md) | مكتبات AnimationPlayer ومساراتها ومفاتيحها | `com.IvanMurzak.Godot.MCP.Animation` | |
+| [Beehave](../extensions/Godot-AI-Beehave/README.md) | أشجار السلوك وعقدها | `com.IvanMurzak.Godot.MCP.Beehave` | إضافة [Beehave](https://github.com/bitbrain/beehave) |
+| [CSG](../extensions/Godot-AI-CSG/README.md) | أشكال CSG بأبعاد مُتحقَّق منها | `com.IvanMurzak.Godot.MCP.CSG` | |
+| [Dialogic](../extensions/Godot-AI-Dialogic/README.md) | الخطوط الزمنية والشخصيات | `com.IvanMurzak.Godot.MCP.Dialogic` | إضافة [Dialogic](https://github.com/dialogic-godot/dialogic)، Godot 4.4+ |
+| [GridMap](../extensions/Godot-AI-GridMap/README.md) | إعدادات GridMap وصفوف الخلايا وتحرير الخلايا | `com.IvanMurzak.Godot.MCP.GridMap` | |
+| [Navigation](../extensions/Godot-AI-Navigation/README.md) | وكلاء التنقل ومناطقه وروابطه، والخَبز (baking) | `com.IvanMurzak.Godot.MCP.Navigation` | |
+| [Particles](../extensions/Godot-AI-Particles/README.md) | جسيمات GPU في 2D و3D | `com.IvanMurzak.Godot.MCP.Particles` | |
+| [PhantomCamera](../extensions/Godot-AI-PhantomCamera/README.md) | كاميرات افتراضية، والتتبع والنظر (follow / look-at) | `com.IvanMurzak.Godot.MCP.PhantomCamera` | إضافة [Phantom Camera](https://github.com/ramokz/phantom-camera)، Godot 4.4+ |
+| [Terrain3D](../extensions/Godot-AI-Terrain3D/README.md) | مصدر التضاريس وحجم المنطقة والمواد | `com.IvanMurzak.Godot.MCP.Terrain3D` | إضافة [Terrain3D](https://github.com/TokisanGames/Terrain3D)، Godot 4.4+ |
+| [Tilemap](../extensions/Godot-AI-Tilemap/README.md) | صفوف خلايا TileMapLayer وتحرير الخلايا | `com.IvanMurzak.Godot.MCP.Tilemap` | |
+
+الامتداد الذي له قيمة في عمود **المتطلبات** لا يعمل إلا بعد تثبيت إضافة الطرف الثالث تلك وتفعيلها في مشروعك. ثبّتها بنفسك (كلٌّ منها متاح في Godot Asset Library أو في إصدارات GitHub الخاصة بها)؛ ولا يقوم Godot-MCP بتنزيلها أو تضمينها أبدًا.
+
+</div>
+
+<details>
+<summary>أوامر كل الامتدادات</summary>
+
+`godot-cli`:
+
+```bash
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Animation ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Beehave ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.CSG ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Dialogic ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.GridMap ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Navigation ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Particles ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.PhantomCamera ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Terrain3D ./MyGodotProject
+godot-cli install-extension com.IvanMurzak.Godot.MCP.Tilemap ./MyGodotProject
+```
+
+.NET CLI:
+
+```bash
+dotnet add package com.IvanMurzak.Godot.MCP.Animation
+dotnet add package com.IvanMurzak.Godot.MCP.Beehave
+dotnet add package com.IvanMurzak.Godot.MCP.CSG
+dotnet add package com.IvanMurzak.Godot.MCP.Dialogic
+dotnet add package com.IvanMurzak.Godot.MCP.GridMap
+dotnet add package com.IvanMurzak.Godot.MCP.Navigation
+dotnet add package com.IvanMurzak.Godot.MCP.Particles
+dotnet add package com.IvanMurzak.Godot.MCP.PhantomCamera
+dotnet add package com.IvanMurzak.Godot.MCP.Terrain3D
+dotnet add package com.IvanMurzak.Godot.MCP.Tilemap
+```
+
+</details>
+
+<div dir="rtl">
 
 <a id="documentation"></a>
 ## التوثيق
