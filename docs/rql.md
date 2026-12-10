@@ -25,6 +25,7 @@ restricts only companies that build competing AI tools for game development. The
 | `resource-find`, `resource-get-data`, `resource-modify` | `godot.resources("Texture2D", "res://art")`, `godot.resource("res://…")` + `set` (the file is saved) |
 | `resource-create`, `resource-move`, `resource-delete` | `editor \| call CreateResource / MoveResource / DeleteResource` (`.import` / `.uid` sidecars follow the file) |
 | `filesystem-list`, `filesystem-reimport` | the `files` source (`path name dir ext type uid`), `editor \| call Reimport(files?)`, `CreateFolder`; the largest files: `files \| sort size desc \| first 5 \| select path size importedSize` |
+| — | glob search: `godot.files("**/*.tscn")` — the `files` rows whose path below `res://` matches a glob (`*` inside a folder, `**` across folders, `?` one character; `addons/**/*.gd`; case-sensitive); `where path matches "<regex>"` stays for exact control |
 | — | on request: `files` members `size` (bytes on disk), `importedSize` (bytes of its `.godot/imported` outputs, every platform variant; null when not imported), `deps` (what a file loads), `missingDeps` (broken references), `usedBy` (the saved scenes / resources that load it) and `importSettings["option"]` (the `.import` [params]; a write re-imports the file); node member `overrides` (how a scene instance differs from its scene file); `editor` members `undoHistory` / `redoHistory`; a Godot array property lists the values it holds (read-only: assign the whole list) |
 | `editor-application-get-state` / `-set-state` | `editor` members `isPlaying` (writable), `playingScene`, `editedScene`, `godotVersion`; `call PlayScene / StopScene`; what the game run from the editor prints and its errors: the `gameLog` source (`Sequence LogType Message StackTrace`, read from the game's log file, `debug/file_logging/log_path`) |
 | — | `editor \| call Undo()` / `Redo()`: the editor's own Undo / Redo (the Scene menu items behind Ctrl+Z), returning the action (`undone: RQL: <query>`; an rql-mutate's undo action is named after its query); an error when there is nothing to undo / redo |
@@ -192,6 +193,8 @@ plain JSON schemas and results) is gone, and an old config's `toolFormat` key is
   - `RqlReferences.cs` — who still uses a file (saved scenes and resources, the edited scene's live nodes): `DeleteResource`'s check.
   - `RqlSetStageBuffer.cs`, `RqlMutationOwner.cs` — the mutation hooks' pure parts (setter undo steps held until their
     `set` commits; which object a change is snapshotted on), unit-tested.
+  - `RqlGlob.cs` — the pure glob matcher of `godot.files` (`*` inside a segment, `**` across segments with the
+    zero-or-more `**/`, `?` one character, `\` escape; case-sensitive), unit-tested.
   - `Settings/` — project settings, input map (`InputEventText.cs`: the pure event grammar, unit-tested;
     `InputEvents.cs`: ⇄ Godot `InputEvent`s), autoloads and groups (`RqlProject.cs`), layer names (`LayerNames.cs`: the pure
     mask ⇄ name mapping, unit-tested; `RqlLayers.cs`: the `layers` source and the `layerNames` map).
@@ -228,7 +231,7 @@ the reload still unloads.
 
 - `Godot-MCP.Tests/Rql*Tests.cs` (xUnit, no Godot binary): every guide example parses, the struct adapters (Plane,
   Projection, Rid and negative zero included), the input-event text grammar, layer names ⇄ bits, shader uniform defaults,
-  the Callable text form, the tool binding (schemas, RQL arguments, compact results, escaping), type names, the cache
+  the Callable text form, the glob matcher of `godot.files`, the tool binding (schemas, RQL arguments, compact results, escaping), type names, the cache
   release, the config setting, and the mutation hooks' pure parts over a real engine (a rolled-back `set` drops its
   setters' undo steps, calls keep theirs; owner selection).
 - `scripts/smoke_rql.py` (CI: `test_godot_runtime_harness.yml`, every Godot version of the matrix) against a live
