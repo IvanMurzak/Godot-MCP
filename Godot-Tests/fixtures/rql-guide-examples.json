@@ -7,6 +7,7 @@
     "root | recurse children | where childCount == 0 | select path class",
     "godot.resources(\"StandardMaterial3D\") | select path props[\"albedo_color\"]",
     "files | where ext == \"tscn\" | select path",
+    "godot.files(\"**/*.tscn\") | select path",
     "scenes | select name path active",
     "classes | where parent == \"Light3D\" | select name",
     "console | where logType == \"Error\" | sort sequence desc | first 5 | select message",

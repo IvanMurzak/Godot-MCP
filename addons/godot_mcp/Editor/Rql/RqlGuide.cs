@@ -59,6 +59,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
             "singleton order), groups (name nodes count global), layers (kind index name: the project's layer names), tools (every MCP tool of this " +
             "editor, hidden ones included: name title visible description; a hidden tool is not offered to this client: " +
             "to use one, ask the user to show it in the AI Game Developer dock). " +
+            "Files: godot.files(\"**/*.tscn\") the files rows whose path below res:// matches a glob (* inside a folder, ** across folders, " +
+            "? one character; a leading res:// is ignored). " +
             "Resources: godot.resources(\"StandardMaterial3D\") or godot.resources(\"Texture2D\", \"res://art\"), " +
             "godot.resource(\"res://materials/red.tres\"). ref(\"Node3D#1234\") resolves a $ref; godot.find(\"Player\") or " +
             "godot.find(\"Level/Player\") a node by unique name or path below the scene root; godot.group(\"enemies\") the nodes of a group; " +
@@ -156,6 +158,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
             "  root | recurse children | where childCount == 0 | select path class\n" +
             "  godot.resources(\"StandardMaterial3D\") | select path props[\"albedo_color\"]\n" +
             "  files | where ext == \"tscn\" | select path\n" +
+            "  godot.files(\"**/*.tscn\") | select path\n" +
             "  scenes | select name path active\n" +
             "  classes | where parent == \"Light3D\" | select name\n" +
             "  console | where logType == \"Error\" | sort sequence desc | first 5 | select message\n" +

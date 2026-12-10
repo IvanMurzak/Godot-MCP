@@ -53,6 +53,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
                    "godot.find(name): the node with that unique name or path below the scene root (\"Level/Player\"), e.g. call Reparent(godot.find(\"Props\"))")
                .AddFunction("godot.resources", RqlGodot.FindResources,
                    $"godot.resources(type, folder?): resources of a Godot class (subclasses included) below an optional res:// folder, e.g. \"Texture2D\" (at most {RqlGodot.MaxResources}, loaded as needed)")
+               .AddFunction("godot.files", RqlGodot.FindFiles,
+                   "godot.files(glob): the files source's rows whose path below res:// matches the glob (* stays inside a folder, " +
+                   "** crosses folders, ? is one character, case-sensitive; a leading res:// is ignored), e.g. \"**/*.tscn\", \"addons/**/*.gd\"")
                .AddFunction("godot.resource", RqlGodot.LoadResource, "godot.resource(path): the resource at a res:// or uid:// path, or null")
                .AddFunction("godot.group", RqlGodot.FindGroup, "godot.group(name): the nodes of the edited scene in a group, e.g. godot.group(\"enemies\") | set Visible = false")
                // Undeclared: the singleton is a plain GodotObject, and declaring that type would walk every Godot class for known names.
