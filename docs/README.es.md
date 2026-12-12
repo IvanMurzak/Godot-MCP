@@ -16,7 +16,7 @@
 <a id="why"></a>
 ## Por qué Godot-MCP
 
-✅ **De Godot 4.3 a 4.7** — cada release se prueba en CI con 4.3, 4.4, 4.5, 4.6 y 4.7\
+✅ **De Godot 4.3 a 4.8** — cada release se prueba en CI con 4.3, 4.4, 4.5, 4.6, 4.7 y 4.8\
 ✅ **Compilaciones C# reales** — `script-build` ejecuta `dotnet build` y devuelve los errores del compilador\
 ✅ **Comprobaciones de GDScript** — `script-validate` devuelve los diagnósticos de análisis y compilación de los archivos `.gd`\
 ✅ **Ediciones atómicas y reversibles** — los cambios de una consulta se aplican todos o ninguno, cada uno con un Ctrl+Z\
@@ -57,7 +57,7 @@ El addon se conecta a un servidor MCP, y tu agente se conecta al mismo servidor 
 
 - **Versiones:** el addon y `godot-cli` siempre se publican con el mismo número de versión; lee las [notas de la release](https://github.com/IvanMurzak/Godot-MCP/releases/latest) antes de actualizar.
 - **Qué cambia entre versiones:** una release puede cambiar las versiones NuGet que necesita el addon y la versión de GameDev-MCP-Server que descarga. `godot-cli update` (o `install-plugin`) escribe las versiones NuGet que corresponden al addon que instalas, y el addon obtiene por sí mismo el servidor correspondiente.
-- **Condición de publicación:** una release solo se publica después de que pasen las pruebas de .NET, las de la CLI y las del editor en Godot 4.3–4.7.
+- **Condición de publicación:** una release solo se publica después de que pasen las pruebas de .NET, las de la CLI y las del editor en Godot 4.3–4.8.
 - **Historial de cambios:** cada [release de GitHub](https://github.com/IvanMurzak/Godot-MCP/releases) lista los cambios fusionados; `godot-cli` también mantiene un [changelog](../cli/CHANGELOG.md).
 
 <a id="quick-start"></a>

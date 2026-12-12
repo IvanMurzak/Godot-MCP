@@ -70,7 +70,8 @@ def reimport_new_folder(host: str, project: pathlib.Path, d: str) -> None:
     image = f"{d}/w7_new/deep/dot.png"
     write_png(disk(project, image), 16, 16, {(0, 0)}, 16)
     text = must("W7 Reimport a file in an unscanned folder", mutate(host, f"editor | call Reimport([{q(image)}])"))
-    has("W7 the file is queued", text, "Queued 1 file(s)", image)
+    # Up to Godot 4.7 the editor registers the file with a scan (queued); 4.8 registers and imports it in the call.
+    check("W7 the file is queued or imported", image in text and ("Queued 1 file(s)" in text or "Imported 1 new file(s)" in text), text)
     lacks("W7 and not refused", text, "NOT imported")
     imported = ""
     for _ in range(25):  # the scan lands, and imports the file, on the next editor frames

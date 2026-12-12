@@ -16,7 +16,7 @@
 <a id="why"></a>
 ## Godot-MCP を選ぶ理由
 
-✅ **Godot 4.3 から 4.7** — すべてのリリースを CI で 4.3、4.4、4.5、4.6、4.7 に対してテスト\
+✅ **Godot 4.3 から 4.8** — すべてのリリースを CI で 4.3、4.4、4.5、4.6、4.7、4.8 に対してテスト\
 ✅ **本物の C# ビルド** — `script-build` が `dotnet build` を実行し、コンパイラエラーを返す\
 ✅ **GDScript のチェック** — `script-validate` が `.gd` ファイルの構文・コンパイル診断を返す\
 ✅ **元に戻せるアトミックな編集** — クエリの変更はすべてか無しかで適用され、Ctrl+Z 1 回で元に戻せる\
@@ -57,7 +57,7 @@
 
 - **バージョン管理:** アドオンと `godot-cli` は常に同じバージョン番号でリリースされます。更新する前に[リリースノート](https://github.com/IvanMurzak/Godot-MCP/releases/latest)を読んでください。
 - **バージョン間で変わるもの:** リリースによって、アドオンが必要とする NuGet のバージョンや、ダウンロードする GameDev-MCP-Server のバージョンが変わることがあります。`godot-cli update`(または `install-plugin`)はインストールするアドオンに合った NuGet のバージョンを書き込み、アドオンは対応するサーバーを自分で取得します。
-- **リリースの関門:** .NET テスト、CLI テスト、Godot 4.3–4.7 のエディターテストに合格してはじめてリリースされます。
+- **リリースの関門:** .NET テスト、CLI テスト、Godot 4.3–4.8 のエディターテストに合格してはじめてリリースされます。
 - **変更履歴:** 各 [GitHub リリース](https://github.com/IvanMurzak/Godot-MCP/releases)にマージされた変更が一覧され、`godot-cli` には[変更履歴](../cli/CHANGELOG.md)もあります。
 
 <a id="quick-start"></a>
