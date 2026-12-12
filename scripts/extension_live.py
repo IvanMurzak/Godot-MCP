@@ -142,7 +142,7 @@ TOOL_ERROR_RESPONSE_HEADERS = {f'{level}: [McpPlugin] McpToolManager: Error Resp
                                for level in ('ERROR', 'WARNING')}
 
 
-def check_editor_log(text, sdk=None, *, startup_lines=0, failure_windows=()):
+def check_editor_log(text, sdk=None, *, startup_lines=0, failure_windows=(), terrain3d=False):
     """Fail on script / assembly / engine errors. `failure_windows` are the [start, end) line ranges of the
     manifest's expectFailure calls: each must hold exactly one McpPlugin error response (the rejected value);
     an error response anywhere else is fatal."""
@@ -182,8 +182,8 @@ def check_editor_log(text, sdk=None, *, startup_lines=0, failure_windows=()):
             continue
         # Terrain3D v1.1 (the 4.8+ test fixture) on Godot 4.8: switching away from a scene with a Terrain3D node
         # logs that its internal viewports (mouse picking, decal buffer) are not found. Only these exact native
-        # frames, only on 4.8+.
-        if (sdk and tuple(map(int, sdk.split('.')[:2])) >= (4, 8)
+        # frames, only on 4.8+ and only when the Terrain3D module is under test.
+        if (terrain3d and sdk and tuple(map(int, sdk.split('.')[:2])) >= (4, 8)
                 and re.fullmatch(r'ERROR: Node not found: "[^"]+/(MouseViewport|DBufferViewport)(/[^"]+)?" '
                                  r'\(relative to "[^"]+"\)\.', line)
                 and index + 1 < len(lines)
@@ -272,7 +272,8 @@ def live(plan, godot, server, output):
         if '.'.join(actual) != plan['sdk'] or '[Godot-MCP] plugin loaded' not in text:
             raise ValueError('Editor identity or addon-load proof missing: ' + text[-6000:])
         startup_lines = len(text.splitlines())
-        check_editor_log(text, plan['sdk'], startup_lines=startup_lines)
+        terrain3d = any(module['name'] == 'Godot-AI-Terrain3D' for module in selected)
+        check_editor_log(text, plan['sdk'], startup_lines=startup_lines, terrain3d=terrain3d)
         log_path = output / 'editor.log'
         windows = []
 
@@ -303,7 +304,7 @@ def live(plan, godot, server, output):
             if editor.poll() is not None:
                 raise RuntimeError('Combined editor exited during module assertions')
         diagnostics = check_editor_log(read_log(log_path), plan['sdk'], startup_lines=startup_lines,
-                                       failure_windows=windows)
+                                       failure_windows=windows, terrain3d=terrain3d)
         (output / 'live-result.json').write_text(json.dumps({
             'sdk': plan['sdk'], 'editorLaunches': 1, 'editorPid': editor.pid,
             'modules': plan['modules'], 'assertions': total, 'expectedFailures': len(windows), 'success': True,

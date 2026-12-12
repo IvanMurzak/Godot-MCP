@@ -323,12 +323,15 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
                         foreach (var kv in snapshot!)
                             if (!after.ContainsKey(kv.Key)) changed.Add((kv.Key, kv.Value, default));
                     }
-                    // A property the change dropped from the stored list but that still reads (Godot 4.8 stops storing
-                    // a MeshLibrary item's shapes once they are cleared) changed too: otherwise the file is never saved.
+                    // A property the change dropped from the stored list but that still reads a value (Godot 4.8 stops
+                    // storing a MeshLibrary item's shapes once they are cleared) changed too: otherwise the file is never
+                    // saved. One that reads null was removed (a Theme item, an Animation track, a script variable):
+                    // setting it to null on redo would not remove it again, so it stays unrecorded as before.
                     else if (!explicitUndo)
                     {
                         foreach (var kv in snapshot!)
-                            if (!after.ContainsKey(kv.Key) && owner.Get(kv.Key) is var now && !Same(kv.Value, now))
+                            if (!after.ContainsKey(kv.Key) && owner.Get(kv.Key) is var now
+                                && now.VariantType != Variant.Type.Nil && !Same(kv.Value, now))
                                 changed.Add((kv.Key, kv.Value, now));
                     }
                     if (changed.Count > 0)

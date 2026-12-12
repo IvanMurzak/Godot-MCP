@@ -251,16 +251,18 @@ class SuiteGuards(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unexpected engine error'):
             extension_live.check_editor_log('ERROR: Parameter "instance" is null.\ninstance_geometry_set_transparency')
 
-    def test_terrain3d_internal_viewport_error_is_allowed_only_on_godot_4_8(self):
+    def test_terrain3d_internal_viewport_error_is_allowed_only_on_godot_4_8_with_terrain3d(self):
         log = ('ERROR: Node not found: "Terrain/MouseViewport/MouseCamera" (relative to "Root").\n'
                '   at: get_node (scene/main/node.cpp:1993)\n')
-        self.assertEqual(extension_live.check_editor_log(log, '4.8.0')['terrain3dInternalViewports'], 1)
+        self.assertEqual(extension_live.check_editor_log(log, '4.8.0', terrain3d=True)['terrain3dInternalViewports'], 1)
         dbuffer = log.replace('MouseViewport/MouseCamera', 'DBufferViewport')
-        self.assertEqual(extension_live.check_editor_log(dbuffer, '4.8.0')['terrain3dInternalViewports'], 1)
+        self.assertEqual(extension_live.check_editor_log(dbuffer, '4.8.0', terrain3d=True)['terrain3dInternalViewports'], 1)
         with self.assertRaisesRegex(ValueError, 'Unexpected engine error'):
-            extension_live.check_editor_log(log, '4.7.0')
+            extension_live.check_editor_log(log, '4.7.0', terrain3d=True)
+        with self.assertRaisesRegex(ValueError, 'Unexpected engine error'):  # Terrain3D not under test
+            extension_live.check_editor_log(log, '4.8.0')
         with self.assertRaisesRegex(ValueError, 'Unexpected engine error'):  # any other missing node stays fatal
-            extension_live.check_editor_log(log.replace('MouseViewport/MouseCamera', 'Player'), '4.8.0')
+            extension_live.check_editor_log(log.replace('MouseViewport/MouseCamera', 'Player'), '4.8.0', terrain3d=True)
 
     def test_expected_tool_error_is_allowed_only_in_its_own_call_window(self):
         # McpPlugin 9.0 logs the refused value at Error (ERROR:), 9.1+ at Warning (WARNING:): both count once.
