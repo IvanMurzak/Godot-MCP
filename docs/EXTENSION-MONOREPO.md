@@ -30,7 +30,8 @@ as `net10.0` with `-p:GodotMcpTestTargetFramework=net10.0`.
 `--unit-only` and `--prepare-only` explicitly omit the live editor stage.
 
 Each SDK/profile gets new project and cache directories; editors never migrate a shared project.
-The CI matrix is 4.3.0, 4.4.0, 4.5.1, 4.6.3 and 4.7.0. Modules requiring 4.4 are excluded only
+The CI matrix is 4.3.0, 4.4.0, 4.5.1, 4.6.3 and 4.7.0, plus 4.8.0 with net10.0 consumers only (Godot
+4.8's C# needs .NET 10). Modules requiring 4.4 are excluded only
 from 4.3. Existing core runtime, installation and reload tests remain separate lifecycle tests.
 The extension suite uses one editor **per supported version**, not one editor across all versions.
 
@@ -44,7 +45,10 @@ is also matched by exact native frames, only in the log captured before the firs
 and reported separately. It remains fatal during tool calls or on other engine versions.
 Dialogic fixtures use alpha-18 on 4.4 (alpha-19 editor resources require `DPITexture`, introduced
 in 4.5) and alpha-20 on 4.5+, since alpha-20 contains the
-upstream Godot 4.7 parser fix and requires Godot 4.5. These are test fixtures, not bundled addons.
+upstream Godot 4.7 parser fix and requires Godot 4.5. Terrain3D uses v1.0.2 up to 4.7 and v1.1.0 on 4.8+
+(v1.0.2 fails to register its classes on 4.8). On 4.8 Terrain3D v1.1.0 logs "Node not found" for its
+internal viewports (`MouseViewport`, `DBufferViewport`) when the editor leaves its scene; the suite reports
+these exact frames separately on 4.8+ only. These are test fixtures, not bundled addons.
 
 ## Releases and installation
 

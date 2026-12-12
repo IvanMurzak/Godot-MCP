@@ -319,8 +319,18 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
                     }
                     // A removed project setting (custom setting, input action, autoload) is restored by its undo.
                     if (!explicitUndo && Settings.RqlProject.Is(owner))
+                    {
                         foreach (var kv in snapshot!)
                             if (!after.ContainsKey(kv.Key)) changed.Add((kv.Key, kv.Value, default));
+                    }
+                    // A property the change dropped from the stored list but that still reads (Godot 4.8 stops storing
+                    // a MeshLibrary item's shapes once they are cleared) changed too: otherwise the file is never saved.
+                    else if (!explicitUndo)
+                    {
+                        foreach (var kv in snapshot!)
+                            if (!after.ContainsKey(kv.Key) && owner.Get(kv.Key) is var now && !Same(kv.Value, now))
+                                changed.Add((kv.Key, kv.Value, now));
+                    }
                     if (changed.Count > 0)
                     {
                         propertiesChanged = true;

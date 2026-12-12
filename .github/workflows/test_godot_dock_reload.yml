@@ -21,7 +21,7 @@
 # locally on Godot 4.5.1 mono.)
 #
 # Called once per matrix version by test_pull_request.yml AND release.yml — keep
-# the two matrices in lockstep (4.3.0 / 4.4.0 / 4.5.1 / 4.6.3 / 4.7.0).
+# the two matrices in lockstep (4.3.0 / 4.4.0 / 4.5.1 / 4.6.3 / 4.7.0, and 4.8.0 on net10.0).
 name: Test Godot Dock Reload
 
 on:
@@ -30,6 +30,11 @@ on:
       godotVersion:
         description: "Godot mono version to install and boot (e.g. 4.3.0, 4.4.0, 4.5.1)."
         required: true
+        type: string
+      targetFramework:
+        description: "TargetFramework of the testbed project: net8.0 (the addon's floor) or net10.0 (a user project on .NET 10; installs the .NET 10 SDK)."
+        required: false
+        default: "net8.0"
         type: string
       lock:
         description: "chain lock JSON (empty on ordinary runs)"
@@ -53,7 +58,7 @@ env:
 
 jobs:
   dock-reload:
-    name: dock reload ${{ inputs.godotVersion }} (mono)
+    name: dock reload ${{ inputs.godotVersion }} (mono)${{ inputs.targetFramework != 'net8.0' && format(' {0}', inputs.targetFramework) || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -68,6 +73,11 @@ jobs:
       # at runtime (a dev junction does not survive checkout). Same project the
       # addon-load smoke + runtime harness use.
       TEST_PROJECT: Godot-Tests
+      # Godot-Tests.csproj reads it as its TargetFramework (MSBuild takes env vars as properties, so the
+      # harness's in-session rebuild sees it too).
+      GodotMcpTestTargetFramework: ${{ inputs.targetFramework }}
+      # Unique per leg: artifact names and the chain record's matrix.
+      LEG_ID: ${{ inputs.godotVersion }}${{ inputs.targetFramework != 'net8.0' && format('-{0}', inputs.targetFramework) || '' }}
       # Loopback-only dev-control bridge port the harness polls.
       DEV_CONTROL_PORT: "9920"
     steps:
@@ -83,6 +93,19 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.x"
+
+      - name: Check the targetFramework input
+        if: inputs.targetFramework != 'net8.0' && inputs.targetFramework != 'net10.0'
+        run: |
+          echo "::error::targetFramework '${{ inputs.targetFramework }}' is not supported here (net8.0 or net10.0)."
+          exit 1
+
+      # A project targeting net10.0 needs the .NET 10 SDK to build and its runtime to run (installed beside 8).
+      - name: Setup .NET 10 (net10.0 leg)
+        if: inputs.targetFramework == 'net10.0'
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
 
       # Chain runs only: the feed builds the net9.0 lower layers (ReflectorNet, McpPlugin).
       - name: Setup .NET 8 + 9 + 10 for the chain feed (chain runs only)
@@ -206,7 +229,7 @@ jobs:
         if: failure() && env.CHAIN_LOCK == '' && !contains(join(github.event.pull_request.labels.*.name, ' '), 'train/')
         uses: actions/upload-artifact@v6
         with:
-          name: dock-reload-${{ inputs.godotVersion }}-logs
+          name: dock-reload-${{ env.LEG_ID }}-logs
           path: |
             import.log
             build.log
@@ -218,7 +241,7 @@ jobs:
         id: chain_record
         if: always()
         shell: bash
-        run: ${{ env.CHAIN_PY }} .github/scripts/chain_feed.py record --node godot-mcp --job dock-reload --edges Godot-Tests/Godot-Tests.csproj --matrix "${{ inputs.godotVersion }}" --engine godot --engine-version "${{ inputs.godotVersion }}" --tier T3 --job-status "${{ job.status }}" --out chain-leg.json
+        run: ${{ env.CHAIN_PY }} .github/scripts/chain_feed.py record --node godot-mcp --job dock-reload --edges Godot-Tests/Godot-Tests.csproj --matrix "${{ env.LEG_ID }}" --engine godot --engine-version "${{ inputs.godotVersion }}" --tier T3 --job-status "${{ job.status }}" --out chain-leg.json
 
       - name: chain leg artifact
         if: always() && steps.chain_record.outputs.artifact_name != ''

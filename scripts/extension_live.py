@@ -150,7 +150,7 @@ def check_editor_log(text, sdk=None, *, startup_lines=0, failure_windows=()):
                  r'Cannot resolve relative SkillsPath|Unhandled exception', text, re.I):
         raise ValueError('Script/assembly failure in combined editor log; see editor.log')
     lines = text.splitlines()
-    diagnostics = {'godot44ColdImportProgress': 0}
+    diagnostics = {'godot44ColdImportProgress': 0, 'terrain3dInternalViewports': 0}
     window_hits = [0] * len(failure_windows)
     progress_messages = {
         'ERROR: Do not use progress dialog (task) while flushing the message queue or using call_deferred()!',
@@ -179,6 +179,16 @@ def check_editor_log(text, sdk=None, *, startup_lines=0, failure_windows=()):
                 and line in progress_messages and index + 1 < len(lines)
                 and re.fullmatch(r'\s+at: (add_task|task_step|end_task) \(editor/progress_dialog.cpp:\d+\)', lines[index + 1])):
             diagnostics['godot44ColdImportProgress'] += 1
+            continue
+        # Terrain3D v1.1 (the 4.8+ test fixture) on Godot 4.8: switching away from a scene with a Terrain3D node
+        # logs that its internal viewports (mouse picking, decal buffer) are not found. Only these exact native
+        # frames, only on 4.8+.
+        if (sdk and tuple(map(int, sdk.split('.')[:2])) >= (4, 8)
+                and re.fullmatch(r'ERROR: Node not found: "[^"]+/(MouseViewport|DBufferViewport)(/[^"]+)?" '
+                                 r'\(relative to "[^"]+"\)\.', line)
+                and index + 1 < len(lines)
+                and re.fullmatch(r'\s+at: get_node \(scene/main/node\.cpp:\d+\)', lines[index + 1])):
+            diagnostics['terrain3dInternalViewports'] += 1
             continue
         raise ValueError('Unexpected engine error in combined editor log:\n' + context)
     if not all(window_hits):
