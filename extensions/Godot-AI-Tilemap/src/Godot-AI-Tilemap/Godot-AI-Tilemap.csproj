@@ -34,7 +34,7 @@
     <!-- ===== Package identity (scripts/extension_release.py bump owns the Version element) ===== -->
     <IsPackable>true</IsPackable>
     <PackageId>com.IvanMurzak.Godot.MCP.Tilemap</PackageId>
-    <Version>1.1.8</Version>
+    <Version>1.1.9</Version>
     <Title>Tilemap Tools</Title>
     <Authors>Ivan Murzak</Authors>
     <Description>RQL module for Godot Tilemap.</Description>
@@ -67,7 +67,7 @@
     pinned to the core. `scripts/update_core.py` keeps package, tests and testbed in lockstep.
   -->
   <ItemGroup>
-    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="9.0.1" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="9.1.1" />
     <!-- RQL is editor-only: its runtime assets stay private, so a consumer's game export ships no RQL DLL. -->
     <PackageReference Include="com.IvanMurzak.Rql" Version="0.6.1" PrivateAssets="runtime;contentfiles;analyzers;build" />
   </ItemGroup>
