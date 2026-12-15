@@ -30,7 +30,7 @@ and our source compiles against *that* exact version.
 
   <!-- Only the MCP / query stack is a package dependency (the consumer already has it); pins = the core's. -->
   <ItemGroup>
-    <PackageReference Include="com.IvanMurzak.McpPlugin"   Version="9.0.1" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin"   Version="9.1.1" />
     <!-- RQL is editor-only: its runtime assets stay private, so a consumer's game export ships no RQL DLL. -->
     <PackageReference Include="com.IvanMurzak.Rql"         Version="0.6.1" PrivateAssets="runtime;contentfiles;analyzers;build" />
   </ItemGroup>
