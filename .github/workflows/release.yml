@@ -44,7 +44,8 @@
 #
 # The publish jobs `needs:` the full deterministic test set — the .NET build+test, the
 # godot-cli node tests (test_cli.yml), and the Godot matrix (4.3 → 4.7) addon-load
-# smoke, dock-reload guard and from-scratch e2e install.
+# smoke, dock-reload guard and from-scratch e2e install, plus the 4.8 addon-load smoke and
+# dock-reload guard on a net10.0 testbed (Godot 4.8's C# needs .NET 10).
 
 name: release
 
@@ -249,6 +250,14 @@ jobs:
       godotVersion: "4.7.0"
       targetFramework: "net10.0"
 
+  # Godot 4.8: net10.0 only (its C# needs .NET 10); mirrors test_pull_request.yml.
+  net10-godot-4-8:
+    needs: [check-version-tag]
+    uses: ./.github/workflows/test_godot_plugin.yml
+    with:
+      godotVersion: "4.8.0"
+      targetFramework: "net10.0"
+
   # in-session-rebuild dock-survival guard across the Godot engine matrix (mono):
   # boots a headless editor held open with the dev-control bridge, triggers a genuine
   # in-session C# rebuild, and asserts the "AI Game Developer" dock SURVIVES the hot
@@ -284,6 +293,13 @@ jobs:
     uses: ./.github/workflows/test_godot_dock_reload.yml
     with:
       godotVersion: "4.7.0"
+
+  net10-dock-reload-4-8:
+    needs: [check-version-tag]
+    uses: ./.github/workflows/test_godot_dock_reload.yml
+    with:
+      godotVersion: "4.8.0"
+      targetFramework: "net10.0"
 
   # from-scratch terminal-install E2E across the Godot engine matrix (mono). Gates
   # the release alongside the addon-load smoke so a broken from-scratch terminal
@@ -377,6 +393,15 @@ jobs:
       serverVersion: ${{ needs.check-version-tag.outputs.server_version }}
       advisory: true
 
+  net10-runtime-harness-4-8:
+    needs: [check-version-tag]
+    uses: ./.github/workflows/test_godot_runtime_harness.yml
+    with:
+      godotVersion: "4.8.0"
+      targetFramework: "net10.0"
+      serverVersion: ${{ needs.check-version-tag.outputs.server_version }}
+      advisory: true
+
   # --- BUILD (runs on every dispatch, dry or real; after the full test set) ---
 
   # Build + test + package the addon zip (the Godot deliverable — there is no compiled
@@ -387,10 +412,10 @@ jobs:
     # The build + every publish job depend ONLY on the DETERMINISTIC test legs
     # (check-version-tag, the .NET build+test, the cli node tests, the addon-LOAD godot
     # smoke, the in-session-rebuild dock-survival guard (dock-reload), and the
-    # from-scratch e2e-install) across the FULL Godot matrix (4.3 → 4.7). This MUST stay
+    # from-scratch e2e-install) across the FULL Godot matrix (4.3 → 4.7; 4.8 net10.0 without e2e-install). This MUST stay
     # in lockstep with test_pull_request.yml's matrix so a green PR can never produce a
     # red release gate — when you add/remove a Godot version, edit BOTH files together.
-    # The runtime-harness-4-{3..7} (and net10-runtime-harness-4-7) legs are deliberately NOT in this `needs:` array: they
+    # The runtime-harness-4-{3..7} (and net10-runtime-harness-4-{7,8}) legs are deliberately NOT in this `needs:` array: they
     # are an end-to-end INTEGRATION harness that downloads an external server release and
     # runs a live, concurrency-sensitive roundtrip — a transient harness flake or an
     # unavailable upstream server release must NEVER block a Godot-MCP release. They still
@@ -408,11 +433,13 @@ jobs:
         test-godot-4-6,
         test-godot-4-7,
         net10-godot-4-7,
+        net10-godot-4-8,
         dock-reload-4-3,
         dock-reload-4-4,
         dock-reload-4-5,
         dock-reload-4-6,
         dock-reload-4-7,
+        net10-dock-reload-4-8,
         e2e-install-4-3,
         e2e-install-4-4,
         e2e-install-4-5,
@@ -424,6 +451,7 @@ jobs:
         extension-suite-4-6,
         extension-suite-4-7,
         net10-extension-suite-4-7,
+        net10-extension-suite-4-8,
       ]
     outputs:
       zip_name: ${{ steps.package.outputs.zip_name }}
@@ -523,11 +551,13 @@ jobs:
         test-godot-4-6,
         test-godot-4-7,
         net10-godot-4-7,
+        net10-godot-4-8,
         dock-reload-4-3,
         dock-reload-4-4,
         dock-reload-4-5,
         dock-reload-4-6,
         dock-reload-4-7,
+        net10-dock-reload-4-8,
         e2e-install-4-3,
         e2e-install-4-4,
         e2e-install-4-5,
@@ -1025,4 +1055,12 @@ jobs:
     uses: ./.github/workflows/test_extensions.yml
     with:
       godotVersion: "4.7.0"
+      targetFramework: "net10.0"
+
+  # Godot 4.8: net10.0 consumers only (its C# needs .NET 10); mirrors test_pull_request.yml.
+  net10-extension-suite-4-8:
+    needs: [dotnet-build-test]
+    uses: ./.github/workflows/test_extensions.yml
+    with:
+      godotVersion: "4.8.0"
       targetFramework: "net10.0"

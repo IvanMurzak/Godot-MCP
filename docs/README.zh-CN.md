@@ -16,7 +16,7 @@
 <a id="why"></a>
 ## 为什么选择 Godot-MCP
 
-✅ **Godot 4.3 至 4.7** — 每个发布版都会在 CI 中针对 4.3、4.4、4.5、4.6 和 4.7 进行测试\
+✅ **Godot 4.3 至 4.8** — 每个发布版都会在 CI 中针对 4.3、4.4、4.5、4.6、4.7 和 4.8 进行测试\
 ✅ **真实的 C# 构建** — `script-build` 运行 `dotnet build` 并返回编译器错误\
 ✅ **GDScript 检查** — `script-validate` 返回 `.gd` 文件的解析与编译诊断\
 ✅ **可撤销的原子编辑** — 一次查询的修改要么全部生效、要么全不生效，每次可用一次 Ctrl+Z 撤销\
@@ -57,7 +57,7 @@
 
 - **版本：** 插件和 `godot-cli` 始终以相同的版本号发布；更新前请阅读[发布说明](https://github.com/IvanMurzak/Godot-MCP/releases/latest)。
 - **版本之间的变化：** 一个发布版可能会改变插件所需的 NuGet 版本以及它下载的 GameDev-MCP-Server 版本。`godot-cli update`（或 `install-plugin`）会写入与你安装的插件相匹配的 NuGet 版本，插件也会自行获取与之匹配的服务器。
-- **发布关卡：** 只有在 .NET 测试、CLI 测试以及 Godot 4.3–4.7 编辑器测试全部通过后，才会发布新版本。
+- **发布关卡：** 只有在 .NET 测试、CLI 测试以及 Godot 4.3–4.8 编辑器测试全部通过后，才会发布新版本。
 - **变更历史：** 每个 [GitHub 发布版](https://github.com/IvanMurzak/Godot-MCP/releases)都列出了其合并的变更；`godot-cli` 还维护一份[更新日志](../cli/CHANGELOG.md)。
 
 <a id="quick-start"></a>

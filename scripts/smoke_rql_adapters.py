@@ -298,7 +298,9 @@ def mesh_library(host: str, project: pathlib.Path, d: str) -> None:
                           ("preview", r'^item/0/preview = ExtResource\("[^"]+"\)$'), ("second item", r'^item/5/name = "Wall"$')):
         check(f"ML3 file has {name}", re.search(pattern, content, re.M) is not None, content)
     must("ML4 ClearShapes", mutate(host, f"{floor} | call ClearShapes()"))
-    check("ML4 shapes cleared in the file", file_has(project, lib, r"^item/0/shapes = \[\]$"), file_text(project, lib))
+    # Up to Godot 4.7 the file keeps an empty list; 4.8 stops storing the cleared shapes (ML3 proved the line was there).
+    check("ML4 shapes cleared in the file", file_has(project, lib, r"^item/0/shapes = \[\]$")
+          or not file_has(project, lib, r"^item/0/shapes = "), file_text(project, lib))
     must("ML4 put the shapes back", mutate(host, f'{floor} | call AddShape({q(shape)})'))
     must("ML5 RemoveItem", mutate(host, f"{ml} | call RemoveItem(5)"))
     check("ML5 removed from the file", "item/5/" not in file_text(project, lib), file_text(project, lib))

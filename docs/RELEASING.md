@@ -79,7 +79,8 @@ trigger of its own, so the only path to a publish is a dispatch of `release.yml`
      on nuget.org, or a local feed such as `prerelease-packages/` is a restore source. `release_extensions.yml`
      runs the same guard first;
    - the test gate runs — the .NET build+test, the `godot-cli` node tests (`test_cli.yml`), and the
-     Godot 4.3 → 4.7 matrix (addon-load smoke, dock-reload guard, from-scratch e2e install). The
+     Godot 4.3 → 4.7 matrix (addon-load smoke, dock-reload guard, from-scratch e2e install) plus
+     Godot 4.8 on a net10.0 testbed (addon-load smoke, dock-reload guard). The
      runtime-harness legs run too but are advisory (not in the publish `needs:`);
    - `build-addon` generates `addons/godot_mcp/nuget-deps.json` from `Godot-MCP.csproj`
      (`scripts/write-nuget-deps.mjs`; gitignored, never committed) and zips `addons/godot_mcp/` into
@@ -285,8 +286,8 @@ in this repo):
 
 | Package | Version | Role |
 | --- | --- | --- |
-| `com.IvanMurzak.McpPlugin` | `9.0.1` | MCP plugin client (transitively pulls `McpPlugin.Common`) |
-| `com.IvanMurzak.McpPlugin.Rql` | `9.0.1` | RQL layer of McpPlugin: tool schemas, arguments and results |
+| `com.IvanMurzak.McpPlugin` | `9.1.1` | MCP plugin client (transitively pulls `McpPlugin.Common`) |
+| `com.IvanMurzak.McpPlugin.Rql` | `9.1.1` | RQL layer of McpPlugin: tool schemas, arguments and results |
 | `com.IvanMurzak.Rql` | `0.6.1` | RQL, the value layer of every tool, editor and game (licensed separately under PolyForm Shield) |
 | `com.IvanMurzak.CodeExec` + `com.IvanMurzak.CodeExec.Roslyn` | `0.5.1` | Code-Exec runtime + source-only Roslyn adapter behind `csharp-exec` (PolyForm Shield) |
 | `Microsoft.CodeAnalysis.CSharp` | `4.12.0` | Roslyn for `csharp-exec`; 4.12 keeps its dependencies at the .NET 8 framework versions |
