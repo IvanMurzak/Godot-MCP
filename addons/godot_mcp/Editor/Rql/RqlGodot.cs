@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using com.IvanMurzak.Godot.MCP.Connection;
 using com.IvanMurzak.Godot.MCP.Reflection;
 using com.IvanMurzak.Godot.MCP.Tools;
@@ -220,6 +221,22 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
                 ? ScriptClassResources(dir, type)
                 : LoadResources(ResourceFiles(dir, type));
             return resources.Take(MaxResources);
+        }
+
+        /// <summary>
+        /// godot.files(glob): the <c>files</c> source's rows whose path below res:// matches the glob (<see cref="RqlGlob"/>).
+        /// A leading "res://" in the glob is ignored; the glob is case-sensitive and matches the relative path, so
+        /// "**/*.tscn" reaches every scene while "*.cfg" only the ones at the project's root.
+        /// </summary>
+        public static object? FindFiles(object?[] args)
+        {
+            if (args.Length != 1 || args[0] is not string glob || glob.Length == 0)
+                return new RqlError("type-mismatch", "godot.files(glob) expects a non-empty glob pattern such as \"**/*.tscn\" (use the files source for every file)");
+            if (glob.StartsWith("res://", StringComparison.Ordinal)) glob = glob.Substring(6);
+            Regex regex;
+            try { regex = RqlGlob.Compile(glob); }
+            catch (ArgumentException ex) { return new RqlError("type-mismatch", $"invalid glob '{args[0]}': {ex.Message}"); }
+            return RqlEditorApi.Files().Where(f => regex.IsMatch(f.path.StartsWith("res://", StringComparison.Ordinal) ? f.path.Substring(6) : f.path));
         }
 
         /// <summary>Whether <paramref name="name"/> is a global script class (GDScript <c>class_name</c>, C# [GlobalClass]).</summary>

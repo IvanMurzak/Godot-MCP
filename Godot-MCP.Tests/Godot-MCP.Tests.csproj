@@ -440,6 +440,7 @@
     <Compile Include="..\addons\godot_mcp\Editor\Rql\EditorApi\NodeOptions.cs" Link="Source\Rql\NodeOptions.cs" />
     <Compile Include="..\addons\godot_mcp\Editor\Rql\Adapters\Object\GodotEnumNames.cs" Link="Source\Rql\Adapters\GodotEnumNames.cs" />
     <Compile Include="..\addons\godot_mcp\Editor\Rql\Adapters\Value\CallableText.cs" Link="Source\Rql\Adapters\CallableText.cs" />
+    <Compile Include="..\addons\godot_mcp\Editor\Rql\RqlGlob.cs" Link="Source\Rql\RqlGlob.cs" />
     <!-- Runtime/Rql: the value layer shared by the editor and the in-game runtime (no editor API, so it compiles here whole). -->
     <Compile Include="..\addons\godot_mcp\Runtime\Rql\**\*.cs" Link="Source\Rql\Runtime\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\addons\godot_mcp\Editor\Rql\RotationUnits.cs" Link="Source\Rql\RotationUnits.cs" />
