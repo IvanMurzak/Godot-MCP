@@ -1,14 +1,16 @@
 import { execFileSync, execSync } from 'child_process';
+import { existsSync } from 'fs';
 import { platform } from 'os';
 import * as path from 'path';
+import { commandLineFileArgs, commandLineFlagValues } from '@baizor/gamedev-cli-core';
 import { verbose } from './ui.js';
 
-/**
- * `ps` prints what its locale cannot show as `?` (the C locale of a service, an agent's shell or an app macOS started), so
- * a project in a folder named in another script was never found.
- */
-const PS_ENV: NodeJS.ProcessEnv = { ...process.env, LC_ALL: platform() === 'darwin' ? 'en_US.UTF-8' : 'C.UTF-8' };
-/** Windows PowerShell writes its own code page, which loses the same names: ask for UTF-8 first. */
+/** The user's locale when it is a UTF-8 one (on macOS also the bare `UTF-8` Terminal sets), else a UTF-8 one of ours. */
+function psEnv(env: NodeJS.ProcessEnv, mac: boolean): NodeJS.ProcessEnv {
+  const locale = env.LC_ALL || env.LC_CTYPE || env.LANG || '';
+  return (mac ? /utf-?8/i : /\.utf-?8/i).test(locale) ? env : { ...env, LC_ALL: mac ? 'en_US.UTF-8' : 'C.UTF-8' };
+}
+/** Windows PowerShell writes its own code page, which loses the names in another script: ask for UTF-8 first. */
 const POWERSHELL_UTF8 = '[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); ';
 
 export interface GodotProcess {
@@ -17,46 +19,91 @@ export interface GodotProcess {
   commandLine: string;
   /** `--headless`: no window (a CLI session, an import), never the editor a person has open. */
   headless: boolean;
+  kind: 'editor' | 'game' | 'run';
 }
 
-/** The arguments of a command line, without the program and its quoted paths. */
-function godotArguments(commandLine: string): string {
-  return commandLine.replace(/^\s*(?:"[^"]*"|\S+)/, '').replace(/(\s)"(-[^"\s]*)"(?=\s|$)/g, '$1$2').replace(/"[^"]*"/g, ' ');
-}
-
-/**
- * Whether a Godot command line is an EDITOR: `-e` / `--editor`. `--path <dir>` alone runs the project's game, and
- * `--remote-debug` is the game an editor plays; neither has the project open. Pure, exported for tests.
- */
-export function isGodotEditor(commandLine: string): boolean {
-  const args = godotArguments(commandLine);
-  return /(?:^|\s)(?:-e|--editor)(?=\s|$)/.test(args) && !/(?:^|\s)--remote-debug(?=[\s=]|$)/.test(args);
+/** Where the game's own arguments start (a standalone `--` or `++`, not one inside quotes); the line's end without one. */
+function gameArgumentsAt(commandLine: string): number {
+  const masked = commandLine.replace(/"([^"]*)"/g, (quoted, text: string) => (text === '--' || text === '++' ? quoted : '"'.repeat(quoted.length)));
+  const at = masked.search(/\s"?(?:--|\+\+)"?(?=\s|$)/);
+  return at < 0 ? commandLine.length : at;
 }
 
 /**
- * Extract the `--path <project>` value from a Godot editor command line.
- * Quote-aware: a double-quoted path (Windows CIM `CommandLine` shape for paths
- * with spaces) is consumed whole, otherwise the first whitespace-delimited
- * token is used. Returns the resolved absolute path, or null when absent.
+ * The folder `--path` names, from cli-core's candidates for its value. A `ps` line has no quotes, so the value may run on
+ * into the next arguments (`--path /p/My Game res://main.tscn`): the longest start of it that exists is the one meant.
  */
-function extractProjectPath(commandLine: string): string | null {
-  const quoted = commandLine.match(/--path\s+"([^"]+)"/i);
-  if (quoted) return path.resolve(quoted[1].trim());
-  const unquoted = commandLine.match(/--path\s+(\S+)/i);
-  if (unquoted) return path.resolve(unquoted[1].trim());
-  return null;
+function pathOption(commandLine: string): string | undefined {
+  const flag = /\s"?--path(?=["\s=])/i.exec(commandLine);
+  if (!flag || flag.index >= gameArgumentsAt(commandLine)) return undefined;
+  const values = commandLineFlagValues(commandLine, '--path');
+  const [first] = values;
+  if (first === undefined || commandLine.includes(`"${first}"`)) return first;
+  // Windows quotes a path with a space: no disk read there (an offline network share would block it).
+  if (platform() === 'win32') return first.split(/\s/, 1)[0];
+  const longest = values.reduce((a, b) => (b.length > a.length ? b : a));
+  for (let value = longest; value; value = value.replace(/\s*\S+$/, '')) if (existsSync(value)) return value;
+  return first.split(/\s(?:--|\+\+)(?=\s|$)/, 1)[0];
 }
 
-/** A windowless run that works on the project without being its editor: an import, an export, a script or a test run. */
-function isGodotHeadlessRun(commandLine: string): boolean {
-  const args = godotArguments(commandLine);
-  return !isGodotEditor(commandLine) && /(?:^|\s)--(?:headless|import|export-(?:release|debug|pack|patch)|build-solutions)(?=\s|$)/.test(args);
+/** The folder of a `<dir>/project.godot` argument: Godot opens the editor on it. */
+function projectFileFolder(commandLine: string): string | undefined {
+  // Of the starts an unquoted path may have, the longest that exists.
+  const files = commandLineFileArgs(commandLine.slice(0, gameArgumentsAt(commandLine)), 'project.godot')
+    .filter((file) => /^(?:[A-Za-z]:)?[\\/](?:.*[\\/])?project\.godot$/i.test(file))
+    .sort((a, b) => b.length - a.length);
+  const file = files.length > 1 ? files.find((candidate) => existsSync(candidate)) ?? files.at(-1) : files[0];
+  return file?.replace(/project\.godot$/i, '');
+}
+
+/** Godot's own options of a command line: no program, no quoted value, no project path (its words may look like options). */
+function godotOptions(commandLine: string, project: string | undefined): string {
+  const line = project && /\s/.test(project) ? commandLine.split(project).join(' ') : commandLine;
+  return line.slice(0, gameArgumentsAt(line))
+    .replace(/^\s*(?:"[^"]*"|\S+)/, '').replace(/(\s)"(-[^"\s]*)"(?=\s|$)/g, '$1$2').replace(/"[^"]*"/g, ' ');
+}
+
+/** A run that works on the project and ends by itself: an import, an export, a C# build or a script (a test run). */
+const RUN_OPTION = /(?:^|\s)(?:--(?:import|export-(?:release|debug|pack|patch)|build-solutions|script)|-s)(?=[\s=]|$)/;
+
+/**
+ * What a Godot command line runs. `editor`: `-e` / `--editor`, or `<dir>/project.godot` as an argument. `run`: an import, an
+ * export or a script. `game`: the rest, also without a window (`--headless --path <dir>`, a dedicated server), and the one
+ * an editor plays (`--remote-debug`). Pure but for paths a `ps` line leaves ambiguous; exported for tests.
+ */
+export function godotProcessKind(commandLine: string): GodotProcess['kind'] {
+  return classify(commandLine).kind;
+}
+
+function classify(commandLine: string): Pick<GodotProcess, 'kind' | 'headless'> & { project: string | undefined } {
+  const option = pathOption(commandLine);
+  const file = projectFileFolder(commandLine);
+  const project = option ?? file;
+  const options = godotOptions(commandLine, project);
+  const kind = /(?:^|\s)--remote-debug(?=[\s=]|$)/.test(options) ? 'game'
+    : /(?:^|\s)(?:-e|--editor)(?=\s|$)/.test(options) ? 'editor'
+      : RUN_OPTION.test(options) ? 'run'
+        : file !== undefined ? 'editor' : 'game';
+  return { project, kind, headless: /(?:^|\s)--headless(?=\s|$)/.test(options) };
+}
+
+/** The program a command line starts. */
+export function godotProgram(commandLine: string): string {
+  const program = /^\s*(?:"([^"]+)"|(\S+))/.exec(commandLine);
+  return program?.[1] ?? program?.[2] ?? '';
+}
+
+/** Why a command that needs the project to itself cannot run now, and what to do. `close` ends an editor only. */
+export function projectInUseMessage({ pid, kind }: { pid: number; kind?: GodotProcess['kind'] }): string {
+  return kind === 'run'
+    ? `A Godot run without the editor (an import, an export or a script, PID ${pid}) is working on this project: wait for it to finish`
+    : `The project is open in a Godot editor (PID ${pid}): close it first (\`godot-cli close\`)`;
 }
 
 /**
  * Check if a Godot editor process is running with the given project path (a running game of the project is none, see
- * {@link isGodotEditor}); one with a window first. `windowed`: only such a one, the editor `open` joins instead of
- * starting another. `runs`: also a headless run (an import, an export), for a command that must not work beside it.
+ * {@link godotProcessKind}); one with a window first. `windowed`: only such a one, the editor `open` joins instead of
+ * starting another. `runs`: also an import, an export or a script run, for a command that must not work beside it.
  * Returns process info if found, null otherwise.
  */
 export function findGodotProcess(projectPath: string, { windowed = false, runs = false }: { windowed?: boolean; runs?: boolean } = {}): GodotProcess | null {
@@ -64,8 +111,10 @@ export function findGodotProcess(projectPath: string, { windowed = false, runs =
   const key = (p: string): string => (isWindows ? p.toLowerCase() : p);
   const target = key(path.resolve(projectPath));
   const found = listGodotProcesses().filter((proc) => key(proc.projectPath) === target
-    && (isGodotEditor(proc.commandLine) ? !windowed || !proc.headless : runs && isGodotHeadlessRun(proc.commandLine)));
-  const proc = found.find((p) => !p.headless) ?? found[0] ?? null;
+    && (proc.kind === 'editor' ? !windowed || !proc.headless : runs && proc.kind === 'run'));
+  // An editor before a run, one with a window first.
+  const editors = found.filter((p) => p.kind === 'editor');
+  const proc = editors.find((p) => !p.headless) ?? editors[0] ?? found[0] ?? null;
   verbose(proc ? `Found Godot process PID ${proc.pid} with project: ${proc.projectPath}` : `No Godot process found for project: ${projectPath}`);
   return proc;
 }
@@ -89,17 +138,17 @@ export function childProcessIds(pid: number): number[] {
   }
 }
 
-/** The Godot process a command line is, or null: no `--path` names its project. */
+/** The Godot process a command line is, or null: it names no project. */
 function godotProcess(pid: number, commandLine: string): GodotProcess | null {
-  const projectPath = extractProjectPath(commandLine);
-  return projectPath ? { pid, projectPath, commandLine, headless: /(?:^|\s)--headless(?=\s|$)/.test(godotArguments(commandLine)) } : null;
+  const { project, kind, headless } = classify(commandLine);
+  return project ? { pid, projectPath: path.resolve(project), commandLine, headless, kind } : null;
 }
 
 /**
  * List all running Godot processes (editors, games, headless runs) with their project paths. Matches
  * any process whose name contains "godot" (covers `Godot.exe`, `Godot_mono.exe`,
  * `godot_mono_console.exe`, the macOS `Godot` binary, and Linux extracted
- * binaries) and that carries a `--path` argument.
+ * binaries) and that names a project.
  */
 function listGodotProcesses(): GodotProcess[] {
   const os = platform();
@@ -112,7 +161,7 @@ function listGodotProcesses(): GodotProcess[] {
       const output = execFileSync(
         'powershell.exe',
         ['-NoProfile', '-Command', POWERSHELL_UTF8 + psCommand],
-        { encoding: 'utf-8', timeout: 10000, stdio: ['pipe', 'pipe', 'pipe'] },
+        { encoding: 'utf-8', timeout: 10000, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true },
       );
       const lines = output.split('\n').filter((l) => l.trim().length > 0);
 
@@ -129,7 +178,7 @@ function listGodotProcesses(): GodotProcess[] {
     } else {
       const output = execSync(
         "ps -eo pid,args | grep -i '[g]odot' || true",
-        { encoding: 'utf-8', env: PS_ENV, timeout: 5000, stdio: ['pipe', 'pipe', 'pipe'] },
+        { encoding: 'utf-8', env: psEnv(process.env, os === 'darwin'), timeout: 5000, stdio: ['pipe', 'pipe', 'pipe'] },
       );
       const lines = output.split('\n').filter((l) => l.trim().length > 0);
 

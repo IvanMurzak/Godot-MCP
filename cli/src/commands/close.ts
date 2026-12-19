@@ -4,7 +4,7 @@ import * as path from 'path';
 import { platform as nodePlatform } from 'os';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
-import { childProcessIds, findGodotProcess } from '../utils/godot-process.js';
+import { childProcessIds, findGodotProcess, godotProgram } from '../utils/godot-process.js';
 import {
   isProcessAlive,
   sendGracefulShutdown,
@@ -72,9 +72,7 @@ function resolveEditorProcess(projectPath: string): { pid: number; consoleWrappe
 /** Whether a command line runs Godot's `_console` build: a windowless wrapper whose child is the editor. */
 export function isConsoleWrapper(commandLine: string): boolean {
   // Only the program itself: a project path such as `D:\games\space_console` must not count.
-  const program = commandLine.match(/^\s*(?:"([^"]+)"|(\S+))/);
-  const exe = program?.[1] ?? program?.[2] ?? '';
-  return /_console(\.exe)?$/i.test(path.basename(exe.replace(/\\/g, '/')));
+  return /_console(\.exe)?$/i.test(path.basename(godotProgram(commandLine).replace(/\\/g, '/')));
 }
 
 export const closeCommand = new Command('close')

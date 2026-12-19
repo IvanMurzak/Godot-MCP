@@ -4,7 +4,7 @@ import * as path from 'path';
 import { EXTENSIONS_CATALOG } from '../utils/extensions-catalog.js';
 import { FLOAT_VERSION, parsePackageReferences } from '../utils/extension-install.js';
 import { isNewerVersion } from '@baizor/gamedev-cli-core';
-import { findGodotProcess } from '../utils/godot-process.js';
+import { findGodotProcess, projectInUseMessage, type GodotProcess } from '../utils/godot-process.js';
 import { fetchLatestVersion } from '../utils/update-check.js';
 import { runDotnet } from './build.js';
 import { ADDON_REL_DIR, findConsumerCsproj, installPlugin, removeRetiredPackages } from './install-plugin.js';
@@ -38,7 +38,7 @@ export interface UpdateProjectOptions {
   /** The addon version to move to. Defaults to the latest published release. */
   version?: string;
   /** Test seam: the editor that has this project open, if any. */
-  findEditor?: (projectPath: string) => { pid: number } | null | undefined;
+  findEditor?: (projectPath: string) => { pid: number; kind?: GodotProcess['kind'] } | null | undefined;
   /** Injectable spawn for tests (mock the `dotnet restore`). */
   spawnImpl?: typeof spawn;
   onProgress?: ProgressCallback;
@@ -153,7 +153,7 @@ export async function updateProject(opts: UpdateProjectOptions): Promise<UpdateP
       if (addon?.status === 'outdated') {
         // Replacing the addon's sources under an open editor makes it reload half-replaced code.
         const running = opts.findEditor ? opts.findEditor(projectPath) : findGodotProcess(projectPath, { runs: true });
-        if (running) throw new Error(`Close the Godot editor first (PID ${running.pid}): it has this project open.`);
+        if (running) throw new Error(`The addon was not updated. ${projectInUseMessage(running)}, then update again.`);
 
         const result = await installPlugin({
           godotProjectPath: projectPath,

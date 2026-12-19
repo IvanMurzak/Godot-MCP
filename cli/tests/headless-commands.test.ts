@@ -56,6 +56,11 @@ describe('prepareHeadless', () => {
     const { deps } = fakeDeps(undefined, { findOpenEditor: () => ({ pid: 42 }) });
     expect(prepareHeadless({ projectPath: project, timeoutMs: 1000, deps })).toMatchObject({ kind: 'failure', reason: 'project-open' });
     expect(prepareHeadless({ projectPath: project, timeoutMs: 1000, deps, allowOpenProject: true })).toMatchObject({ kind: 'context' });
+    expect(prepareHeadless({ projectPath: project, timeoutMs: 1000, deps })).toMatchObject({ message: expect.stringContaining('godot-cli close') });
+    // `close` ends an editor only: for an import or an export it would report that none runs.
+    const run = prepareHeadless({ projectPath: project, timeoutMs: 1000, deps: fakeDeps(undefined, { findOpenEditor: () => ({ pid: 43, kind: 'run' }) }).deps });
+    expect(run).toMatchObject({ reason: 'project-open', message: expect.stringContaining('wait for it to finish') });
+    expect(run).not.toMatchObject({ message: expect.stringContaining('godot-cli close') });
   });
 });
 
