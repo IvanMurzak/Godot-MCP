@@ -82,6 +82,12 @@ export function childProcessIds(pid: number): number[] {
   }
 }
 
+/** The editor process a command line is, or null: no editor, or no `--path` naming its project. */
+function godotEditor(pid: number, commandLine: string): GodotProcess | null {
+  const projectPath = isGodotEditor(commandLine) ? extractProjectPath(commandLine) : null;
+  return projectPath ? { pid, projectPath, commandLine, headless: /(?:^|\s)--headless(?=\s|$)/.test(godotArguments(commandLine)) } : null;
+}
+
 /**
  * List all running Godot editor processes with their project paths. Matches
  * any process whose name contains "godot" (covers `Godot.exe`, `Godot_mono.exe`,
@@ -110,12 +116,8 @@ function listGodotProcesses(): GodotProcess[] {
         const pid = parseInt(line.substring(0, sepIdx).trim(), 10);
         const commandLine = line.substring(sepIdx + 3).trim();
         if (!Number.isFinite(pid) || pid === 0) continue;
-        if (!/--path/i.test(commandLine) || !isGodotEditor(commandLine)) continue;
-
-        const projectPath = extractProjectPath(commandLine);
-        if (projectPath) {
-          results.push({ pid, projectPath, commandLine, headless: /(?:^|\s)--headless(?=\s|$)/.test(godotArguments(commandLine)) });
-        }
+        const editor = godotEditor(pid, commandLine);
+        if (editor) results.push(editor);
       }
     } else {
       const output = execSync(
@@ -130,12 +132,8 @@ function listGodotProcesses(): GodotProcess[] {
 
         const pid = parseInt(match[1], 10);
         const commandLine = match[2];
-        if (!/--path/i.test(commandLine) || !isGodotEditor(commandLine)) continue;
-
-        const projectPath = extractProjectPath(commandLine);
-        if (projectPath) {
-          results.push({ pid, projectPath, commandLine, headless: /(?:^|\s)--headless(?=\s|$)/.test(godotArguments(commandLine)) });
-        }
+        const editor = godotEditor(pid, commandLine);
+        if (editor) results.push(editor);
       }
     }
   } catch (err) {
