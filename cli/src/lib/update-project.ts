@@ -152,7 +152,7 @@ export async function updateProject(opts: UpdateProjectOptions): Promise<UpdateP
 
       if (addon?.status === 'outdated') {
         // Replacing the addon's sources under an open editor makes it reload half-replaced code.
-        const running = (opts.findEditor ?? findGodotProcess)(projectPath);
+        const running = opts.findEditor ? opts.findEditor(projectPath) : findGodotProcess(projectPath, { runs: true });
         if (running) throw new Error(`Close the Godot editor first (PID ${running.pid}): it has this project open.`);
 
         const result = await installPlugin({

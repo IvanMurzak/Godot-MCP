@@ -35,5 +35,15 @@ describe('findGodotProcess', () => {
     expect(find('/games/plat')).toMatchObject({ pid: 12, headless: true });
     expect(find('/games/plat', { windowed: true })).toBeNull();
     expect((await finder([headless, editor]))('/games/plat', { windowed: true })?.pid).toBe(11);
+    // The editor a person sees is the one close and status mean, whatever the list's order.
+    expect((await finder([headless, editor]))('/games/plat')?.pid).toBe(11);
+  });
+
+  it('an import or an export is no editor, but a command that must not work beside it finds it', async () => {
+    const game = `10 ${EXE} --path /games/plat`, importing = `13 ${EXE} --headless --path /games/plat --import`;
+    const find = await finder([game, importing]);
+    expect(find('/games/plat')).toBeNull();
+    expect(find('/games/plat', { runs: true })?.pid).toBe(13);
+    expect((await finder([game]))('/games/plat', { runs: true })).toBeNull();
   });
 });

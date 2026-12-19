@@ -7,7 +7,7 @@ export interface GodotProcess {
   pid: number;
   projectPath: string;
   commandLine: string;
-  /** `--headless`: an editor without a window (a CLI session, an import), never one a person has open. */
+  /** `--headless`: no window (a CLI session, an import), never the editor a person has open. */
   headless: boolean;
 }
 
@@ -39,28 +39,27 @@ function extractProjectPath(commandLine: string): string | null {
   return null;
 }
 
+/** A windowless run that works on the project without being its editor: an import, an export, a script or a test run. */
+function isGodotHeadlessRun(commandLine: string): boolean {
+  const args = godotArguments(commandLine);
+  return !isGodotEditor(commandLine) && /(?:^|\s)--(?:headless|import|export-(?:release|debug|pack|patch)|build-solutions)(?=\s|$)/.test(args);
+}
+
 /**
  * Check if a Godot editor process is running with the given project path (a running game of the project is none, see
- * {@link isGodotEditor}). `windowed`: only an editor with a window, the one `open` joins instead of starting another.
+ * {@link isGodotEditor}); one with a window first. `windowed`: only such a one, the editor `open` joins instead of
+ * starting another. `runs`: also a headless run (an import, an export), for a command that must not work beside it.
  * Returns process info if found, null otherwise.
  */
-export function findGodotProcess(projectPath: string, { windowed = false }: { windowed?: boolean } = {}): GodotProcess | null {
+export function findGodotProcess(projectPath: string, { windowed = false, runs = false }: { windowed?: boolean; runs?: boolean } = {}): GodotProcess | null {
   const isWindows = platform() === 'win32';
-  const resolvedTarget = path.resolve(projectPath);
-  const normalizedTarget = isWindows ? resolvedTarget.toLowerCase() : resolvedTarget;
-  const processes = listGodotProcesses();
-
-  for (const proc of processes) {
-    if (windowed && proc.headless) continue;
-    const normalizedProc = isWindows ? proc.projectPath.toLowerCase() : proc.projectPath;
-    if (normalizedProc === normalizedTarget) {
-      verbose(`Found Godot process PID ${proc.pid} with project: ${proc.projectPath}`);
-      return proc;
-    }
-  }
-
-  verbose(`No Godot process found for project: ${projectPath}`);
-  return null;
+  const key = (p: string): string => (isWindows ? p.toLowerCase() : p);
+  const target = key(path.resolve(projectPath));
+  const found = listGodotProcesses().filter((proc) => key(proc.projectPath) === target
+    && (isGodotEditor(proc.commandLine) ? !windowed || !proc.headless : runs && isGodotHeadlessRun(proc.commandLine)));
+  const proc = found.find((p) => !p.headless) ?? found[0] ?? null;
+  verbose(proc ? `Found Godot process PID ${proc.pid} with project: ${proc.projectPath}` : `No Godot process found for project: ${projectPath}`);
+  return proc;
 }
 
 /**
@@ -82,17 +81,17 @@ export function childProcessIds(pid: number): number[] {
   }
 }
 
-/** The editor process a command line is, or null: no editor, or no `--path` naming its project. */
-function godotEditor(pid: number, commandLine: string): GodotProcess | null {
-  const projectPath = isGodotEditor(commandLine) ? extractProjectPath(commandLine) : null;
+/** The Godot process a command line is, or null: no `--path` names its project. */
+function godotProcess(pid: number, commandLine: string): GodotProcess | null {
+  const projectPath = extractProjectPath(commandLine);
   return projectPath ? { pid, projectPath, commandLine, headless: /(?:^|\s)--headless(?=\s|$)/.test(godotArguments(commandLine)) } : null;
 }
 
 /**
- * List all running Godot editor processes with their project paths. Matches
+ * List all running Godot processes (editors, games, headless runs) with their project paths. Matches
  * any process whose name contains "godot" (covers `Godot.exe`, `Godot_mono.exe`,
  * `godot_mono_console.exe`, the macOS `Godot` binary, and Linux extracted
- * binaries), runs as an editor ({@link isGodotEditor}) and carries a `--path` argument.
+ * binaries) and that carries a `--path` argument.
  */
 function listGodotProcesses(): GodotProcess[] {
   const os = platform();
@@ -116,8 +115,8 @@ function listGodotProcesses(): GodotProcess[] {
         const pid = parseInt(line.substring(0, sepIdx).trim(), 10);
         const commandLine = line.substring(sepIdx + 3).trim();
         if (!Number.isFinite(pid) || pid === 0) continue;
-        const editor = godotEditor(pid, commandLine);
-        if (editor) results.push(editor);
+        const proc = godotProcess(pid, commandLine);
+        if (proc) results.push(proc);
       }
     } else {
       const output = execSync(
@@ -132,8 +131,8 @@ function listGodotProcesses(): GodotProcess[] {
 
         const pid = parseInt(match[1], 10);
         const commandLine = match[2];
-        const editor = godotEditor(pid, commandLine);
-        if (editor) results.push(editor);
+        const proc = godotProcess(pid, commandLine);
+        if (proc) results.push(proc);
       }
     }
   } catch (err) {

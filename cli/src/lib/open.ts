@@ -10,9 +10,11 @@ import {
   ENV_LOG_LEVEL,
   ENV_START_SERVER,
   ENV_TOKEN,
+  resolveSessionConnection,
 } from '../utils/connection.js';
 import { emitProgress, pidSuffix } from './progress.js';
 import { buildProject } from './build.js';
+import { createGodotSession } from './session.js';
 import type {
   EditorSpawnImpl,
   OpenEnvInputs,
@@ -125,6 +127,12 @@ export async function openProject(options: OpenProjectOptions): Promise<OpenProj
 
     // Validate auth/mode BEFORE editor resolution so a typo fails fast.
     const env = buildOpenEnv(options);
+
+    // The headless editor godot-cli itself started holds the project's local server: it saves and quits first.
+    const prepared = await createGodotSession({ projectPath, ...resolveSessionConnection({ token: options.token }) }).session.prepareWindowOpen();
+    if (prepared.kind === 'still-running') {
+      throw new Error(`The headless editor started by godot-cli (PID ${prepared.pid}) did not quit; run \`godot-cli close --owned-only --force\`.`);
+    }
 
     // Already-running short-circuit: an editor with a window. The project's running game and a headless run are not one.
     const existingProcess = findGodotProcess(projectPath, { windowed: true });

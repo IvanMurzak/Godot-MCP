@@ -54,7 +54,7 @@ export interface HeadlessDeps {
 export const defaultHeadlessDeps: HeadlessDeps = {
   runGodot,
   findBinary: (editorPath) => findGodotBinary(editorPath),
-  findOpenEditor: (projectPath) => findGodotProcess(projectPath),
+  findOpenEditor: (projectPath) => findGodotProcess(projectPath, { runs: true }),
 };
 
 export interface HeadlessFailure {
