@@ -154,7 +154,7 @@ describe('createGodotSession', () => {
 describe('godotSessionAdapter', () => {
   it('reports a running editor by pid', async () => {
     const find = godotSessionAdapter(DEAD_URL, undefined).editor!.findRunningEditor!;
-    vi.mocked(findGodotProcess).mockReturnValueOnce({ pid: 77, projectPath: 'p', commandLine: '' });
+    vi.mocked(findGodotProcess).mockReturnValueOnce({ pid: 77, projectPath: 'p', commandLine: '', headless: false });
     expect(await find('p')).toBe(77);
     expect(await find('p')).toBe(false);
   });
@@ -290,7 +290,7 @@ describe('ensureEditor / execCode', () => {
   });
 
   it('reports a foreign editor that does not answer, without building or starting one', async () => {
-    vi.mocked(findGodotProcess).mockReturnValue({ pid: 99, projectPath: 'p', commandLine: '' });
+    vi.mocked(findGodotProcess).mockReturnValue({ pid: 99, projectPath: 'p', commandLine: '', headless: false });
     const fake = fakeProcessOps();
     const build = vi.fn(async (p: string) => builtOk(p));
     const result = await ensureEditor({ projectPath: tempProject(), url: DEAD_URL, editorPath: process.execPath, readyTimeoutMs: 50, processOps: fake.ops, deps: { build } });

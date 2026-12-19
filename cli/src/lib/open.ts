@@ -126,8 +126,8 @@ export async function openProject(options: OpenProjectOptions): Promise<OpenProj
     // Validate auth/mode BEFORE editor resolution so a typo fails fast.
     const env = buildOpenEnv(options);
 
-    // Already-running short-circuit.
-    const existingProcess = findGodotProcess(projectPath);
+    // Already-running short-circuit: an editor with a window. The project's running game and a headless run are not one.
+    const existingProcess = findGodotProcess(projectPath, { windowed: true });
     if (existingProcess) {
       warnings.push(
         `Godot is already running with this project (PID: ${existingProcess.pid}). Skipping launch.`,

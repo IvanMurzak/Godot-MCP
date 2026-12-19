@@ -4,6 +4,10 @@ All notable changes to `godot-cli` are documented in this file.
 
 ## Unreleased
 
+- **A running game is no longer taken for the open editor.** A Godot process counts as the project's editor only with `-e` /
+  `--editor`: the game (`--path <project>` alone, or the one the editor plays) does not. `open` now opens the editor beside a
+  running game or a headless run instead of "already running", `close` never ends the game, and `status`, `exec`, `test`,
+  `import`, `export` and `update` no longer read it as an editor that has the project open (DEV-655).
 - **`tools` shows whether a tool reads or changes the project.** `tools` keeps each tool's MCP behaviour hints from
   `tools/list` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`): the list marks a tool `[read-only]`,
   `[modifies]` or `[destructive]`, `tools <name>` prints the hints, and `--format json` and the saved `tools.json` carry them
