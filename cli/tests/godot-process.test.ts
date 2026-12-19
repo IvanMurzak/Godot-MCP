@@ -77,6 +77,19 @@ describe('findGodotProcess', () => {
     expect(find('D:\\q')?.pid).toBe(22);
   });
 
+  it('Windows: the rows a real Godot 4.5.1 gives (PowerShell 5.1), read in a console of its own', async () => {
+    const exe = '"C:\\Godot\\Godot_v4.5.1-stable_mono_win64.exe"', cyrillic = 'C:\\Temp\\Игра -game test', odd = 'C:\\Temp\\My -batchmode -quit game';
+    const kindOf = async (row: string, project: string) => (await finder([`1|||${row}`], 'win32'))(project)?.kind;
+    expect(await kindOf(`${exe} "--editor" "--path" "${cyrillic}"`, cyrillic)).toBe('editor');
+    expect(await kindOf(`${exe} "--editor" "--path" "${odd}"`, odd)).toBe('editor');
+    expect(godotProcessKind(`${exe} "${cyrillic}\\project.godot"`)).toBe('editor');
+    expect(await kindOf(`${exe} --path "${cyrillic}" -- -e`, cyrillic)).toBeUndefined();
+    expect(await kindOf(`${exe} --headless --path "${odd}"`, odd)).toBeUndefined();
+    const { execFileSync } = await import('child_process');
+    // Otherwise the user's own console stays on code page 65001.
+    expect(vi.mocked(execFileSync).mock.calls[0]![2]).toMatchObject({ windowsHide: true });
+  });
+
   it('ps prints no quotes: a folder with spaces, also one whose words look like options', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'godot process '));
     try {
