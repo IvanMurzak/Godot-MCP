@@ -21,7 +21,7 @@ export interface GodotProcess {
 
 /** The arguments of a command line, without the program and its quoted paths. */
 function godotArguments(commandLine: string): string {
-  return commandLine.replace(/^\s*(?:"[^"]*"|\S+)/, '').replace(/"[^"]*"/g, ' ');
+  return commandLine.replace(/^\s*(?:"[^"]*"|\S+)/, '').replace(/(\s)"(-[^"\s]*)"(?=\s|$)/g, '$1$2').replace(/"[^"]*"/g, ' ');
 }
 
 /**

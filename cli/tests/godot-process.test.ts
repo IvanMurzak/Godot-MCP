@@ -11,6 +11,7 @@ describe('isGodotEditor', () => {
     expect(isGodotEditor(`${EXE} --path /p`)).toBe(false);
     expect(isGodotEditor(`${EXE} --path /p --remote-debug tcp://127.0.0.1:6007 --editor-pid 4120 --position 1,2`)).toBe(false);
     expect(isGodotEditor(`${EXE} --headless --path /p --import`)).toBe(false);
+    expect(isGodotEditor('"C:\\Godot.exe" "--editor" "--path" "D:\\p"')).toBe(true);
     // A path that only looks like an option, and an `-e` inside the program's own path.
     expect(isGodotEditor('"D:\\Tools -e x\\Godot.exe" --path "D:\\My --editor game"')).toBe(false);
   });
