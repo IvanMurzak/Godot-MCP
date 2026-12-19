@@ -9,6 +9,8 @@ All notable changes to `godot-cli` are documented in this file.
   running game instead of "already running", `close` never ends the game, and `status`, `exec`, `test`, `import`, `export` and
   `update` no longer read it as an editor that has the project open. The library's `openProject` closes the headless editor
   godot-cli itself started for the project first, as `open` does (DEV-655).
+- **An editor of a project in a folder with a non-Latin name is found** (Windows PowerShell's code page and a C-locale `ps` lost
+  the name, so `open` started a second editor and `close` found none).
 - **`tools` shows whether a tool reads or changes the project.** `tools` keeps each tool's MCP behaviour hints from
   `tools/list` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`): the list marks a tool `[read-only]`,
   `[modifies]` or `[destructive]`, `tools <name>` prints the hints, and `--format json` and the saved `tools.json` carry them
