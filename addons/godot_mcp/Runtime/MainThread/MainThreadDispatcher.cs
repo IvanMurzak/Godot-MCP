@@ -247,8 +247,8 @@ namespace com.IvanMurzak.Godot.MCP.MainThreadDispatch
             // marshalled to the main thread in the Build()-returns → deferred-AddChild window). Running it
             // here — on the engine main thread, which is where _EnterTree fires — flushes the early-boot
             // backlog as soon as the dispatcher enters the tree rather than waiting for the first _Process
-            // tick, and preserves FIFO order. (An action enqueued AFTER this loop observes the queue empty
-            // is not lost — it is picked up on the next _Process tick, which runs exactly once per frame.)
+            // tick, and preserves FIFO order. (An action enqueued after this drain began is not lost — it is
+            // picked up on the next _Process tick, which runs exactly once per frame.)
             DrainQueue();
         }
 
@@ -257,17 +257,11 @@ namespace com.IvanMurzak.Godot.MCP.MainThreadDispatch
             if (ReferenceEquals(_instance, this))
                 _instance = null;
 
-            // Drain anything left so pending awaiters do not hang forever, but BOUND the drain to the
-            // items already queued at this moment (see DrainQueueBounded). The unbounded DrainQueue used
-            // on the normal _Process tick keeps draining until the queue empties; at teardown that is a
-            // liveness hazard, because an action body (or, before GodotMainThread switched to
-            // RunContinuationsAsynchronously, an awaiter continuation) that re-enqueues could make the
-            // loop run forever while the editor is mid-teardown. Snapshotting the count first means a body
-            // that re-enqueues lands its work in the queue but does NOT extend this drain — the teardown
-            // terminates deterministically. (NOTE: a drained body still runs its FULL body here and may
+            // Drain anything left so pending awaiters do not hang forever, held or not: no later tick will
+            // run it. (NOTE: a drained body still runs its FULL body here and may
             // touch the SceneTree while the editor tears the dispatcher down; callers must not assume the
             // tree is fully alive in work that could still be pending at _ExitTree time.)
-            DrainQueueBounded();
+            DrainQueueNow();
 
             // End any hold episode: the static outlives this node (plugin disable/enable), and a stale start time
             // would make the next hold warn at once (or never, after a warning already fired).
@@ -310,9 +304,11 @@ namespace com.IvanMurzak.Godot.MCP.MainThreadDispatch
         static long _heldSinceMs = -1;
 
         /// <summary>
-        /// Run the queued actions in order, unless the editor holds them (<see cref="HoldWhile"/>) or this is a nested
-        /// tick inside a running action (an action whose editor call shows progress pumps one); held actions run on the
-        /// next ordinary tick.
+        /// Run the actions queued when this tick began, in order, unless the editor holds them (<see cref="HoldWhile"/>)
+        /// or this is a nested tick inside a running action (an action whose editor call shows progress pumps one); held
+        /// actions run on the next ordinary tick. Actions queued meanwhile wait for the next tick too: a few clients
+        /// calling tools without a pause refill the queue as fast as it drains, and a drain that waited for it to empty
+        /// would never let the editor finish its frame.
         /// </summary>
         static void DrainQueue()
         {
@@ -321,8 +317,7 @@ namespace com.IvanMurzak.Godot.MCP.MainThreadDispatch
             _draining = true;
             try
             {
-                while (!_actions.IsEmpty && (_refusalReason != null || !IsHeld()) && _actions.TryDequeue(out var item))
-                    InvokeDrained(item);
+                RunQueued(honorHold: true);
             }
             finally
             {
@@ -361,22 +356,24 @@ namespace com.IvanMurzak.Godot.MCP.MainThreadDispatch
         }
 
         /// <summary>
-        /// Drain only the actions already queued at the moment this is called — at most a snapshot of the
-        /// current <see cref="ConcurrentQueue{T}.Count"/> — so a drained body that re-enqueues cannot make
-        /// the loop run unboundedly. Used at <see cref="_ExitTree"/> teardown, where the unbounded
-        /// <see cref="DrainQueue"/> would be a liveness hazard against re-enqueueing work while the editor is
-        /// tearing the dispatcher down. Re-enqueued items are simply left in the queue (no live dispatcher
-        /// will drain them afterward; <see cref="Enqueue"/> then fails fast for any later caller because
-        /// <see cref="_hasEverEntered"/> is set). FIFO order of the snapshot is preserved.
+        /// Drain the actions queued at this moment, in order, even while the editor holds them or another drain is
+        /// running: unlike <see cref="DrainQueue"/> it does not leave them for a later tick. Used at
+        /// <see cref="_ExitTree"/> teardown and by <see cref="FlushQueued"/>.
         /// </summary>
-        static void DrainQueueBounded()
+        static void DrainQueueNow() => RunQueued(honorHold: false);
+
+        /// <summary>
+        /// Run at most as many actions as are queued on entry, so actions queued meanwhile (by the bodies or by other
+        /// threads) never extend the run: they stay in the queue.
+        /// </summary>
+        static void RunQueued(bool honorHold)
         {
-            // Snapshot the bound BEFORE dequeuing. ConcurrentQueue.Count is a point-in-time read; capturing it
-            // first caps the iteration at the items present now, so any item a drained body re-enqueues is not
-            // pulled into this same drain pass.
-            var budget = _actions.Count;
-            for (var i = 0; i < budget && _actions.TryDequeue(out var item); i++)
+            for (var budget = _actions.Count; budget > 0; budget--)
             {
+                if (honorHold && _refusalReason == null && IsHeld())
+                    return;
+                if (!_actions.TryDequeue(out var item))
+                    return;
                 InvokeDrained(item);
             }
         }
@@ -386,7 +383,7 @@ namespace com.IvanMurzak.Godot.MCP.MainThreadDispatch
         /// without running its body. Used by the editor's reload drain, which waits on the main thread for the tool
         /// calls whose bodies it just refused.
         /// </summary>
-        public static void FlushQueued() => DrainQueueBounded();
+        public static void FlushQueued() => DrainQueueNow();
 
         /// <summary>
         /// Invoke one drained action, swallowing and surfacing any throw without killing the pump loop. The
@@ -453,7 +450,7 @@ namespace com.IvanMurzak.Godot.MCP.MainThreadDispatch
         internal static void SimulateInstanceExitedForTests()
         {
             _instancePresentForTests = false;
-            DrainQueueBounded();
+            DrainQueueNow();
         }
 
         /// <summary>Test-only: drain the buffered actions on the calling thread (no Node, no tick).</summary>
@@ -464,7 +461,7 @@ namespace com.IvanMurzak.Godot.MCP.MainThreadDispatch
         /// flipping the instance-present flag. Lets a test assert the snapshot-and-bound termination guarantee
         /// against a re-enqueueing body in isolation from the fail-fast lifecycle transition.
         /// </summary>
-        internal static void DrainBoundedForTests() => DrainQueueBounded();
+        internal static void DrainNowForTests() => DrainQueueNow();
 
         /// <summary>
         /// Test-only: reset ALL static lifecycle state to its pre-boot defaults. Static state outlives a
