@@ -12,6 +12,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using com.IvanMurzak.Godot.MCP.Tools;
 using Godot;
 using FileAccess = Godot.FileAccess;
 
@@ -218,17 +219,13 @@ namespace com.IvanMurzak.Godot.MCP.Editor
             _watches.Find(w => IsInstanceValid(w.History) && InstanceFromId(w.RootId) is Node root && root.SceneFilePath == path);
 
         /// <summary>
-        /// The open scenes' paths in tab order ("" = never saved), and their roots where Godot tells (4.5+, by name: the addon
-        /// compiles against 4.3). Before, get_open_scenes has one entry per root; newer versions list empty tabs there too,
-        /// and the old path of a moved scene.
+        /// The open scenes' paths in tab order ("" = never saved), and their roots where Godot tells them. Where it does not,
+        /// get_open_scenes has one entry per root; newer versions list empty tabs there too, and the old path of a moved scene.
         /// </summary>
         static string[] OpenPaths(out List<Node>? roots)
         {
-            var editor = EditorInterface.Singleton;
-            roots = editor.HasMethod("get_open_scene_roots")
-                ? editor.Call("get_open_scene_roots").AsGodotArray().Select(r => r.AsGodotObject()).OfType<Node>().ToList()
-                : null;
-            return roots?.Select(r => r.SceneFilePath).ToArray() ?? editor.GetOpenScenes();
+            roots = EditorToolGuards.OpenSceneRoots();
+            return roots?.Select(r => r.SceneFilePath).ToArray() ?? EditorInterface.Singleton.GetOpenScenes();
         }
 
         /// <summary>Godot's "(*)" mark of each of <paramref name="paths"/>, and the index of the tab on screen (-1: no scene).</summary>
@@ -236,8 +233,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor
         {
             current = -1;
             if (_tabs == null || !IsInstanceValid(_tabs))
-                _tabs = EditorInterface.Singleton.GetBaseControl().FindChildren("*", "EditorSceneTabs", true, false).FirstOrDefault()
-                    ?.FindChildren("*", nameof(TabBar), true, false).OfType<TabBar>().FirstOrDefault();
+                _tabs = EditorToolGuards.SceneTabBar();
             if (_tabs == null) return new bool?[paths.Length];
             var tabs = new List<(string title, bool hasRoot)>();
             for (var i = 0; i < _tabs.TabCount; i++)

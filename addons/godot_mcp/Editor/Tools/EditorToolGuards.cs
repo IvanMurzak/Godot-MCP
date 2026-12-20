@@ -157,7 +157,28 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         internal static readonly string[] Sidecars = { ReimportClassifier.ImportSidecarSuffix, UidSidecarSuffix };
 
         /// <summary>
-        /// Point open scenes at a moved scene file: the edited scene (and, on Godot 4.4+, every open scene tab)
+        /// The root of every open scene in tab order (empty tabs have none), or null where Godot does not tell them: before 4.5
+        /// (<c>get_open_scene_roots</c> is called by name, the addon compiles against 4.3). Main-thread only.
+        /// </summary>
+        internal static List<Node>? OpenSceneRoots()
+        {
+            var editor = EditorInterface.Singleton;
+            if (!editor.HasMethod("get_open_scene_roots")) return null;
+            var roots = new List<Node>();
+            foreach (var root in editor.Call("get_open_scene_roots").AsGodotArray())
+                if (root.AsGodotObject() is Node node) roots.Add(node);
+            return roots;
+        }
+
+        /// <summary>The tab bar of the open scenes, or null when the editor has none (a tree search: keep it when asking often).</summary>
+        internal static TabBar? SceneTabBar()
+        {
+            var tabs = EditorInterface.Singleton.GetBaseControl().FindChildren("*", "EditorSceneTabs", true, false);
+            return tabs.Count > 0 && tabs[0].FindChildren("*", nameof(TabBar), true, false) is { Count: > 0 } bars ? bars[0] as TabBar : null;
+        }
+
+        /// <summary>
+        /// Point open scenes at a moved scene file: the edited scene (and, where Godot tells them, every open scene tab)
         /// whose root — or an instance inside it — still names <paramref name="oldPath"/>. The editor saves a
         /// scene to its root's <c>scene_file_path</c>, so without this the next save recreated the old file.
         /// </summary>
@@ -168,15 +189,10 @@ namespace com.IvanMurzak.Godot.MCP.Tools
             newPath = newPath.SimplifyPath();
             var editor = EditorInterface.Singleton;
             var pending = new Stack<Node>();
-            // get_open_scene_roots (Godot 4.4+, which includes the edited scene) is called by name because the
-            // addon compiles against 4.3; there, only the edited scene is reachable.
-            if (editor.HasMethod("get_open_scene_roots"))
+            if (OpenSceneRoots() is { } roots) // the edited scene included
             {
-                foreach (var root in editor.Call("get_open_scene_roots").AsGodotArray())
-                {
-                    if (root.AsGodotObject() is Node node)
-                        pending.Push(node);
-                }
+                foreach (var root in roots)
+                    pending.Push(root);
             }
             else if (editor.GetEditedSceneRoot() is { } edited)
             {
@@ -195,8 +211,8 @@ namespace com.IvanMurzak.Godot.MCP.Tools
 
         /// <summary>
         /// Close the edited scene when its file was just deleted, so the next save cannot recreate it (the editor
-        /// keeps the open scene's path). Uses <c>close_scene</c> (Godot 4.4+, called by name: the addon compiles
-        /// against 4.3); on 4.3, and for scenes open in background tabs, nothing can be done from a tool (switching to
+        /// keeps the open scene's path). Uses <c>close_scene</c> (Godot 4.5+, called by name: the addon compiles
+        /// against 4.3); before, and for scenes open in background tabs, nothing can be done from a tool (switching to
         /// such a tab and closing it crashed Godot 4.5 while class_name scripts were registering), see
         /// <see cref="ReloadReplacedOpenScene"/>.
         /// </summary>
@@ -251,10 +267,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
             var open = editor.GetOpenScenes();
             var index = Array.IndexOf(open, scenePath.SimplifyPath());
             if (index < 0) return false;
-            var tabs = editor.GetBaseControl().FindChildren("*", "EditorSceneTabs", true, false);
-            if (tabs.Count == 0 || tabs[0].FindChildren("*", nameof(TabBar), true, false) is not { Count: > 0 } bars) return false;
-            var bar = (TabBar)bars[0];
-            if (bar.TabCount != open.Length) return false;
+            if (SceneTabBar() is not { } bar || bar.TabCount != open.Length) return false;
             // The bar catches up with a switch only on the next frame: it may still show this tab as current (no signal then).
             if (bar.CurrentTab == index) bar.EmitSignal(TabBar.SignalName.TabChanged, index);
             else bar.CurrentTab = index;
