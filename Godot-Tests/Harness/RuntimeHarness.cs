@@ -103,7 +103,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         const string EnvHoldReadyFile = "GODOT_MCP_HARNESS_HOLD_READY_FILE";
 
         /// <summary>How many in-game RQL tool calls <see cref="CheckRqlToolValuesAsync"/> must have made for the leg to pass.</summary>
-        const int RqlToolValuesMinimumChecks = 6;
+        const int RqlToolValuesMinimumChecks = 7;
 
         // --- State ------------------------------------------------------------------------------------
 
@@ -322,7 +322,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
         /// Calls two harness methods through the in-game RQL tool binding (<see cref="GodotRqlRuntime"/>) on a tool manager of
         /// their own (the plugin's registered tool list, and so the recorded tool contract, stays unchanged): a custom
         /// class literal with a Vector3, a node by <c>ref("Node3D#id")</c>, by name and by <c>godot.find</c>, a NodeRef by
-        /// instance id, and a node result presented as an RQL reference.
+        /// instance id, a node result presented as an RQL reference, and a call made while the game is paused.
         /// </summary>
         async Task CheckRqlToolValuesAsync(HarnessReport report)
         {
@@ -350,6 +350,11 @@ namespace com.IvanMurzak.Godot.MCP.Tests.Project.Harness
                 await RqlCase(report, tools, "node result", "harness-find", "name", RqlHarnessTargetName, $"Node3D#{id}");
                 await RqlCase(report, tools, "variant text", "harness-variant", "value", "\"res://CharacterCreator.tscn\"", "String:res://CharacterCreator.tscn");
                 await RqlCase(report, tools, "variant number", "harness-variant", "value", "42", "Int:42");
+
+                // A paused game (a pause menu) must still answer: the dispatcher runs the call's main-thread work.
+                GetTree().Paused = true;
+                try { await RqlCase(report, tools, "paused game", "harness-find", "name", RqlHarnessTargetName, $"Node3D#{id}"); }
+                finally { GetTree().Paused = false; }
             }
             catch (Exception ex)
             {

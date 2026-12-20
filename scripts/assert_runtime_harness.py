@@ -45,7 +45,7 @@ from pathlib import Path
 #: DELIBERATELY an independent literal, not read from RuntimeHarness.RqlToolValuesMinimumChecks: this asserter
 #: re-checks the harness's claims independently, so one edit cannot defeat both gates. A floor: it only keeps the
 #: assertion from going vacuous.
-RQL_MIN_CHECKS = 6
+RQL_MIN_CHECKS = 7
 
 
 def _b(value) -> bool:
@@ -94,7 +94,8 @@ def main() -> int:
     # --- RQL values of an in-game tool ---------------------------------------------------------
     # A game's own tool took a custom class literal (a Vector3, node references by ref / name / godot.find, a NodeRef by
     # instance id), returned a node as an RQL reference, and passed Godot.Variant arguments (text, a number) into a project
-    # setting that read back the same value (the issue-#292 silent-Nil regression), through the in-game binding.
+    # setting that read back the same value (the issue-#292 silent-Nil regression), through the in-game binding. One call
+    # runs while the scene tree is paused.
     rql_failures = data.get("rqlToolValueFailures") or []
     check(not rql_failures, f"in-game RQL tool value failures: {rql_failures}")
     rql_checked = data.get("rqlToolValuesChecked", 0)
