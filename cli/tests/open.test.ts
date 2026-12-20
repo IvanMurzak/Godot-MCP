@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { spawn } from 'child_process';
+import { EditorSession } from '@baizor/gamedev-cli-core';
 import { buildOpenEnv, isGodotProjectDir, openProject } from '../src/lib/open.js';
 
 /**
@@ -278,6 +279,17 @@ describe('openProject', () => {
     expect(events.filter((e) => e.phase === 'editor-launched')).toEqual([
       { phase: 'editor-launched', message: 'Launched Godot editor (PID: 4242)', pid: 4242 },
     ]);
+  });
+
+  it('tells the caller that it closed the headless editor godot-cli had started', async () => {
+    fs.writeFileSync(path.join(tmpDir, 'project.godot'), '');
+    const prepare = vi.spyOn(EditorSession.prototype, 'prepareWindowOpen').mockResolvedValue({ kind: 'proceed', stoppedPid: 55 });
+    try {
+      const result = await openProject({ projectPath: tmpDir, editorPath: process.execPath, noConnect: true, build: false, spawnImpl: () => ({ pid: 77 }) });
+      expect(result).toMatchObject({ kind: 'success', warnings: [expect.stringContaining('PID 55')] });
+    } finally {
+      prepare.mockRestore();
+    }
   });
 
   it('a spawnImpl may return the started process; an unknown pid is never logged as "unknown"', async () => {

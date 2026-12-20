@@ -4,6 +4,21 @@ All notable changes to `godot-cli` are documented in this file.
 
 ## Unreleased
 
+- **A running game is no longer taken for the open editor.** A Godot process counts as the project's editor only with `-e` /
+  `--editor`: the game (`--path <project>` alone, or the one the editor plays) does not. `open` now opens the editor beside a
+  running game instead of "already running", `close` never ends the game, and `status`, `exec`, `test`, `import`, `export` and
+  `update` no longer read it as an editor that has the project open. The library's `openProject` closes the headless editor
+  godot-cli itself started for the project first, as `open` does (DEV-655).
+- **An editor of a project in a folder with a non-Latin name is found** (Windows PowerShell's code page and a C-locale `ps` lost
+  the name, so `open` started a second editor and `close` found none). So is one whose folder has spaces on macOS and Linux, one
+  started with every argument quoted, and one started with `<dir>/project.godot` instead of `--path`.
+- **`import`, `export`, `test` and `update` say what holds the project.** They refuse beside an open editor (close it) and beside
+  another import, export or script run (wait for it); a game without a window (`--headless --path`, a dedicated server) no
+  longer blocks them. The game's own arguments (after `--`) are not read as Godot's.
+- **A windowless run that ends by itself is not an open editor**, even with `--editor` (`--headless --editor --quit-after …`, an
+  import or an export), and an editor started inside its project (`godot project.godot`, or `godot -e` on Linux) is one. On Linux another
+  program that only names Godot or a `project.godot` (`xvfb-run godot …`, an editor of text) is never taken for it, nor ended by `close`.
+- The library's `openProject` reports the headless editor it closed first as a warning.
 - **`tools` shows whether a tool reads or changes the project.** `tools` keeps each tool's MCP behaviour hints from
   `tools/list` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`): the list marks a tool `[read-only]`,
   `[modifies]` or `[destructive]`, `tools <name>` prints the hints, and `--format json` and the saved `tools.json` carry them

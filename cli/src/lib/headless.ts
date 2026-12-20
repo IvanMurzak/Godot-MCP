@@ -4,7 +4,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { findGodotBinary } from '../utils/godot-editor.js';
-import { findGodotProcess } from '../utils/godot-process.js';
+import { findGodotProcess, projectInUseMessage, type GodotProcess } from '../utils/godot-process.js';
 import { isGodotProjectRoot } from '../utils/project-godot.js';
 import { GODOT_BANNER_RE, parseGodotLog, type Diagnostic } from './godot-log.js';
 import { runGodot, type GodotRunOptions, type GodotRunResult } from './godot-run.js';
@@ -48,13 +48,13 @@ export interface HeadlessBaseOptions {
 export interface HeadlessDeps {
   runGodot: (options: GodotRunOptions) => Promise<GodotRunResult>;
   findBinary: (editorPath?: string) => string | null;
-  findOpenEditor: (projectPath: string) => { pid: number } | null;
+  findOpenEditor: (projectPath: string) => Pick<GodotProcess, 'pid'> & Partial<Pick<GodotProcess, 'kind'>> | null;
 }
 
 export const defaultHeadlessDeps: HeadlessDeps = {
   runGodot,
   findBinary: (editorPath) => findGodotBinary(editorPath),
-  findOpenEditor: (projectPath) => findGodotProcess(projectPath),
+  findOpenEditor: (projectPath) => findGodotProcess(projectPath, { runs: true }),
 };
 
 export interface HeadlessFailure {
@@ -123,7 +123,7 @@ export function prepareHeadless(options: HeadlessBaseOptions): HeadlessContext |
     if (open) {
       return headlessFailure(
         'project-open',
-        `The project is open in a Godot editor (PID ${open.pid}); close it first (\`godot-cli close\`), or pass --allow-open.`,
+        `${projectInUseMessage(open)}, or pass --allow-open.`,
       );
     }
   }
