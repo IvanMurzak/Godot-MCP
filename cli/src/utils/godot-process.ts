@@ -1,5 +1,5 @@
 import { execFileSync, execSync } from 'child_process';
-import { existsSync, readlinkSync } from 'fs';
+import { existsSync, readFileSync, readlinkSync } from 'fs';
 import { platform } from 'os';
 import * as path from 'path';
 import { commandLineFileArgs, commandLineFlagValues } from '@baizor/gamedev-cli-core';
@@ -151,17 +151,44 @@ export function childProcessIds(pid: number): number[] {
   }
 }
 
-/** A process's working folder (`cwd`) or program (`exe`), where the system tells it (Linux). */
+/** A process's working folder (`cwd`) or program (`exe`), where the system tells it (Linux, not for another user's process). */
 function processLink(pid: number, link: 'cwd' | 'exe'): string | undefined {
   if (platform() !== 'linux') return undefined;
   try { return readlinkSync(`/proc/${pid}/${link}`); } catch { return undefined; }
 }
 
-/** The Godot process a command line is, or null: its project cannot be told. */
+/**
+ * Whether the program a process runs is Godot, by its file name as the system reports it: a command line may name Godot
+ * or a project file in another program's arguments, and a `ps` line does not show where a program path with spaces ends.
+ */
+function runsGodot(pid: number, commandLine: string): boolean {
+  const isGodot = (program: string): boolean => /godot/i.test(path.basename(program));
+  const os = platform();
+  // The query already asked for the name.
+  if (os === 'win32') return true;
+  try {
+    if (os !== 'linux') {
+      // `comm` is the program as it was started, in full; `ucomm` its file's own name (behind a link), cut to 16 bytes.
+      return ['comm=', 'ucomm='].some((column) => isGodot(execFileSync(
+        'ps', ['-p', String(pid), '-o', column],
+        { encoding: 'utf-8', env: psEnv(process.env, os === 'darwin'), timeout: 5000, stdio: ['pipe', 'pipe', 'pipe'] },
+      ).trim()));
+    }
+    const program = processLink(pid, 'exe');
+    if (program !== undefined) return isGodot(program);
+    // Another user's process: the name anyone may read, cut to 15 bytes. The command line has the rest of a cut one.
+    const name = readFileSync(`/proc/${pid}/comm`, 'utf-8').trim();
+    return isGodot(name)
+      || (Buffer.byteLength(name) === 15 && commandLine.split(name).slice(1).some((rest) => /^[^\s/]*godot/i.test(rest)));
+  } catch {
+    return false; // It has ended.
+  }
+}
+
+/** The Godot process a command line is, or null: another program, or its project cannot be told. */
 function godotProcess(pid: number, commandLine: string): GodotProcess | null {
   // Another program that only names Godot or a project file (`xvfb-run godot …`, `vim project.godot`): `close` must not end it.
-  const program = processLink(pid, 'exe');
-  if (program !== undefined && !/godot/i.test(path.basename(program))) return null;
+  if (!runsGodot(pid, commandLine)) return null;
   const { project: named, kind, headless } = classify(commandLine);
   // `godot -e` or `godot project.godot` inside the project: Godot works in that folder.
   const project = named ?? (kind === 'editor' ? processLink(pid, 'cwd') : undefined);
