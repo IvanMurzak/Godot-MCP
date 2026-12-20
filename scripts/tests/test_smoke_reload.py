@@ -40,11 +40,11 @@ class EditorProcessTests(unittest.TestCase):
         self.assertTrue(editor.alive())
         self.assertIn("(main)", editor.threads()[0])
 
-        process.send_signal(signal.SIGSEGV)
+        process.send_signal(signal.SIGKILL)  # not SIGSEGV: Ubuntu 26's `sleep` catches it and may exit with 0
         process.wait()
         self.assertFalse(editor.alive())
         # The kernel tells how a reaped process ended since Linux 6.15.
-        self.assertRegex(editor.exit_status(), "killed by signal 11|exit status unknown")
+        self.assertRegex(editor.exit_status(), "killed by signal 9|exit status unknown")
 
 
 if __name__ == "__main__":
