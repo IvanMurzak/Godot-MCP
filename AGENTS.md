@@ -128,6 +128,8 @@ editors keep answering tool calls with an old build).
   awaits: a continuation queued on the main thread the teardown blocks keeps the gate held and the assembly loaded. The local server the plugin started keeps running across a reload: its
   `Process` gets no handler of ours beyond `Exited` (removed at teardown), its output is drained by BCL code, and the
   reloaded plugin takes it back (`GodotMcpLocalServerHandoff`); a live process holding our delegates fails the unload.
+- **Keep the editor's Output panel quiet.** Thousands of `GD.Print` lines can crash or hang the editor (a Godot bug, see
+  `GodotMcpLogger.EchoesToGodotOutput`): per-call lines go to stdout; `scripts/smoke_reload.py` checks it.
 - **One script class per file, named after it.** Godot generates `[ScriptPath]` only when the file name matches the class;
   a pathless GodotObject class can throw `An item with the same key has already been added` on every C# reload
   (`GodotScriptFileNameTests`).

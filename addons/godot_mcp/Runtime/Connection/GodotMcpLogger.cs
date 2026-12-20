@@ -56,6 +56,16 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                 || text.StartsWith("Processing Response to AI", StringComparison.Ordinal));
 
         /// <summary>
+        /// Whether the tool-call echo belongs in Godot's own output (<c>GD.Print</c>) rather than on stdout only. In the editor
+        /// it does only at Debug / Trace: every <c>GD.Print</c> line lands in the Output panel, about ten per call, and Godot
+        /// cannot take that many. The panel shapes its text on a worker thread while the main thread draws, over a table that
+        /// is not thread-safe: the editor can die with no crash dump when the table grows. On 4.3 the main thread can also hang
+        /// trimming a full panel (10,000 lines). A game has no such panel.
+        /// </summary>
+        public static bool EchoesToGodotOutput(bool inEditor, GodotMcpLogLevel level) =>
+            !inEditor || level <= GodotMcpLogLevel.Debug;
+
+        /// <summary>
         /// Optional: true for an error line that is expected and needs no backtrace, written at info severity instead. The
         /// editor sets it for the reload gate's refusals: an agent hammering calls during a reload produced hundreds of
         /// <c>GD.PushError</c> backtraces a second, slowing the editor's main thread enough to delay the reload itself.

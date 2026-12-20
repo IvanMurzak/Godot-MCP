@@ -222,6 +222,17 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             Assert.False(GodotMcpLogger.IsToolTraffic(category, text, new System.Exception("x")));
         }
 
+        [Theory]
+        [InlineData(true, GodotMcpLogLevel.Info, false)]
+        [InlineData(true, GodotMcpLogLevel.Warning, false)]
+        [InlineData(true, GodotMcpLogLevel.Debug, true)]
+        [InlineData(true, GodotMcpLogLevel.Trace, true)]
+        [InlineData(false, GodotMcpLogLevel.Info, true)]
+        public void ToolCallEcho_StaysOutOfTheEditorsOutputPanelUnlessDebugging(bool inEditor, GodotMcpLogLevel level, bool expected)
+        {
+            Assert.Equal(expected, GodotMcpLogger.EchoesToGodotOutput(inEditor, level));
+        }
+
         [Fact]
         public void WithoutAnEchoSink_EverythingGoesToTheSink()
         {

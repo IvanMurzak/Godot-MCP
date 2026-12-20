@@ -10,6 +10,8 @@
 #nullable enable
 using System;
 using System.Collections.Concurrent;
+using System.IO;
+using System.Text;
 using com.IvanMurzak.Godot.MCP.Data;
 using com.IvanMurzak.Godot.MCP.Tools;
 using Godot;
@@ -79,6 +81,31 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                     Emit(logType, message, () => GD.Print(message), collect);
                     break;
             }
+        }
+
+        // The process's own stdout: Console.Out may be redirected (csharp-exec captures what a snippet prints).
+        static readonly Lazy<Stream> Stdout = new(Console.OpenStandardOutput);
+
+        /// <summary>
+        /// Write a line to stdout only, past the editor's Output panel (<see cref="GodotMcpLogger.EchoesToGodotOutput"/>), with
+        /// the severity prefix Godot itself prints. Seen in a terminal or a redirected log; never throws.
+        /// </summary>
+        internal static void WriteToStdout(GodotLogType logType, string message)
+        {
+            var prefix = logType switch
+            {
+                GodotLogType.Error => "ERROR: ",
+                GodotLogType.Warning => "WARNING: ",
+                _ => "",
+            };
+            // One write per line, so Godot's own output cannot land inside a long one.
+            var bytes = Encoding.UTF8.GetBytes(prefix + message + System.Environment.NewLine);
+            try
+            {
+                lock (Stdout)
+                    Stdout.Value.Write(bytes, 0, bytes.Length);
+            }
+            catch { /* no stdout (a windowed editor), or a closed pipe */ }
         }
 
         // Threads inside a GD writer of Emit (keyed by managed thread id): the engine-error logger is called back
