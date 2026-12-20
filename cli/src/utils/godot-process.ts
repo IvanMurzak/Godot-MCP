@@ -51,8 +51,10 @@ function pathOption(commandLine: string): string | undefined {
 
 /** The folder of a `<dir>/project.godot` argument: Godot opens the editor on it. */
 function projectFileFolder(commandLine: string): string | undefined {
-  // Of the starts an unquoted path may have, the longest that exists.
-  const files = commandLineFileArgs(commandLine.slice(0, gameArgumentsAt(commandLine)), 'project.godot')
+  // Of the starts an unquoted path may have, the longest that exists; never the program's own, whose path with a relative
+  // project file after it (`/opt/godot games/plat/project.godot`) reads as one long path.
+  const args = commandLine.slice(0, gameArgumentsAt(commandLine)).replace(/^\s*(?:"[^"]*"|\S+)/, '');
+  const files = commandLineFileArgs(args, 'project.godot')
     .filter((file) => /^(?:[A-Za-z]:)?[\\/](?:.*[\\/])?project\.godot$/i.test(file))
     .sort((a, b) => b.length - a.length);
   const file = files.length > 1 ? files.find((candidate) => existsSync(candidate)) ?? files.at(-1) : files[0];
@@ -149,17 +151,20 @@ export function childProcessIds(pid: number): number[] {
   }
 }
 
-/** The working folder of a process, where the system tells it (Linux). */
-function workingFolder(pid: number): string | undefined {
+/** A process's working folder (`cwd`) or program (`exe`), where the system tells it (Linux). */
+function processLink(pid: number, link: 'cwd' | 'exe'): string | undefined {
   if (platform() !== 'linux') return undefined;
-  try { return readlinkSync(`/proc/${pid}/cwd`); } catch { return undefined; }
+  try { return readlinkSync(`/proc/${pid}/${link}`); } catch { return undefined; }
 }
 
 /** The Godot process a command line is, or null: its project cannot be told. */
 function godotProcess(pid: number, commandLine: string): GodotProcess | null {
+  // Another program that only names Godot or a project file (`xvfb-run godot …`, `vim project.godot`): `close` must not end it.
+  const program = processLink(pid, 'exe');
+  if (program !== undefined && !/godot/i.test(path.basename(program))) return null;
   const { project: named, kind, headless } = classify(commandLine);
   // `godot -e` or `godot project.godot` inside the project: Godot works in that folder.
-  const project = named ?? (kind === 'editor' ? workingFolder(pid) : undefined);
+  const project = named ?? (kind === 'editor' ? processLink(pid, 'cwd') : undefined);
   return project ? { pid, projectPath: path.resolve(project), commandLine, headless, kind } : null;
 }
 

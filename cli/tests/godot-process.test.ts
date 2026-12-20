@@ -84,11 +84,15 @@ describe('findGodotProcess', () => {
 
   it.skipIf(process.platform !== 'linux')('an editor started inside its project is found by its working folder', async () => {
     const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'godot-cwd-')));
-    const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { cwd: dir, stdio: 'ignore' });
+    fs.copyFileSync('/bin/bash', path.join(dir, 'Godot_v4')); fs.chmodSync(path.join(dir, 'Godot_v4'), 0o755);
+    const child = spawn(path.join(dir, 'Godot_v4'), ['-c', 'read'], { cwd: dir, stdio: ['pipe', 'ignore', 'ignore'] });
+    const other = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { cwd: dir, stdio: 'ignore' });
     try {
-      for (const args of ['project.godot', '-e']) expect((await finder([`${child.pid} ${EXE} ${args}`]))(dir)?.pid).toBe(child.pid);
+      for (const args of ['project.godot', '--rendering-driver opengl3 games/plat/project.godot', '-e']) expect((await finder([`${child.pid} ${EXE} ${args}`]))(dir)?.pid).toBe(child.pid);
       expect((await finder([`${child.pid} ${EXE}`]))(dir)).toBeNull();
-    } finally { child.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); }
+      // Another program that names Godot or the project's file.
+      for (const line of ['vim project.godot', `/bin/sh /usr/bin/xvfb-run -a ${EXE} -e`, `vim ${dir}/project.godot`]) expect([line, (await finder([`${other.pid} ${line}`]))(dir)]).toEqual([line, null]);
+    } finally { child.kill('SIGKILL'); other.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); }
   });
 
   it('an import or an export is no editor, but a command that must not work beside it finds it', async () => {
