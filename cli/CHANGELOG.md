@@ -19,7 +19,7 @@ All notable changes to `godot-cli` are documented in this file.
   import or an export), and an editor started inside its project (`godot project.godot`, or `godot -e` on Linux) is one. On Linux another
   program that only names Godot or a `project.godot` (`xvfb-run godot …`, an editor of text) is never taken for it, nor ended by `close`.
 - **A text editor with `project.godot` open is not taken for the Godot editor on macOS either**, nor is one another user runs on
-  Linux: `open` no longer answers "already running" and opens nothing, and `close` no longer ends that program (DEV-694).
+  Linux: `open` opens Godot instead of answering "already running", and `close` leaves that program alone (DEV-694).
 - The library's `openProject` reports the headless editor it closed first as a warning.
 - **`tools` shows whether a tool reads or changes the project.** `tools` keeps each tool's MCP behaviour hints from
   `tools/list` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`): the list marks a tool `[read-only]`,

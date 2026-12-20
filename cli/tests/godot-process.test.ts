@@ -76,7 +76,7 @@ describe('findGodotProcess', () => {
       return {
         ...real,
         readlinkSync: (file: string) => { if (invented(file)) throw new Error('EACCES'); return real.readlinkSync(file); },
-        readFileSync: (file: string, encoding: 'utf-8') => (invented(file) ? `${comm}\n` : real.readFileSync(file, encoding)),
+        readFileSync: (file: string, encoding: BufferEncoding) => (invented(file) ? Buffer.concat([Buffer.from(comm).subarray(0, 15), Buffer.from('\n')]).toString(encoding) : real.readFileSync(file, encoding)),
       };
     });
     vi.doMock('child_process', () => ({
@@ -104,8 +104,10 @@ describe('findGodotProcess', () => {
     expect(await pid('python3', '/opt/godot/python3 /games/plat/project.godot')).toBeUndefined();
     expect(await pid('Godot_v4.5-stab', `${EXE} /games/plat/project.godot`)).toBe(52);
     // Cut to 15 bytes before `godot`: the command line has the rest.
-    expect(await pid('my-studio-build', '/opt/my-studio-build/my-studio-build-godot -e --path /games/plat')).toBe(52);
-    expect(await pid('a-text-editor-x', 'a-text-editor-x11 /games/plat/project.godot')).toBeUndefined();
+    for (const name of ['my-studio-build-godot', 'My Custom Game Godot', 'Редактор-godot']) {
+      expect([name, await pid(name, `/opt/my-studio-build/${name} -e --path /games/plat`)]).toEqual([name, 52]);
+    }
+    expect(await pid('a-text-editor-x11', 'a-text-editor-x11 /games/plat/project.godot')).toBeUndefined();
   });
 
   it('Windows: only programs named Godot are asked for', async () => {

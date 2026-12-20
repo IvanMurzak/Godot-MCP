@@ -176,12 +176,14 @@ function runsGodot(pid: number, commandLine: string): boolean {
     }
     const program = processLink(pid, 'exe');
     if (program !== undefined) return isGodot(program);
-    // Another user's process: the name anyone may read, cut to 15 bytes. The command line has the rest of a cut one.
-    const name = readFileSync(`/proc/${pid}/comm`, 'utf-8').trim();
+    // Another user's process: the name anyone may read, cut to 15 bytes (compared as bytes: the cut may split a letter).
+    // The command line has the rest of a cut one.
+    const name = readFileSync(`/proc/${pid}/comm`, 'latin1').replace(/\n$/, '');
     return isGodot(name)
-      || (Buffer.byteLength(name) === 15 && commandLine.split(name).slice(1).some((rest) => /^[^\s/]*godot/i.test(rest)));
-  } catch {
-    return false; // It has ended.
+      || (name.length === 15 && Buffer.from(commandLine).toString('latin1').split(name).slice(1).some((rest) => /^[^ /]*godot/i.test(rest)));
+  } catch (err) {
+    verbose(`The program of PID ${pid} cannot be told (it may have ended): ${err instanceof Error ? err.message : String(err)}`);
+    return false;
   }
 }
 
