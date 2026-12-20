@@ -419,6 +419,20 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         }
 
         [Fact]
+        public void TeardownViaExit_DrainsPending_EvenWhileHeld()
+        {
+            // No later tick exists to run held work: leaving it queued would hang its awaiters.
+            MainThreadDispatcher.SimulateInstanceEnteredForTests();
+            MainThreadDispatcher.HoldWhile = () => true;
+            var ran = new List<int>();
+            MainThreadDispatcher.Enqueue(() => ran.Add(1));
+            MainThreadDispatcher.Enqueue(() => ran.Add(2));
+
+            MainThreadDispatcher.SimulateInstanceExitedForTests();
+            Assert.Equal(new[] { 1, 2 }, ran);
+        }
+
+        [Fact]
         public void TeardownViaExit_DrainsPendingOnce_ThenFailsFast()
         {
             // The bounded drain through the real teardown seam (SimulateInstanceExited → DrainQueueNow).
