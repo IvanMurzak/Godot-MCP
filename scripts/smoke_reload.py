@@ -275,7 +275,8 @@ class Background:
 def panel_lines(host: str) -> int:
     """The line count of the Output panel, or -1 after a failed check."""
     ok, text = tool(host, "csharp-exec", {"csharpCode": PANEL_LINES})
-    count = text.strip().rpartition(" ")[2]
+    # The value is the first line: an editor log line printed during the call (such as "connected.") follows it.
+    count = text.strip().partition("\n")[0].rpartition(" ")[2]
     return int(count) if ok and count.isdigit() or check("the Output panel is readable", False, text) else -1
 
 

@@ -239,6 +239,11 @@ namespace com.IvanMurzak.Godot.MCP.MainThreadDispatch
 
         public override void _EnterTree()
         {
+            // Tick while the game is paused too: with the inherited mode _Process stops and tool calls hang until the
+            // game resumes. A mode the game chose itself (its own autoload dispatcher) stays.
+            if (ProcessMode == ProcessModeEnum.Inherit)
+                ProcessMode = ProcessModeEnum.Always;
+
             MainThreadId = Thread.CurrentThread.ManagedThreadId;
             _instance = this;
             _hasEverEntered = true;
