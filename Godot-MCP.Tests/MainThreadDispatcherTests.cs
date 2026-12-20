@@ -394,7 +394,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         public void TeardownDrain_IsBounded_TerminatesWhenDrainedBodyReEnqueues()
         {
             // Boot, then queue an action whose body re-enqueues a fresh action every time it runs. On the
-            // PRE-FIX code _ExitTree used the unbounded DrainQueue (while (TryDequeue)), so this body would
+            // PRE-FIX code _ExitTree drained until the queue was empty (while (TryDequeue)), so this body would
             // re-feed the loop forever and teardown would hang. The bounded teardown drain snapshots the
             // current count first, so it runs only the items present at entry and the re-enqueued item is
             // left in the queue — the drain terminates.
@@ -404,7 +404,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             void ReEnqueueingBody()
             {
                 runs++;
-                if (runs < 1_000_000) // would loop a million times under the unbounded drain; bounded runs once
+                if (runs < 1_000_000) // would loop a million times in a drain that waits for an empty queue; bounded runs once
                     MainThreadDispatcher.Enqueue(ReEnqueueingBody);
             }
             MainThreadDispatcher.Enqueue(ReEnqueueingBody);
@@ -412,7 +412,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
 
             // Bounded teardown drain: snapshot is 1, so the body runs exactly once. It re-enqueues one item,
             // which is NOT pulled into this same pass. Termination is the assertion — no hang/no overflow.
-            MainThreadDispatcher.DrainBoundedForTests();
+            MainThreadDispatcher.DrainNowForTests();
 
             Assert.Equal(1, runs); // ran exactly the one snapshotted item, not the re-enqueued follow-on
             Assert.Equal(1, MainThreadDispatcher.PendingActionCountForTests); // the re-enqueue is left queued
@@ -421,7 +421,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public void TeardownViaExit_DrainsPendingOnce_ThenFailsFast()
         {
-            // The bounded drain through the real teardown seam (SimulateInstanceExited → DrainQueueBounded).
+            // The bounded drain through the real teardown seam (SimulateInstanceExited → DrainQueueNow).
             // Two non-re-enqueueing bodies are pending at teardown; the bounded drain runs BOTH (the snapshot
             // is 2) and terminates, and once torn down a later Enqueue fails fast so a pending awaiter cannot
             // hang on a queue nothing will drain.
