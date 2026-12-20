@@ -99,7 +99,11 @@ def new_scene(host: str) -> None:
     must("O new scene", tool(host, "csharp-exec", {"csharpCode":
         "foreach (var pressed in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = Key.N, PhysicalKeycode = Key.N, "
         "CtrlPressed = true, Pressed = pressed }); return 1;"}))
-    time.sleep(0.5)
-    must("O new root", tool(host, "csharp-exec", {"csharpCode": EDITOR +
-        'ei.GetBaseControl().FindChildren("*", "Button", true, false).OfType<Button>().First(b => b.Text == "3D Scene" && b.IsVisibleInTree())'
-        ".EmitSignal(BaseButton.SignalName.Pressed); return 1;"}))
+    for _ in range(20):
+        time.sleep(0.25)
+        pressed = tool(host, "csharp-exec", {"csharpCode": EDITOR +
+            'var button = ei.GetBaseControl().FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(b => b.Text == "3D Scene" '
+            '&& b.IsVisibleInTree()); button?.EmitSignal(BaseButton.SignalName.Pressed); return button != null;'})
+        if "True" in pressed[1]:
+            break
+    check("O new root", "True" in pressed[1], pressed[1])

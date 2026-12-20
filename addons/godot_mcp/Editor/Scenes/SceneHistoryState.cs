@@ -48,7 +48,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor
         /// <summary>Whether the history was followed since a moment its scene equalled its file.</summary>
         internal bool Known { get; private set; }
 
-        /// <summary>The saved state cannot be reached by undo / redo any more: changed until the next save.</summary>
+        /// <summary>Changed until the next save: undo / redo cannot reach the saved state any more.</summary>
         internal bool Lost { get; private set; }
 
         /// <summary>The history's own <c>version_changed</c>; the manager's signal that follows tells the kind.</summary>
@@ -67,19 +67,20 @@ namespace com.IvanMurzak.Godot.MCP.Editor
         /// </summary>
         internal void CommittedOrCleared(ulong version, int actions, Func<bool> markedUnsaved)
         {
-            if (_changing)
+            if (actions == 0)
             {
-                _changing = false;
-                // Committed below the saved state (its redo is gone), or merged into the saved action (the version stays).
-                if (Version < SavedVersion || (version == Version && version == SavedVersion)) Lost = true;
-            }
-            else if (actions == 0)
-            {
+                // Cleared, and "saved" for Godot (closing a shader's tab clears every history, with a new version).
                 if (Version != SavedVersion || markedUnsaved()) Lost = true;
                 SavedVersion = version;
             }
+            else if (_changing && (Version < SavedVersion || (version == Version && version == SavedVersion)))
+                Lost = true; // committed below the saved state (its redo is gone), or merged into the saved action (the version stays)
+            _changing = false;
             Version = version;
         }
+
+        /// <summary>The scene has a change its history does not show (a built-in script's text), or its save failed.</summary>
+        internal void Lose() => Lost = true;
 
         internal void Saved(ulong version)
         {

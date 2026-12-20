@@ -132,10 +132,12 @@ plain JSON schemas and results) is gone, and an old config's `toolFormat` key is
   `false`, or `null` when nobody can tell: a client that is about to close or move the project must treat anything but `false` as
   unsaved (`scenes | where dirty != false`). Godot's own mark (the tabs' "(*)"; `get_unsaved_scenes` on 4.7+) is trusted when it
   says changed, but it calls some changed scenes saved (`SceneHistoryState`), so `Editor/Scenes/SceneChangeTracker` also
-  follows each scene's undo history from the moment it opens. `null` therefore means a scene that was already open and changed
-  or saved when the plugin was enabled (until it is saved or opened again), or a built-in script / shader edit that cannot be
-  matched to a scene. Not covered: changes made by code that neither uses the undo history nor marks the scene, and resource
-  files (`.tres`) changed in the Inspector.
+  follows each scene's undo history from the moment it opens, and the text of built-in scripts, shaders and JSON in their editors
+  (once changed, such a scene stays `true` until it is saved). `null` therefore means a scene that was already open and changed
+  or saved when the plugin was enabled (until it is saved or opened again), or a changed built-in text whose scene is not
+  known. Not covered: changes made by code that neither uses the undo history nor marks the scene, and resource files (`.tres`)
+  changed in the Inspector. Godot's Save All (`SaveAllScenes`) skips the scenes Godot itself calls saved (4.5+): read `dirty`
+  again after it, and save what is left with `scenes | where path == "…" | call Save()`.
 - **usedBy** (and `DeleteResource`'s users check) add the files that name a file as a `res://` / `uid://` string
   (`RqlReferences.Mentions`: scripts, text scenes / resources, data and config files and `project.godot`, read once per
   editor frame, this addon's own folder skipped), because `ResourceLoader.GetDependencies` misses an exported

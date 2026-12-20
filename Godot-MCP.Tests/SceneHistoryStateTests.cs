@@ -98,6 +98,29 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         }
 
         [Fact]
+        public void ClearingEveryHistoryKeepsACleanSceneClean()
+        {
+            var s = new SceneHistoryState(1); // a shader's tab was closed: the histories are cleared with a new version
+            s.VersionChanged();
+            s.CommittedOrCleared(2, 0, NotMarked);
+            Assert.False(Dirty(s));
+            Commit(s, 3);
+            s.VersionChanged();
+            s.CommittedOrCleared(4, 0, NotMarked);
+            Assert.True(Dirty(s));
+        }
+
+        [Fact]
+        public void AChangeOutsideTheHistoryLastsUntilTheSave()
+        {
+            var s = new SceneHistoryState(1);
+            s.Lose();
+            Assert.True(Dirty(s));
+            s.Saved(1);
+            Assert.False(Dirty(s));
+        }
+
+        [Fact]
         public void AnotherScenesSignalsChangeNothing()
         {
             var s = new SceneHistoryState(1);
