@@ -104,6 +104,6 @@ def new_scene(host: str) -> None:
         pressed = tool(host, "csharp-exec", {"csharpCode": EDITOR +
             'var button = ei.GetBaseControl().FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(b => b.Text == "3D Scene" '
             '&& b.IsVisibleInTree()); button?.EmitSignal(BaseButton.SignalName.Pressed); return button != null;'})
-        if "True" in pressed[1]:
+        if pressed[1].endswith("true"):
             break
-    check("O new root", "True" in pressed[1], pressed[1])
+    check("O new root", pressed[1].endswith("true"), pressed[1])
