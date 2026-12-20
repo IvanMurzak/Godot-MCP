@@ -11,6 +11,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.IO;
+using System.Text;
 using com.IvanMurzak.Godot.MCP.Data;
 using com.IvanMurzak.Godot.MCP.Tools;
 using Godot;
@@ -83,8 +84,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
         }
 
         // The process's own stdout: Console.Out may be redirected (csharp-exec captures what a snippet prints).
-        static readonly Lazy<TextWriter> Stdout = new(() =>
-            TextWriter.Synchronized(new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true }));
+        static readonly Lazy<Stream> Stdout = new(Console.OpenStandardOutput);
 
         /// <summary>
         /// Write a line to stdout only, past the editor's Output panel (<see cref="GodotMcpLogger.EchoesToGodotOutput"/>), with
@@ -98,7 +98,13 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                 GodotLogType.Warning => "WARNING: ",
                 _ => "",
             };
-            try { Stdout.Value.WriteLine(prefix + message); }
+            // One write per line, so Godot's own output cannot land inside a long one.
+            var bytes = Encoding.UTF8.GetBytes(prefix + message + System.Environment.NewLine);
+            try
+            {
+                lock (Stdout)
+                    Stdout.Value.Write(bytes, 0, bytes.Length);
+            }
             catch { /* no stdout (a windowed editor), or a closed pipe */ }
         }
 

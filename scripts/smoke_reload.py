@@ -25,7 +25,7 @@ dotnet/runtime#135441 mitigation, see docs/custom-tools.md "Known issue"), or by
         godot --headless --path <project> --editor &
     python scripts/smoke_reload.py --host http://localhost:8080 --project <project> --rounds 10
 
-`--project` gets `res://SmokeReload/*.cs` files (removed again at the end, followed by one more build). Use a
+`--project` gets `res://SmokeReload/*.cs` files (removed again at the end, followed by one more build unless the run is cut short). Use a
 disposable project. Exit code 0 = every check passed. Stdlib only.
 """
 from __future__ import annotations
@@ -121,6 +121,12 @@ class EditorProcess:
         except OSError:
             return False
 
+    def kill(self) -> None:
+        try:
+            signal.pidfd_send_signal(self.fd, signal.SIGKILL)
+        except OSError:
+            pass  # it ended by itself
+
     def exit_status(self) -> str:
         """How it ended. Its parent shell has usually reaped it by now; Linux 6.15+ still tells through the pidfd."""
         import fcntl  # not on Windows, where find() returns None
@@ -145,7 +151,7 @@ class EditorProcess:
         for task in pathlib.Path(f"/proc/{self.pid}/task").glob("*"):
             try:
                 stat = proc_stat(task)
-                name = (task / "comm").read_text().strip()
+                name = (task / "comm").read_text(errors="replace").strip()
             except OSError:
                 continue
             rows.append((int(stat[11]) + int(stat[12]), f"{stat[0]} {name}{' (main)' if task.name == str(self.pid) else ''}"))
@@ -163,36 +169,41 @@ class Run:
     def __init__(self, log: pathlib.Path | None, project: pathlib.Path):
         self.log, self.project = log, project
         self.editor: EditorProcess | None = None
+        self.connected = False  # the editor has answered; a writer of its log found later would be a child of it
         self.done = threading.Event()
         self.ending = threading.Lock()
 
     def give_up(self, reason: str) -> NoReturn:
         """Print what a stuck or dead editor leaves behind and end the process (another thread may be blocked in a call)."""
         self.ending.acquire()  # never released: one diagnosis
-        print(f"FAIL {reason}")
+        try:
+            print(f"FAIL {reason}")
+            self.diagnose()
+            remove_scripts(self.project)
+            sys.stdout.flush()
+        finally:  # whatever the diagnosis trips over, the run ends
+            os._exit(1)
+
+    def diagnose(self) -> None:
         now = time.monotonic()
         for what, since in list(IN_FLIGHT.values()):
             print(f"  waiting {now - since:.0f} s for an answer to: {what}")
-        alive = self.editor is not None and self.editor.alive()
-        if alive:
+        if self.editor and self.editor.alive():
             print(f"----- editor threads (pid {self.editor.pid}) -----")
             print("\n".join(self.editor.threads()[:25]))
+            if os.environ.get("CI"):
+                self.editor.kill()  # a frozen editor may ignore SIGTERM, and the CI step waits for its end
         if self.log and self.log.exists():
             lines = self.log.read_text(encoding="utf-8", errors="replace").splitlines()
             print(f"----- {self.log} (last {LOG_TAIL_LINES} of {len(lines)} lines) -----")
             print("\n".join(lines[-LOG_TAIL_LINES:]))
-        if alive and os.environ.get("CI"):
-            os.kill(self.editor.pid, signal.SIGKILL)  # a frozen editor may ignore SIGTERM, and the CI step waits for its end
-        remove_scripts(self.project)
-        sys.stdout.flush()
-        os._exit(1)
 
     def watch(self, deadline: float) -> None:
         """Give up when the editor dies or the run passes `deadline` (a thread, until `done`)."""
         started = time.monotonic()
         while not self.done.wait(0.5):
-            if self.editor is None and time.monotonic() - started < 5:
-                self.editor = EditorProcess.find(self.log)  # the shell may still be starting it
+            if self.editor is None and not self.connected:
+                self.editor = EditorProcess.find(self.log)  # it may not have started yet
             if self.editor and not self.editor.alive():
                 self.give_up(f"the editor (pid {self.editor.pid}) exited during the smoke: {self.editor.exit_status()}")
             if time.monotonic() - started > deadline:
@@ -335,16 +346,18 @@ def main() -> int:
     parser.add_argument("--wait", type=float, default=180, help="seconds to wait for the first connection")
     parser.add_argument("--reconnect", type=float, default=60, help="seconds a round may take to answer again")
     parser.add_argument("--editor-log", type=pathlib.Path, help="the editor's output: must show no failed unload")
-    parser.add_argument("--deadline", type=float, default=480, help="seconds the whole run may take before it is failed with a diagnosis")
+    parser.add_argument("--deadline", type=float, help="seconds the whole run may take before it is failed with a diagnosis "
+                                                     "(default: --wait + 60 per round)")
     args = parser.parse_args()
     host = args.host.rstrip("/")
-    sys.stdout.reconfigure(line_buffering=True)  # a run that is cut off still shows how far it got
+    sys.stdout.reconfigure(line_buffering=True, errors="replace")  # a run that is cut off still shows how far it got
 
     guard = Run(args.editor_log, args.project)
-    threading.Thread(target=guard.watch, args=(args.deadline,), daemon=True).start()
+    threading.Thread(target=guard.watch, args=(args.deadline or args.wait + 60 * args.rounds,), daemon=True).start()
 
     if wait_connected(host, args.wait) is None:
         guard.give_up(f"the editor did not answer within {args.wait:.0f} s")
+    guard.connected = True
     run = str(int(time.time()))[-6:]
     refused = transient = 0
     try:
