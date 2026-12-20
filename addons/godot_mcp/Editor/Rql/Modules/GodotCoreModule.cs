@@ -32,7 +32,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
             ctx.AddSource("nodes", RqlGodot.AllNodes, "every node of the edited scene, depth-first, root first (internal children excluded)")
                .AddSource("root", RqlGodot.Roots, "the root node of the edited scene")
                .AddSource("selection", RqlGodot.SelectedNodes, "nodes selected in the editor")
-               .AddSource("scenes", RqlEditorApi.OpenScenes, "scenes open in the editor: path name active root; calls Open, Save")
+               .AddSource("scenes", RqlEditorApi.OpenScenes, "scenes open in the editor: path name active dirty (unsaved changes; null = unknown) root; calls Open, Save")
                .AddSource("files", RqlEditorApi.Files,
                    $"every file the editor filesystem knows (at most {RqlGodot.MaxFiles}): path name dir ext type uid; on request size (bytes), importedSize " +
                    "(bytes of its import outputs, every platform variant), deps (what it loads), " +

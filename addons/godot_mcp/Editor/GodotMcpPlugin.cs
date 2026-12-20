@@ -39,6 +39,7 @@ namespace com.IvanMurzak.Godot.MCP
         MainThreadDispatcher? _dispatcher;
         GodotMcpConnection? _connection;
         GodotMcpDock? _dock;
+        Editor.SceneChangeTracker? _sceneChanges;
 
         // DEV-ONLY inject/control HTTP bridge (Connection/DevControl/). Started ONLY when
         // GODOT_MCP_DEV_CONTROL=1 (127.0.0.1, off by default → a shipped addon never listens); disposed in
@@ -224,6 +225,11 @@ namespace com.IvanMurzak.Godot.MCP
 
             // Route McpPlugin's MainThread.Instance through the dispatcher.
             GodotMainThread.Install();
+
+            // Follow the open scenes' undo histories from here on (the `scenes` source's `dirty`).
+            FreeStaleNode(ref _sceneChanges);
+            try { AddChild(_sceneChanges = Editor.SceneChangeTracker.Create(this)); }
+            catch (System.Exception ex) { LogError($"[Godot-MCP] the RQL source 'scenes' is not available: {ex.Message}"); }
 
             // The reload gate before the connection: BootMcp wraps the tools in it. Its Drained hook clears the caches a
             // tool call that outlived the teardown filled again (see Teardown), so Godot's retried unload can succeed.
@@ -470,6 +476,13 @@ namespace com.IvanMurzak.Godot.MCP
             }
         }
 
+        /// <summary>Called by Godot before it writes a scene.</summary>
+        public override void _ApplyChanges()
+        {
+            try { _sceneChanges?.BeforeSave(); }
+            catch (System.Exception ex) { LogError($"[Godot-MCP] the scene may be reported as unsaved after this save: {ex.Message}"); }
+        }
+
         public override void _ExitTree()
         {
             // Route through the single idempotent teardown. On a normal plugin-disable this is the only
@@ -632,6 +645,12 @@ namespace com.IvanMurzak.Godot.MCP
                 catch (System.Exception ex) { TryLogTeardownError("engine-logger uninstall", ex); }
                 _errorCapture = null;
 
+                if (fromReload)
+                {
+                    try { _sceneChanges?.KeepForReload(); }
+                    catch (System.Exception ex) { TryLogTeardownError("scene changes handoff", ex); }
+                }
+
                 FreeNodes();
             }
             else
@@ -756,6 +775,8 @@ namespace com.IvanMurzak.Godot.MCP
             }
             catch (System.ObjectDisposedException) { _dispatcher = null; /* already disposed by Godot's unload — benign. */ }
             catch (System.Exception ex) { TryLogTeardownError("dispatcher free", ex); }
+
+            FreeStaleNode(ref _sceneChanges);
 
             // No KeepAlive sweep is needed anymore: every dock signal connection is an OBJECT+METHOD Callable
             // (not a C# delegate/lambda), so none of them is a ManagedCallable and none can survive into the ALC

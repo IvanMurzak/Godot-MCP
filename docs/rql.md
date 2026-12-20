@@ -21,7 +21,7 @@ restricts only companies that build competing AI tools for game development. The
 | `node-find`, `node-get-data` | `rql-query` on `nodes` / `root` / `selection`: `nodes \| where class == "OmniLight3D" \| select $ref name path props["light_energy"]` |
 | `node-modify` | `rql-mutate` `set`: C# members (`Position`, `Visible`, …) and every Godot property in `props["snake_name"]` (GDScript variables and GDExtension properties included) |
 | `node-create`, `node-duplicate`, `node-delete`, `node-set-parent`, `node-reorder` | node calls `AddChild(class, name)`, `InstantiateScene(path)`, `Duplicate()`, `Free()`, `Reparent(node)`, `MoveChild(index)`; bulk create: `range(0, N) \| call editor.CreateNode(class, {name, parent, position, <Godot property>…})` and `[…] \| call editor.InstantiateScene(path, {…})` (once per item, every item checked first, one undo step; the receipt names the method once and lists the first 50 created nodes) |
-| `scene-create`, `scene-open`, `scene-save`, `scene-list-opened`, `scene-get-data` | `editor \| call NewScene / OpenScene / SaveScene / SaveAllScenes`, the `scenes` source (`call Open / Save`), `root \| recurse children` |
+| `scene-create`, `scene-open`, `scene-save`, `scene-list-opened`, `scene-get-data` | `editor \| call NewScene / OpenScene / SaveScene / SaveAllScenes`, the `scenes` source (`path name active dirty`, `call Open / Save`), `root \| recurse children` |
 | `resource-find`, `resource-get-data`, `resource-modify` | `godot.resources("Texture2D", "res://art")`, `godot.resource("res://…")` + `set` (the file is saved) |
 | `resource-create`, `resource-move`, `resource-delete` | `editor \| call CreateResource / MoveResource / DeleteResource` (`.import` / `.uid` sidecars follow the file) |
 | `filesystem-list`, `filesystem-reimport` | the `files` source (`path name dir ext type uid`), `editor \| call Reimport(files?)`, `CreateFolder`; the largest files: `files \| sort size desc \| first 5 \| select path size importedSize` |
@@ -127,6 +127,21 @@ plain JSON schemas and results) is gone, and an old config's `toolFormat` key is
   leaving the old nodes (`EditorToolGuards.NoteSceneSwitch`). `ReloadScene` of a background tab reloads it before it
   switches to it. A targeted `Reimport` of a new file in a folder the editor never scanned runs one full scan and
   reports the file queued: the scan's result, and the import, land on the next editor frame.
+- **Unsaved scenes.** `scenes | select path active dirty` lists every open scene in tab order; reading it saves, switches and
+  changes nothing. `dirty` is `true` (a scene never saved has the path `""` and is always `true`, so is one whose file is gone),
+  `false`, or `null` when nobody can tell: a client that is about to close or move the project must treat anything but `false` as
+  unsaved (`scenes | where dirty != false`). Godot's own mark (the tabs' "(*)"; `get_unsaved_scenes` on 4.7+) is trusted when it
+  says changed, but it calls some changed scenes saved (`SceneHistoryState`), so `Editor/Scenes/SceneChangeTracker` also
+  follows each scene's undo history from the moment it opens, and the text of built-in scripts, shaders and JSON in their editors
+  (once changed, such a scene stays `true` until it is saved).
+  `null` means that nobody followed the scene: every scene that was already open when the plugin was enabled, changed or not,
+  reads `null` (or `true`) until it is saved while it is the edited one, or opened again. All open scenes do so too after a
+  change of a built-in text whose scene cannot be told. A save clears `true` only when the file was written to its end: after
+  one that failed or broke off (a full disk, a quota) the scene reads `true`, also where Godot calls it saved. An undoable
+  action that Godot does not count as a change (`create_action` with `mark_unsaved = false`, 4.5+) reads `true`, and so do two
+  tabs of one file. Not covered: changes made by code that neither uses the undo history nor marks the scene, and resource
+  files (`.tres`) changed in the Inspector. Godot's Save All (`SaveAllScenes`) skips the scenes Godot itself calls saved
+  (4.5+): read `dirty` again after it, and save what is left with `scenes | where path == "…" | call Save()`.
 - **usedBy** (and `DeleteResource`'s users check) add the files that name a file as a `res://` / `uid://` string
   (`RqlReferences.Mentions`: scripts, text scenes / resources, data and config files and `project.godot`, read once per
   editor frame, this addon's own folder skipped), because `ResourceLoader.GetDependencies` misses an exported

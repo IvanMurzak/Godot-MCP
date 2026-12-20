@@ -60,14 +60,61 @@ describe('godotProcessKind', () => {
 });
 
 describe('findGodotProcess', () => {
-  afterEach(() => { vi.doUnmock('child_process'); vi.doUnmock('os'); vi.resetModules(); });
+  afterEach(() => { vi.doUnmock('child_process'); vi.doUnmock('os'); vi.doUnmock('fs'); vi.resetModules(); });
 
-  async function finder(rows: string[], platform = 'linux') {
+  /**
+   * `names`: what the system calls the programs of the rows with an invented PID (below 100), Godot by default: `comm` and
+   * `ucomm` of `ps` on macOS, `/proc/<pid>/comm` on Linux, where their `exe` link cannot be read.
+   */
+  async function finder(rows: string[], platform = 'linux', names: { comm?: string; ucomm?: string } = {}) {
+    const { comm = 'Godot_v4.5-stab', ucomm = comm } = names;
     vi.resetModules();
     vi.doMock('os', async (original) => ({ ...(await original<typeof import('os')>()), platform: () => platform }));
-    vi.doMock('child_process', () => ({ execFileSync: vi.fn(() => `${rows.join('\n')}\n`), execSync: vi.fn(() => `${rows.join('\n')}\n`) }));
+    vi.doMock('fs', async (original) => {
+      const real = await original<typeof import('fs')>();
+      const invented = (file: unknown) => /^\/proc\/\d{1,2}\//.test(String(file));
+      return {
+        ...real,
+        readlinkSync: (file: string) => { if (invented(file)) throw new Error('EACCES'); return real.readlinkSync(file); },
+        readFileSync: (file: string, encoding: BufferEncoding) => (invented(file) ? Buffer.concat([Buffer.from(comm).subarray(0, 15), Buffer.from('\n')]).toString(encoding) : real.readFileSync(file, encoding)),
+      };
+    });
+    vi.doMock('child_process', () => ({
+      execFileSync: vi.fn((file: string, args: string[]) => (file === 'ps' ? `${args.at(-1) === 'ucomm=' ? ucomm : comm}\n` : `${rows.join('\n')}\n`)),
+      execSync: vi.fn(() => `${rows.join('\n')}\n`),
+    }));
     return (await import('../src/utils/godot-process.js')).findGodotProcess;
   }
+
+  it('macOS: a text editor with project.godot open is not Godot; Godot is, from any folder and behind a link', async () => {
+    const pid = async (program: string, args: string, ucomm?: string) =>
+      (await finder([`51 ${program} ${args}`], 'darwin', { comm: program, ucomm }))('/games/plat')?.pid;
+    for (const editor of ['vim', '/usr/bin/vim', '/Users/a/godot/bin/nano', '/Applications/My Godot/Text Edit.app/Contents/MacOS/Text Edit']) {
+      expect([editor, await pid(editor, '/games/plat/project.godot')]).toEqual([editor, undefined]);
+    }
+    for (const godot of ['/Applications/Godot.app/Contents/MacOS/Godot', '/Applications/Godot_mono.app/Contents/MacOS/Godot', '/Applications/Godot 4.app/Contents/MacOS/Godot', '/Users/a/Игра 4/Годот Godot']) {
+      expect([godot, await pid(godot, '--path /games/plat -e')]).toEqual([godot, 51]);
+    }
+    expect(await pid('./gd', '/games/plat/project.godot', 'Godot')).toBe(51);
+  });
+
+  it("Linux: another user's process, whose program cannot be read, goes by the name the system shows", async () => {
+    const pid = async (comm: string, line: string) => (await finder([`52 ${line}`], 'linux', { comm }))('/games/plat')?.pid;
+    expect(await pid('vim.tiny', 'vi /games/plat/project.godot')).toBeUndefined();
+    expect(await pid('python3', '/opt/godot/python3 /games/plat/project.godot')).toBeUndefined();
+    expect(await pid('Godot_v4.5-stab', `${EXE} /games/plat/project.godot`)).toBe(52);
+    // Cut to 15 bytes before `godot`: the command line has the rest.
+    for (const name of ['my-studio-build-godot', 'My Custom Game Godot', 'Редактор-godot']) {
+      expect([name, await pid(name, `/opt/my-studio-build/${name} -e --path /games/plat`)]).toEqual([name, 52]);
+    }
+    expect(await pid('a-text-editor-x11', 'a-text-editor-x11 /games/plat/project.godot')).toBeUndefined();
+  });
+
+  it('Windows: only programs named Godot are asked for', async () => {
+    (await finder([], 'win32'))('D:\\p');
+    const { execFileSync } = await import('child_process');
+    expect(vi.mocked(execFileSync).mock.calls[0]![1]!.at(-1)).toContain(`Win32_Process -Filter "Name LIKE '%godot%'"`);
+  });
 
   it('game only, editor only, both, and a headless editor a window does not join', async () => {
     const game = `10 ${EXE} --path /games/plat`, editor = `11 ${EXE} --editor --path /games/plat`, headless = `12 ${EXE} --headless --editor --path /games/plat`;

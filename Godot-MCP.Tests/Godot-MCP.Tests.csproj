@@ -443,6 +443,9 @@
     <!-- Runtime/Rql: the value layer shared by the editor and the in-game runtime (no editor API, so it compiles here whole). -->
     <Compile Include="..\addons\godot_mcp\Runtime\Rql\**\*.cs" Link="Source\Rql\Runtime\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\addons\godot_mcp\Editor\Rql\RotationUnits.cs" Link="Source\Rql\RotationUnits.cs" />
+    <Compile Include="..\addons\godot_mcp\Editor\Scenes\FileStamp.cs" Link="Source\FileStamp.cs" />
+    <Compile Include="..\addons\godot_mcp\Editor\Scenes\SceneFileEnd.cs" Link="Source\SceneFileEnd.cs" />
+    <Compile Include="..\addons\godot_mcp\Editor\Scenes\SceneHistoryState.cs" Link="Source\SceneHistoryState.cs" />
     <Compile Include="..\addons\godot_mcp\Editor\Rql\EditorApi\HistoryStepText.cs" Link="Source\Rql\EditorApi\HistoryStepText.cs" />
     <Compile Include="..\addons\godot_mcp\Editor\Rql\EditorApi\GameLogText.cs" Link="Source\Rql\EditorApi\GameLogText.cs" />
     <Compile Include="..\addons\godot_mcp\Editor\Tools\StaleGlobalClass.cs" Link="Source\StaleGlobalClass.cs" />
