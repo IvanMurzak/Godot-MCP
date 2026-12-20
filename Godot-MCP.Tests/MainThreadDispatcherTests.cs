@@ -185,6 +185,32 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             Assert.Equal(new[] { "first:start", "first:end", "second" }, order);
         }
 
+        // ---- One tick runs a bounded amount of work ---------------------------------------------------------
+
+        [Fact]
+        public void Drain_RunsOnlyWhatWasQueuedWhenItBegan_TheRestNextTickInOrder()
+        {
+            // Models clients that call again as soon as they are answered: every action queues the next one.
+            // A drain that waits for an empty queue never returns here, and the editor never finishes its frame.
+            MainThreadDispatcher.SimulateInstanceEnteredForTests();
+            var ran = new List<string>();
+            void Call(string client, int n)
+            {
+                ran.Add($"{client}{n}");
+                if (n == 100)
+                    return; // ends a drain that waits for an empty queue, so the test fails instead of hanging
+                MainThreadDispatcher.Enqueue(() => Call(client, n + 1));
+            }
+            MainThreadDispatcher.Enqueue(() => Call("a", 1));
+            MainThreadDispatcher.Enqueue(() => Call("b", 1));
+
+            MainThreadDispatcher.DrainForTests();
+            Assert.Equal(new[] { "a1", "b1" }, ran);
+
+            MainThreadDispatcher.DrainForTests();
+            Assert.Equal(new[] { "a1", "b1", "a2", "b2" }, ran);
+        }
+
         // ---- Early-boot buffering (the issue #169 fix) -----------------------------------------------------
 
         [Fact]
