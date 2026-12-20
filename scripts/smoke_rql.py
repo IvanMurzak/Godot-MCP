@@ -40,6 +40,7 @@ import smoke_rql_semantics
 import smoke_rql_statements
 import smoke_rql_values
 import smoke_rql_models
+import smoke_rql_open_scenes
 import smoke_rql_wave4
 import smoke_rql_wave5
 import smoke_rql_bulk
@@ -312,6 +313,7 @@ def main() -> int:
     smoke_rql_semantics.run(host, project, d)
     smoke_rql_statements.run(host, project, d)
     guide_examples(host, project)
+    smoke_rql_open_scenes.run(host, project, d)
     print(f"\n{len(FAILURES)} failure(s)" + (": " + ", ".join(FAILURES) if FAILURES else ""), flush=True)
     return 1 if FAILURES else 0
 

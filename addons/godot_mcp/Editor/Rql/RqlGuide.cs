@@ -50,7 +50,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         public const string Language =
             "RQL: source | stage | stage ...\n" +
             "Sources: nodes (every node of the edited scene, depth-first, root included), root (the edited scene root), " +
-            "selection, scenes (open scenes), files (every res:// file the editor knows; on request size (bytes), importedSize, deps, missingDeps, usedBy (scenes / resources that load it) and " +
+            "selection, scenes (open scenes; dirty = unsaved changes, null = unknown), files (every res:// file the editor knows; on request size (bytes), importedSize, deps, missingDeps, usedBy (scenes / resources that load it) and " +
             "importSettings[\"option\"]), folders (path fileCount folderCount empty), classes (Godot classes, ClassDB), " +
             "console (captured editor log entries), gameLog (what the game run from the editor printed: Sequence LogType Message " +
             "StackTrace), editor (editor state, undoHistory / redoHistory, and operations), project (project settings: " +
@@ -156,7 +156,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
             "  root | recurse children | where childCount == 0 | select path class\n" +
             "  godot.resources(\"StandardMaterial3D\") | select path props[\"albedo_color\"]\n" +
             "  files | where ext == \"tscn\" | select path\n" +
-            "  scenes | select name path active\n" +
+            "  scenes | select name path active dirty\n" +
             "  classes | where parent == \"Light3D\" | select name\n" +
             "  console | where logType == \"Error\" | sort sequence desc | first 5 | select message\n" +
             "  editor | select isPlaying editedScene selection\n" +

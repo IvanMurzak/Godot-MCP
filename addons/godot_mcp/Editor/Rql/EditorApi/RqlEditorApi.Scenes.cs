@@ -188,12 +188,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
         /// <summary>The <c>scenes</c> source: the scenes open in the editor (tabs), the edited one marked active.</summary>
         public static List<RqlScene> OpenScenes()
         {
-            var active = RqlGodot.EditedRoot()?.SceneFilePath ?? "";
-            var list = new List<RqlScene>();
-            foreach (var path in Ei.GetOpenScenes())
-                list.Add(new RqlScene(path, path == active));
-            if (active.Length == 0 && RqlGodot.EditedRoot() != null) list.Add(new RqlScene("", true));
-            return list;
+            var tracker = SceneChangeTracker.Current ?? throw new InvalidOperationException("the plugin's scene tracker did not start (see the editor output)");
+            return tracker.OpenScenes().Select(s => new RqlScene(s.path, s.active, s.dirty)).ToList();
         }
 
         public string? ValidateReloadScene(string? path) => RqlGodot.Rejection(() =>
@@ -253,7 +249,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
     /// <summary>One scene open in the editor (the <c>scenes</c> source).</summary>
     public sealed class RqlScene
     {
-        public RqlScene(string path, bool active) { this.path = path; this.active = active; }
+        public RqlScene(string path, bool active, bool? dirty) { this.path = path; this.active = active; this.dirty = dirty; }
 
         [RqlDescription("res:// path of the scene file (empty for a scene never saved)")]
         public string path { get; }
@@ -263,6 +259,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
 
         [RqlDescription("true for the scene being edited")]
         public bool active { get; }
+
+        [RqlDescription("true: has unsaved changes (always for a scene never saved); false: has none; null: unknown, treat it as unsaved")]
+        public bool? dirty { get; }
 
         [RqlDescription("root node of the edited scene (null for the other open scenes)")]
         [RqlReference]

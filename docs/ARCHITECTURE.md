@@ -70,6 +70,7 @@ addons/godot_mcp/
     │                                 #   and script-build's detached build (ProjectBuildTracker)
     ├── Rql/                          # the editor's RQL (docs/rql.md): engine (RqlGodot), editor source,
     │                                 #   object adapters, modules, schema, guide, writes / undo
+    ├── Scenes/                       # which open scenes have unsaved changes (SceneChangeTracker)
     ├── Tools/                        # the 3 EDITOR tool families: Tool_Rql* (rql-query / -mutate / -schema),
     │                                 #   Tool_Script*, Tool_Screenshot* (+ scene-tree / resource helpers)
     └── UI/                           # the entire dock UI (panels, rows, windows, view-models)

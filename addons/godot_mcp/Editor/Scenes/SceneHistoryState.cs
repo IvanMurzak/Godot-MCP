@@ -1,0 +1,120 @@
+/*
+┌──────────────────────────────────────────────────────────────────┐
+│  Author: Ivan Murzak (https://github.com/IvanMurzak)             │
+│  Repository: GitHub (https://github.com/IvanMurzak/Godot-MCP)    │
+│  Copyright (c) 2026 Ivan Murzak                                  │
+│  Licensed under the Apache License, Version 2.0.                 │
+│  See the LICENSE file in the project root for more information.  │
+└──────────────────────────────────────────────────────────────────┘
+*/
+#nullable enable
+using System;
+using System.Collections.Generic;
+
+namespace com.IvanMurzak.Godot.MCP.Editor
+{
+    /// <summary>
+    /// What one scene's undo history says about unsaved changes, beyond Godot's own flag, which calls a changed scene saved in
+    /// three cases (all seen in real editors): a change made after undoing past the last save (before 4.6), a change merged
+    /// into the action that was saved (before 4.6), and a changed scene rebuilt because a scene it instances was saved, which
+    /// clears its history as "saved" (4.5 and 4.8). A version of 1 is the scene as it was loaded: every action adds one and
+    /// only its undo takes it back. Pure: <see cref="SceneHistoryWatch"/> feeds it the editor's signals.
+    /// </summary>
+    internal sealed class SceneHistoryState
+    {
+        internal const ulong LoadedVersion = 1;
+
+        // The undo history emitted version_changed and its manager has not said yet whether that was a commit or an undo / redo.
+        private bool _changing;
+
+        internal SceneHistoryState(ulong version)
+        {
+            Version = SavedVersion = version;
+            Known = version == LoadedVersion;
+        }
+
+        /// <summary>A state kept across a C# reload; a history that moved on meanwhile is not known any more.</summary>
+        internal SceneHistoryState(ulong version, ulong lastVersion, ulong savedVersion, bool known, bool lost)
+        {
+            Version = version;
+            SavedVersion = savedVersion;
+            Known = known && version == lastVersion;
+            Lost = lost;
+        }
+
+        internal ulong Version { get; private set; }
+        internal ulong SavedVersion { get; private set; }
+
+        /// <summary>Whether the history was followed since a moment its scene equalled its file.</summary>
+        internal bool Known { get; private set; }
+
+        /// <summary>The saved state cannot be reached by undo / redo any more: changed until the next save.</summary>
+        internal bool Lost { get; private set; }
+
+        /// <summary>The history's own <c>version_changed</c>; the manager's signal that follows tells the kind.</summary>
+        internal void VersionChanged() => _changing = true;
+
+        /// <summary>The manager's <c>version_changed</c>: an undo or a redo in some history.</summary>
+        internal void UndoneOrRedone(ulong version)
+        {
+            _changing = false;
+            Version = version;
+        }
+
+        /// <summary>
+        /// The manager's <c>history_changed</c>: a commit in, or a clearing of, some history. <paramref name="markedUnsaved"/>:
+        /// whether Godot still shows this scene as changed (asked only for an empty history, which may just have been cleared).
+        /// </summary>
+        internal void CommittedOrCleared(ulong version, int actions, Func<bool> markedUnsaved)
+        {
+            if (_changing)
+            {
+                _changing = false;
+                // Committed below the saved state (its redo is gone), or merged into the saved action (the version stays).
+                if (Version < SavedVersion || (version == Version && version == SavedVersion)) Lost = true;
+            }
+            else if (actions == 0)
+            {
+                if (Version != SavedVersion || markedUnsaved()) Lost = true;
+                SavedVersion = version;
+            }
+            Version = version;
+        }
+
+        internal void Saved(ulong version)
+        {
+            _changing = false;
+            Version = SavedVersion = version;
+            Known = true;
+            Lost = false;
+        }
+
+        /// <summary>
+        /// Whether the scene has unsaved changes; null when nobody can tell. <paramref name="godotSays"/>: Godot's own flag
+        /// (null: not readable), trusted when it says changed, and for "unchanged" only together with a known history.
+        /// </summary>
+        internal static bool? IsDirty(SceneHistoryState? history, ulong version, bool? godotSays)
+        {
+            if (godotSays == true || history is { Lost: true } || (history is { Known: true } && version != history.SavedVersion)) return true;
+            if (godotSays == null || history == null || history._changing) return null;
+            return history.Known || version == LoadedVersion ? false : (bool?)null;
+        }
+
+        /// <summary>
+        /// Godot's "(*)" mark of each open scene, read from the scene tabs; null where a tab cannot be matched to its scene.
+        /// <paramref name="paths"/>: the open scenes in tab order ("" = never saved); an empty tab (no root) is not among them.
+        /// </summary>
+        internal static bool?[] TabMarks(IReadOnlyList<(string title, bool hasRoot)> tabs, IReadOnlyList<string> paths)
+        {
+            var marks = new bool?[paths.Count];
+            var titles = new List<string>();
+            foreach (var (title, hasRoot) in tabs)
+                if (hasRoot) titles.Add(title);
+            if (titles.Count != paths.Count) return marks;
+            for (var i = 0; i < marks.Length; i++)
+                if (titles[i].Contains(System.IO.Path.GetFileNameWithoutExtension(paths[i]), StringComparison.Ordinal))
+                    marks[i] = titles[i].EndsWith("(*)", StringComparison.Ordinal);
+            return marks;
+        }
+    }
+}
