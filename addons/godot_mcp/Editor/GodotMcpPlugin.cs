@@ -476,6 +476,13 @@ namespace com.IvanMurzak.Godot.MCP
             }
         }
 
+        /// <summary>Called by Godot before it writes a scene.</summary>
+        public override void _ApplyChanges()
+        {
+            try { _sceneChanges?.BeforeSave(); }
+            catch (System.Exception ex) { LogError($"[Godot-MCP] the scene may be reported as unsaved after this save: {ex.Message}"); }
+        }
+
         public override void _ExitTree()
         {
             // Route through the single idempotent teardown. On a normal plugin-disable this is the only

@@ -133,9 +133,10 @@ plain JSON schemas and results) is gone, and an old config's `toolFormat` key is
   unsaved (`scenes | where dirty != false`). Godot's own mark (the tabs' "(*)"; `get_unsaved_scenes` on 4.7+) is trusted when it
   says changed, but it calls some changed scenes saved (`SceneHistoryState`), so `Editor/Scenes/SceneChangeTracker` also
   follows each scene's undo history from the moment it opens, and the text of built-in scripts, shaders and JSON in their editors
-  (once changed, such a scene stays `true` until it is saved). `null` therefore means a scene that was already open and changed
-  or saved when the plugin was enabled (until it is saved or opened again), or a changed built-in text whose scene is not
-  known. Not covered: changes made by code that neither uses the undo history nor marks the scene, and resource files (`.tres`)
+  (once changed, such a scene stays `true` until it is saved). `null` means that nobody followed the scene: every scene
+  that was already open when the plugin was enabled, changed or not, reads `null` (or `true`) until it is saved while it is the
+  edited one, or opened again. All open scenes do so too after a change of a built-in text whose scene cannot be told. An
+  undoable action that Godot does not count as a change (`create_action` with `mark_unsaved = false`, 4.4+) reads `true`. Not covered: changes made by code that neither uses the undo history nor marks the scene, and resource files (`.tres`)
   changed in the Inspector. Godot's Save All (`SaveAllScenes`) skips the scenes Godot itself calls saved (4.5+): read `dirty`
   again after it, and save what is left with `scenes | where path == "…" | call Save()`.
 - **usedBy** (and `DeleteResource`'s users check) add the files that name a file as a `res://` / `uid://` string

@@ -40,7 +40,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public void FollowsChangesUndoAndSaves()
         {
-            var s = new SceneHistoryState(1);
+            var s = new SceneHistoryState(1, known: true);
             Assert.False(Dirty(s));
             Commit(s, 2);
             Assert.True(Dirty(s)); // also before Godot's tab shows it
@@ -58,7 +58,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public void ChangeAfterUndoingPastTheSaveIsUnsaved()
         {
-            var s = new SceneHistoryState(1);
+            var s = new SceneHistoryState(1, known: true);
             Commit(s, 2);
             s.Saved(2);
             UndoOrRedo(s, 1);
@@ -71,7 +71,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public void ChangeMergedIntoTheSavedActionIsUnsaved()
         {
-            var s = new SceneHistoryState(1);
+            var s = new SceneHistoryState(1, known: true);
             Commit(s, 2);
             s.Saved(2);
             Commit(s, 2);
@@ -81,16 +81,16 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public void ClearingTheHistoryOfAChangedSceneKeepsItUnsaved()
         {
-            var s = new SceneHistoryState(1);
+            var s = new SceneHistoryState(1, known: true);
             Commit(s, 2);
             s.CommittedOrCleared(2, 0, NotMarked);
             Assert.True(Dirty(s));
 
-            var marked = new SceneHistoryState(1); // marked by a plugin, without an action
+            var marked = new SceneHistoryState(1, known: true); // marked by a plugin, without an action
             marked.CommittedOrCleared(1, 0, () => true);
             Assert.True(Dirty(marked));
 
-            var saved = new SceneHistoryState(1);
+            var saved = new SceneHistoryState(1, known: true);
             Commit(saved, 2);
             saved.Saved(2);
             saved.CommittedOrCleared(2, 0, NotMarked);
@@ -100,7 +100,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public void ClearingEveryHistoryKeepsACleanSceneClean()
         {
-            var s = new SceneHistoryState(1); // a shader's tab was closed: the histories are cleared with a new version
+            var s = new SceneHistoryState(1, known: true); // a shader's tab was closed: the histories are cleared with a new version
             s.VersionChanged();
             s.CommittedOrCleared(2, 0, NotMarked);
             Assert.False(Dirty(s));
@@ -113,7 +113,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public void AChangeOutsideTheHistoryLastsUntilTheSave()
         {
-            var s = new SceneHistoryState(1);
+            var s = new SceneHistoryState(1, known: true);
             s.Lose();
             Assert.True(Dirty(s));
             s.Saved(1);
@@ -123,7 +123,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public void AnotherScenesSignalsChangeNothing()
         {
-            var s = new SceneHistoryState(1);
+            var s = new SceneHistoryState(1, known: true);
             Commit(s, 2);
             s.Saved(2);
             s.CommittedOrCleared(2, 1, () => true);
@@ -135,20 +135,46 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         public void AHistoryNobodyFollowedIsUnknown()
         {
             Assert.Null(SceneHistoryState.IsDirty(null, 0, false));
-            var s = new SceneHistoryState(3);
+            var s = new SceneHistoryState(3, known: false);
             Assert.Null(Dirty(s));
             Assert.True(Dirty(s, godotSays: true));
-            Assert.Null(Dirty(new SceneHistoryState(1), godotSays: null));
-            UndoOrRedo(s, 1); // everything undone: the scene as it was loaded
-            Assert.False(Dirty(s));
+            Assert.Null(Dirty(new SceneHistoryState(1, known: true), godotSays: null));
+            UndoOrRedo(s, 1); // not a proof: a built-in text is not in the history
+            Assert.Null(Dirty(s));
+            Assert.Null(Dirty(new SceneHistoryState(1, known: false)));
             s.Saved(1);
+            Assert.False(Dirty(s));
+        }
+
+        [Fact]
+        public void ADoubtLastsUntilTheSave()
+        {
+            var s = new SceneHistoryState(1, known: true);
+            s.Doubt();
+            Assert.Null(Dirty(s));
+            Commit(s, 2);
+            Assert.Null(Dirty(s));
+            s.Saved(2);
+            Assert.False(Dirty(s));
+        }
+
+        [Fact]
+        public void ACommitAfterASaveThatIsReportedLateIsUnsaved()
+        {
+            var s = new SceneHistoryState(1, known: true);
+            Commit(s, 2);
+            s.VersionChanged(); // the next action is already in the history when the Save As of version 2 is matched to its scene
+            s.Saved(2);
+            s.CommittedOrCleared(3, 2, NotMarked);
+            Assert.True(Dirty(s));
+            UndoOrRedo(s, 2);
             Assert.False(Dirty(s));
         }
 
         [Fact]
         public void AChangeWhoseKindIsNotKnownYetIsNotClean()
         {
-            var s = new SceneHistoryState(1);
+            var s = new SceneHistoryState(1, known: true);
             s.VersionChanged();
             Assert.Null(Dirty(s));
         }

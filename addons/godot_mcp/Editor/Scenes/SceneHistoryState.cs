@@ -17,20 +17,20 @@ namespace com.IvanMurzak.Godot.MCP.Editor
     /// What one scene's undo history says about unsaved changes, beyond Godot's own flag, which calls a changed scene saved in
     /// three cases (all seen in real editors): a change made after undoing past the last save (before 4.6), a change merged
     /// into the action that was saved (before 4.6), and a changed scene rebuilt because a scene it instances was saved, which
-    /// clears its history as "saved" (4.5 and 4.8). A version of 1 is the scene as it was loaded: every action adds one and
-    /// only its undo takes it back. Pure: <see cref="SceneHistoryWatch"/> feeds it the editor's signals.
+    /// clears its history as "saved" (4.5 and 4.8). Pure: <see cref="SceneHistoryWatch"/> feeds it the editor's signals.
     /// </summary>
     internal sealed class SceneHistoryState
     {
-        internal const ulong LoadedVersion = 1;
-
         // The undo history emitted version_changed and its manager has not said yet whether that was a commit or an undo / redo.
         private bool _changing;
 
-        internal SceneHistoryState(ulong version)
+        /// <param name="version">The version the history has now.</param>
+        /// <param name="known">Whether the scene is certain to equal its file now. No version number proves that: a built-in
+        /// script's text is not in the history, and Godot clears the history of a changed scene.</param>
+        internal SceneHistoryState(ulong version, bool known)
         {
             Version = SavedVersion = version;
-            Known = version == LoadedVersion;
+            Known = known;
         }
 
         /// <summary>A state kept across a C# reload; a history that moved on meanwhile is not known any more.</summary>
@@ -79,12 +79,14 @@ namespace com.IvanMurzak.Godot.MCP.Editor
             Version = version;
         }
 
-        /// <summary>The scene has a change its history does not show (a built-in script's text), or its save failed.</summary>
+        /// <summary>The scene has a change its history does not show (a built-in script's text).</summary>
         internal void Lose() => Lost = true;
+
+        /// <summary>Something changed and it is not known in which scene: not known to equal its file until the next save.</summary>
+        internal void Doubt() => Known = false;
 
         internal void Saved(ulong version)
         {
-            _changing = false;
             Version = SavedVersion = version;
             Known = true;
             Lost = false;
@@ -98,7 +100,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor
         {
             if (godotSays == true || history is { Lost: true } || (history is { Known: true } && version != history.SavedVersion)) return true;
             if (godotSays == null || history == null || history._changing) return null;
-            return history.Known || version == LoadedVersion ? false : (bool?)null;
+            return history.Known ? false : (bool?)null;
         }
 
         /// <summary>

@@ -21,7 +21,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor
     public partial class SceneHistoryWatch : Node
     {
         internal UndoRedo History { get; private set; } = null!;
-        internal SceneHistoryState State { get; private set; } = null!;
+        internal SceneHistoryState State = null!;
 
         /// <summary>The scene's root and path when it was last the edited scene.</summary>
         internal ulong RootId;
