@@ -187,12 +187,13 @@ function runsGodot(pid: number, commandLine: string): boolean {
 
 /** The Godot process a command line is, or null: another program, or its project cannot be told. */
 function godotProcess(pid: number, commandLine: string): GodotProcess | null {
-  // Another program that only names Godot or a project file (`xvfb-run godot …`, `vim project.godot`): `close` must not end it.
-  if (!runsGodot(pid, commandLine)) return null;
   const { project: named, kind, headless } = classify(commandLine);
   // `godot -e` or `godot project.godot` inside the project: Godot works in that folder.
   const project = named ?? (kind === 'editor' ? processLink(pid, 'cwd') : undefined);
-  return project ? { pid, projectPath: path.resolve(project), commandLine, headless, kind } : null;
+  // Another program that only names Godot or a project file (`xvfb-run godot …`, `vim project.godot`): `close` must not end it.
+  // Asked last: on macOS it starts `ps`.
+  if (!project || !runsGodot(pid, commandLine)) return null;
+  return { pid, projectPath: path.resolve(project), commandLine, headless, kind };
 }
 
 /**
