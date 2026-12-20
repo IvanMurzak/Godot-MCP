@@ -229,7 +229,7 @@ namespace com.IvanMurzak.Godot.MCP
             // Follow the open scenes' undo histories from here on (the `scenes` source's `dirty`).
             FreeStaleNode(ref _sceneChanges);
             try { AddChild(_sceneChanges = Editor.SceneChangeTracker.Create(this)); }
-            catch (System.Exception ex) { LogError($"[Godot-MCP] unsaved scenes are reported as unknown: {ex.Message}"); }
+            catch (System.Exception ex) { LogError($"[Godot-MCP] the RQL source 'scenes' is not available: {ex.Message}"); }
 
             // The reload gate before the connection: BootMcp wraps the tools in it. Its Drained hook clears the caches a
             // tool call that outlived the teardown filled again (see Teardown), so Godot's retried unload can succeed.

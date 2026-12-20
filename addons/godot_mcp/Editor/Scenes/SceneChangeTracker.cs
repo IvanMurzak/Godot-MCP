@@ -109,8 +109,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor
         }
 
         /// <summary>
-        /// The scenes open in the editor, in tab order, with their unsaved state: true, false, or null when this Godot version
-        /// cannot tell. A scene that was never saved has the path "" and is always unsaved. An empty tab is no scene.
+        /// The scenes open in the editor, in tab order, with their unsaved state: true, false, or null when it cannot be
+        /// told. A scene that was never saved has the path "" and is always unsaved. An empty tab is no scene.
         /// </summary>
         internal List<(string path, bool active, bool? dirty)> OpenScenes()
         {
@@ -135,7 +135,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor
                 elsewhere = path => Array.IndexOf(unsaved, path) >= 0 ? true
                     : unmatched && Array.IndexOf(named, path) < 0 ? (bool?)null : false;
             }
-            else elsewhere = UnsavedInEditors();
+            else elsewhere = UnsavedInEditors(paths);
 
             var scenes = new List<(string, bool, bool?)>();
             for (var i = 0; i < paths.Length; i++)
@@ -144,7 +144,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor
                 if (paths[i].Length > 0 && FileAccess.FileExists(paths[i]))
                 {
                     var watch = roots != null ? WatchOf(roots[i]) : WatchOf(paths[i]);
-                    dirty = watch == null && roots != null && IsUntouched(roots[i]) ? marks[i]
+                    dirty = roots != null && IsUntouched(roots[i]) ? marks[i]
                         : SceneHistoryState.IsDirty(watch?.State, watch?.History.GetVersion() ?? 0, marks[i]);
                     if (dirty != true && elsewhere(paths[i]) is var other && other != false) dirty = other;
                 }
@@ -153,6 +153,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor
             return scenes;
         }
 
+        /// <summary>Follow the edited scene's history now, before it is asked about or changes further.</summary>
         void FollowEditedScene()
         {
             if (_undo != null && EditorInterface.Singleton.GetEditedSceneRoot() is { } root) Follow(root, _undo.GetObjectHistoryId(root));
@@ -221,22 +222,22 @@ namespace com.IvanMurzak.Godot.MCP.Editor
                 if (i == _tabs.CurrentTab && hasRoot) current = tabs.Count(t => t.hasRoot);
                 tabs.Add((_tabs.GetTabTitle(i), hasRoot));
             }
-            if (current >= paths.Length) current = -1;
+            if (current >= paths.Length) current = -1; // the bar has not caught up with a closed tab
             return SceneHistoryState.TabMarks(tabs, paths);
         }
 
         bool IsMarked(string path)
         {
             var paths = OpenPaths(out _);
-            var index = path.Length == 0 ? -1 : Array.IndexOf(paths, path);
-            return index >= 0 && TabMarks(paths, out _)[index] == true;
+            var index = Array.IndexOf(paths, path);
+            return path.Length > 0 && index >= 0 && TabMarks(paths, out _)[index] == true;
         }
 
         /// <summary>
         /// Before Godot 4.7: whether the script editor, the shader editor or a plugin holds changes of a scene that are not in
         /// its history (the text of a built-in script or shader). Null when there are some whose scene cannot be named.
         /// </summary>
-        Func<string, bool?> UnsavedInEditors()
+        Func<string, bool?> UnsavedInEditors(string[] open)
         {
             var editor = EditorInterface.Singleton;
             var resources = new List<string>(); // "res://scene.tscn::id" of a built-in one, "" when unknown
@@ -253,7 +254,6 @@ namespace com.IvanMurzak.Godot.MCP.Editor
                 if (shader.FindChildren("*", nameof(CodeEdit), true, false).Any(IsChanged))
                     resources.Add(ShaderPath(shader));
             var scenes = resources.Where(IsBuiltIn).Select(r => r.Split("::")[0]).ToArray();
-            var open = OpenPaths(out _);
             var unmatched = scenes.Any(s => s.Length == 0 || Array.IndexOf(open, s) < 0);
             var plugins = _plugin.GetParent().GetChildren().OfType<EditorPlugin>().Where(p => p.HasMethod("_get_unsaved_status")).ToArray();
             return path => Array.IndexOf(scenes, path) >= 0 || plugins.Any(p => p.Call("_get_unsaved_status", path).AsString().Length > 0) ? true
@@ -268,10 +268,11 @@ namespace com.IvanMurzak.Godot.MCP.Editor
         static string ShaderPath(Node shader)
         {
             if (shader.GetParent() is not TabContainer tabs) return "";
-            for (Node? parent = tabs.GetParent(), top = parent?.GetParent()?.GetParent(); parent != null && parent != top; parent = parent.GetParent())
-                foreach (var list in parent.GetChildren().SelectMany(c => c.GetChildren().Prepend(c)).OfType<ItemList>())
-                    if (list.ItemCount == tabs.GetTabCount()) return list.GetItemTooltip(tabs.GetTabIdxFromControl((Control)shader));
-            return "";
+            return new[] { tabs.GetParent(), tabs.GetParent()?.GetParent() }.OfType<Node>()
+                .SelectMany(p => p.FindChildren("*", nameof(ItemList), true, false)).OfType<ItemList>()
+                .Where(l => l.ItemCount == tabs.GetTabCount())
+                .Select(l => l.GetItemTooltip(tabs.GetTabIdxFromControl((Control)shader)))
+                .FirstOrDefault(path => path.StartsWith("res://", StringComparison.Ordinal)) ?? "";
         }
 
         /// <summary>Keep what is known for the tracker of the reloaded assembly (a plugin that is only disabled must forget it).</summary>
