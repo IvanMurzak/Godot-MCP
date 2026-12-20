@@ -85,6 +85,12 @@ namespace com.IvanMurzak.Godot.MCP.Editor
         /// <summary>Something changed and it is not known in which scene: not known to equal its file until the next save.</summary>
         internal void Doubt() => Known = false;
 
+        /// <summary>
+        /// A save of the scene as it is now ends a change whose kind no signal of the manager has told (a commit made on the
+        /// UndoRedo itself). Not for a save matched to its scene later: that can run between the two signals of a new change.
+        /// </summary>
+        internal void Settle() => _changing = false;
+
         internal void Saved(ulong version)
         {
             Version = SavedVersion = version;

@@ -179,6 +179,27 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             Assert.Null(Dirty(s));
         }
 
+        [Fact]
+        public void ASaveEndsAChangeWhoseKindNobodyTold()
+        {
+            var s = new SceneHistoryState(1, known: true);
+            s.VersionChanged(); // committed on the UndoRedo itself
+            s.Settle();
+            s.Saved(2);
+            Assert.False(Dirty(s));
+        }
+
+        [Fact]
+        public void ASaveMatchedLateKeepsAnEditMergedIntoIt()
+        {
+            var s = new SceneHistoryState(1, known: true);
+            Commit(s, 2);
+            s.VersionChanged(); // the merge, which keeps the version
+            s.Saved(2);
+            s.CommittedOrCleared(2, 1, NotMarked);
+            Assert.True(Dirty(s));
+        }
+
         [Theory]
         [InlineData(2ul, false)]
         [InlineData(3ul, null)] // it moved on while nobody listened

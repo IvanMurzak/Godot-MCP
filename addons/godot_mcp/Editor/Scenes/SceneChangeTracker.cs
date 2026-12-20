@@ -47,8 +47,8 @@ namespace com.IvanMurzak.Godot.MCP.Editor
         readonly HashSet<ulong> _changedRoots = new HashSet<ulong>();
         // The open scenes' files just before Godot writes one.
         Dictionary<string, FileStamp> _beforeSave = new Dictionary<string, FileStamp>();
-        // A scene saved under a path no open scene has: its root gets the path right after the signal.
-        (string path, Dictionary<SceneHistoryWatch, ulong> versions, ulong frame)? _savedAs;
+        // A save that may be a Save As: the scene's root gets the path right after the signal. Before: the root that had it already.
+        (string path, Node? before, ulong edited, ScenePrint? print, Dictionary<SceneHistoryWatch, ulong> versions, ulong frame)? _savedAs;
         List<CodeEdit> _codeEdits = new List<CodeEdit>();
         double _nodeCount, _sinceScan;
 
@@ -144,34 +144,49 @@ namespace com.IvanMurzak.Godot.MCP.Editor
         {
             FollowEditedScene();
             path = ProjectSettings.LocalizePath(path);
-            if (Array.IndexOf(OpenPaths(out _), path) < 0)
-                // Save As, of the edited scene or of a background tab (4.7+). The signal does not say which.
-                _savedAs = (path, _watches.ToDictionary(w => w, w => w.History.GetVersion()), Engine.GetProcessFrames());
+            var open = OpenPaths(out _).Count(p => p == path);
+            if (open > 1) return; // two tabs of one file: the signal does not say which was saved
+            var root = RootsAt(path).FirstOrDefault();
+            var edited = EditorInterface.Singleton.GetEditedSceneRoot();
+            // Save As, of the edited scene or of a background tab (4.7+). EditorInterface.save_scene_as even takes the path of another open scene.
+            if (root == null || root != edited)
+                _savedAs = (path, root, edited?.GetInstanceId() ?? 0, open == 0 && edited != null ? ScenePrint.Of(edited) : null,
+                    _watches.ToDictionary(w => w, w => w.History.GetVersion()), Engine.GetProcessFrames());
             // Godot emits this after a failed write too: the file must have changed. (A write of the same bytes within one tick of
             // the file clock looks the same; nothing is concluded from it.)
-            else if (_beforeSave.TryGetValue(path, out var before) && before.IsReplacedBy(ProjectSettings.GlobalizePath(path)))
-                Saved(path, watch => watch.History.GetVersion());
+            if (root == null || !_beforeSave.TryGetValue(path, out var before) || !before.IsReplacedBy(ProjectSettings.GlobalizePath(path))) return;
+            // The save has ended the change whose kind was still open (a commit made past the manager).
+            WatchOf(root)?.State.Settle();
+            Saved(root, ScenePrint.Of(root), watch => watch.History.GetVersion());
         }
 
-        /// <summary>Find the scene that was saved under a new path: Godot gives its root the path only when the write succeeded.</summary>
+        /// <summary>Find the scene that was saved under a path it did not have: its root has the path now, if Godot took the write for good.</summary>
         void FinishSaveAs()
         {
             if (_savedAs is not { } saved) return;
-            if (Array.IndexOf(OpenPaths(out var roots), saved.path) >= 0 && (roots != null || WatchOf(saved.path) != null))
-                Saved(saved.path, watch => saved.versions.TryGetValue(watch, out var version) ? version : null);
-            else if (saved.frame == Engine.GetProcessFrames()) return;
+            var root = RootsAt(saved.path).FirstOrDefault(r => r != saved.before);
+            if (root == null && saved.frame == Engine.GetProcessFrames()) return;
             _savedAs = null;
+            if (root == null) return;
+            if (saved.before != null && IsInstanceValid(saved.before)) Lose(saved.before); // the file has another scene now
+            Saved(root, root.GetInstanceId() == saved.edited && saved.print != null ? saved.print : ScenePrint.Of(root),
+                watch => saved.versions.TryGetValue(watch, out var version) ? version : null);
         }
 
-        void Saved(string path, Func<SceneHistoryWatch, ulong?> version)
+        /// <summary>A scene's file was written: the scene is saved if the file is complete, else the editor has the only copy.</summary>
+        void Saved(Node root, ScenePrint? print, Func<SceneHistoryWatch, ulong?> version)
         {
-            if (WatchOf(path) is { } watch)
-            {
-                if (version(watch) is not { } saved) return;
-                watch.State.Saved(saved);
-                watch.ScenePath = path;
-            }
-            else if (RootOf(path) is { } root) _changedRoots.Remove(root.GetInstanceId());
+            var watch = WatchOf(root);
+            if (print == null || !print.IsWhole(ProjectSettings.GlobalizePath(root.SceneFilePath))) Lose(root);
+            else if (watch == null) _changedRoots.Remove(root.GetInstanceId());
+            else if (version(watch) is { } saved) watch.State.Saved(saved);
+            if (watch != null) watch.ScenePath = root.SceneFilePath;
+        }
+
+        void Lose(Node root)
+        {
+            if (WatchOf(root) is { } watch) watch.State.Lose();
+            else _changedRoots.Add(root.GetInstanceId());
         }
 
         /// <summary>
@@ -212,8 +227,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor
             var scenes = new List<(string, bool, bool?)>();
             for (var i = 0; i < paths.Length; i++)
             {
-                bool? dirty = true; // never saved, or its file is gone: the editor has the only copy
-                if (paths[i].Length > 0 && FileAccess.FileExists(paths[i]))
+                // Never saved, or its file is gone: the editor has the only copy. Two tabs of one file: it is one of them at most.
+                bool? dirty = true;
+                if (paths[i].Length > 0 && FileAccess.FileExists(paths[i]) && paths.Count(p => p == paths[i]) == 1)
                 {
                     var watch = roots != null ? WatchOf(roots[i]) : WatchOf(paths[i]);
                     dirty = watch == null && roots != null && _changedRoots.Contains(roots[i].GetInstanceId()) ? true
@@ -276,12 +292,12 @@ namespace com.IvanMurzak.Godot.MCP.Editor
             _watches.Find(w => IsInstanceValid(w.History) && w.RootId == root.GetInstanceId())
             ?? _watches.Find(w => IsInstanceValid(w.History) && w.ScenePath.Length > 0 && w.ScenePath == root.SceneFilePath && InstanceFromId(w.RootId) == null);
 
-        // By the root's current path: a moved scene gets a new one.
-        SceneHistoryWatch? WatchOf(string path) =>
-            RootOf(path) is { } root ? WatchOf(root)
-                : _watches.Find(w => IsInstanceValid(w.History) && InstanceFromId(w.RootId) is Node known && known.SceneFilePath == path);
+        // By the root's current path (a moved scene gets a new one): the open scenes, before 4.5 only the followed ones.
+        SceneHistoryWatch? WatchOf(string path) => RootsAt(path).Select(WatchOf).FirstOrDefault(w => w != null);
 
-        static Node? RootOf(string path) => EditorToolGuards.OpenSceneRoots()?.Find(r => r.SceneFilePath == path);
+        List<Node> RootsAt(string path) =>
+            (EditorToolGuards.OpenSceneRoots() ?? _watches.Where(w => IsInstanceValid(w.History)).Select(w => InstanceFromId(w.RootId)).OfType<Node>())
+            .Where(r => r.SceneFilePath == path).ToList();
 
         // Restored at startup (Godot 4.8) and not shown since: only a built-in text can have been changed (_changedRoots).
         bool IsUntouched(Node root) => root.GetInstanceId() > _since && !_shown.Any(s => s.root == root.GetInstanceId());
@@ -343,8 +359,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor
                 scenes.Add(scene);
                 if (path == UnknownPath) DoubtEveryScene();
                 else if (scene.Length == 0) continue; // a new one, added by an action of its scene's history
-                else if (WatchOf(scene) is { } watch) watch.State.Lose();
-                else if (RootOf(scene) is { } root) _changedRoots.Add(root.GetInstanceId());
+                else foreach (var root in RootsAt(scene)) Lose(root);
             }
             return scenes;
         }

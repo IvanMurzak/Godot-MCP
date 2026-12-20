@@ -3,8 +3,8 @@
 Live cases of the `scenes` source's `dirty`, run last by scripts/smoke_rql.py against a running editor (it leaves scenes that
 were never saved open): a change, undo, save, background tabs, scenes never saved, and the changes Godot itself calls saved (a
 change after undoing past the save, one merged into the saved action, a changed scene rebuilt because its sub-scene was saved),
-a built-in script's text whose tab was closed, Save As of another scene, and a save that failed (skipped where the file system
-lets this user write a read-only file).
+a built-in script's text whose tab was closed, Save As of another scene, a save that failed (skipped where the file system
+lets this user write a read-only file) and one that broke off midway (skipped without prlimit, which limits the editor's file size).
 Changes go through the editor's undo manager, as the Inspector makes them: an rql-mutate also marks the scene unsaved. Every
 read must leave files, tabs and unsaved marks alone. Pure stdlib, Python 3.8+.
 """
@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import os
 import pathlib
+import shutil
+import subprocess
 import time
 
 from smoke_rql_lib import check, disk, must, mutate, q, query, tool
@@ -87,6 +89,7 @@ def run(host: str, project: pathlib.Path, d: str) -> None:
     save()
     expect("saved again")
     built_in_text(host, project, f"{d}/open_script.tscn", scenes, expect, show, save)
+    broken_off_save(host, project, f"{d}/open_big.tscn", scenes, expect, show, save, edit)
     for count in (1, 2):
         new_scene(host)
         expect(f"{count} never saved", unsaved=count)
@@ -141,13 +144,56 @@ def built_in_text(host: str, project: pathlib.Path, scene: str, scenes: list[str
     finally:
         os.chmod(folder, mode)
         os.chmod(file, 0o644)
-        must("O close the error dialog", tool(host, "csharp-exec", {"csharpCode": EDITOR +
-            'foreach (var dialog in ei.GetBaseControl().GetTree().Root.FindChildren("*", "AcceptDialog", true, false).OfType<AcceptDialog>()'
-            ".Where(dialog => dialog.Visible)) dialog.Hide(); return 1;"}))
+        hide_dialogs(host)
     check("O the save failed", "# second" not in file.read_text(encoding="utf-8"))
     expect("a failed save right after a good one", scene)
     save()
     expect("saved after the failure")
+
+
+def broken_off_save(host: str, project: pathlib.Path, scene: str, scenes: list[str], expect, show, save, edit) -> None:
+    """A write that stops midway (a full disk): Godot puts the cut file in place, and 4.3 reports no error."""
+    prlimit = shutil.which("prlimit")
+    if prlimit is None:
+        print("[SKIP] O a save that broke off: no prlimit here", flush=True)
+        return
+    file = disk(project, scene)
+    file.write_text('[gd_scene format=3]\n\n[node name="Root" type="Node3D"]\n' + "".join(
+        f'\n[node name="N{i}" type="Node3D" parent="."]\nvisible = false\n' for i in range(400)), encoding="utf-8")
+    show(scene)
+    scenes.append(scene)
+    edit("Edit(1);")
+    save()
+    expect("a big scene saved")
+    whole = file.stat().st_size
+    pid = must("O the editor's pid", tool(host, "csharp-exec", {"csharpCode": "return OS.GetProcessId();"})).split()[-1]
+    before = subprocess.run([prlimit, "--pid", pid, "--fsize", "--noheadings", "--raw", "--output", "SOFT,HARD"], capture_output=True, text=True)
+    # The signal of a write past the limit would end the editor: handled, the write fails like one on a full disk.
+    handled = tool(host, "csharp-exec", {"csharpCode": 'AppDomain.CurrentDomain.SetData("smoke.xfsz", System.Runtime.InteropServices.'
+        "PosixSignalRegistration.Create((System.Runtime.InteropServices.PosixSignal)25, signal => signal.Cancel = true)); return 1;"})
+    if before.returncode != 0 or len(before.stdout.split()) != 2 or not handled[0]:
+        print(f"[SKIP] O a save that broke off: the editor's file size cannot be limited ({before.stderr.strip() or handled[1][:200]})", flush=True)
+        return
+    soft, hard = before.stdout.split()
+    edit("Edit(2);")
+    subprocess.run([prlimit, "--pid", pid, f"--fsize={whole // 2}:{hard}"], check=True)
+    try:
+        mutate(host, "editor | call SaveScene()")
+    finally:
+        subprocess.run([prlimit, "--pid", pid, f"--fsize={soft}:{hard}"], check=True)
+        must("O the limit's signal", tool(host, "csharp-exec", {"csharpCode":
+            '((IDisposable)AppDomain.CurrentDomain.GetData("smoke.xfsz")!).Dispose(); AppDomain.CurrentDomain.SetData("smoke.xfsz", null); return 1;'}))
+        hide_dialogs(host)
+    check("O the file is cut", file.stat().st_size < whole, f"{file.stat().st_size} of {whole}")
+    expect("a save that broke off", scene)
+    save()
+    expect("saved after it")
+
+
+def hide_dialogs(host: str) -> None:
+    must("O close the error dialog", tool(host, "csharp-exec", {"csharpCode": EDITOR +
+        'foreach (var dialog in ei.GetBaseControl().GetTree().Root.FindChildren("*", "AcceptDialog", true, false).OfType<AcceptDialog>()'
+        ".Where(dialog => dialog.Visible)) dialog.Hide(); return 1;"}))
 
 
 def close_script(host: str) -> None:

@@ -30,6 +30,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor
         internal static FileStamp Of(string file, bool withContent)
         {
             var info = new FileInfo(file);
+            if (info.Exists && info.ResolveLinkTarget(returnFinalTarget: true) is FileInfo target) info = target; // Godot writes the target
             return info.Exists ? new FileStamp(info.LastWriteTimeUtc, info.Length, withContent ? Hash(file) : null) : new FileStamp(default, -1, null);
         }
 

@@ -54,6 +54,23 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         }
 
         [Fact]
+        public void ALinkStandsForItsTarget()
+        {
+            Write("x = 1", Tick);
+            var link = _file + ".link";
+            try { File.CreateSymbolicLink(link, _file); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return; } // Windows without the right to
+            try
+            {
+                var before = FileStamp.Of(link, withContent: false);
+                Assert.False(before.IsReplacedBy(link));
+                Write("x = 1", Tick.AddSeconds(1));
+                Assert.True(before.IsReplacedBy(link));
+            }
+            finally { File.Delete(link); }
+        }
+
+        [Fact]
         public void AMissingFile()
         {
             var missing = _file + ".none";
