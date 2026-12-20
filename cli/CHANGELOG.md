@@ -15,6 +15,8 @@ All notable changes to `godot-cli` are documented in this file.
 - **`import`, `export`, `test` and `update` say what holds the project.** They refuse beside an open editor (close it) and beside
   another import, export or script run (wait for it); a game without a window (`--headless --path`, a dedicated server) no
   longer blocks them. The game's own arguments (after `--`) are not read as Godot's.
+- **A windowless run that ends by itself is not an open editor**, even with `--editor` (`--headless --editor --quit-after …`, an
+  import or an export), and an editor started inside its project (`godot project.godot`, or `godot -e` on Linux) is one.
 - The library's `openProject` reports the headless editor it closed first as a warning.
 - **`tools` shows whether a tool reads or changes the project.** `tools` keeps each tool's MCP behaviour hints from
   `tools/list` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`): the list marks a tool `[read-only]`,

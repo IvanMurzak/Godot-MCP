@@ -1,5 +1,5 @@
 import { execFileSync, execSync } from 'child_process';
-import { existsSync } from 'fs';
+import { existsSync, readlinkSync } from 'fs';
 import { platform } from 'os';
 import * as path from 'path';
 import { commandLineFileArgs, commandLineFlagValues } from '@baizor/gamedev-cli-core';
@@ -69,9 +69,14 @@ function godotOptions(commandLine: string, project: string | undefined): string 
 /** A run that works on the project and ends by itself: an import, an export, a C# build or a script (a test run). */
 const RUN_OPTION = /(?:^|\s)(?:--(?:import|export-(?:release|debug|pack|patch)|build-solutions|script)|-s)(?=[\s=]|$)/;
 
+/** `--quit` / `--quit-after`: without a window, an editor that only warms the project up and ends by itself. */
+const QUIT_OPTION = /(?:^|\s)--quit(?:-after)?(?=[\s=]|$)/;
+/** `project.godot`, alone or behind a relative folder: the editor of a project the line does not place. */
+const RELATIVE_PROJECT_FILE = /[\s"](?:[^\s"]*[\\/])?project\.godot(?=["\s]|$)/i;
+
 /**
- * What a Godot command line runs. `editor`: `-e` / `--editor`, or `<dir>/project.godot` as an argument. `run`: an import, an
- * export or a script. `game`: the rest, also without a window (`--headless --path <dir>`, a dedicated server), and the one
+ * What a Godot command line runs. `editor`: `-e` / `--editor`, or `project.godot` (with or without its folder) as an
+ * argument. `run`: an import, an export or a script, and a windowless editor that quits by itself. `game`: the rest, also without a window (`--headless --path <dir>`, a dedicated server), and the one
  * an editor plays (`--remote-debug`). Pure but for paths a `ps` line leaves ambiguous; exported for tests.
  */
 export function godotProcessKind(commandLine: string): GodotProcess['kind'] {
@@ -83,11 +88,14 @@ function classify(commandLine: string): Pick<GodotProcess, 'kind' | 'headless'> 
   const file = projectFileFolder(commandLine);
   const project = option ?? file;
   const options = godotOptions(commandLine, project);
+  const headless = /(?:^|\s)--headless(?=\s|$)/.test(options);
+  const asked = /(?:^|\s)(?:-e|--editor)(?=\s|$)/.test(options);
+  const editor = asked || file !== undefined
+    || (option === undefined && RELATIVE_PROJECT_FILE.test(commandLine.slice(0, gameArgumentsAt(commandLine))));
   const kind = /(?:^|\s)--remote-debug(?=[\s=]|$)/.test(options) ? 'game'
-    : /(?:^|\s)(?:-e|--editor)(?=\s|$)/.test(options) ? 'editor'
-      : RUN_OPTION.test(options) ? 'run'
-        : file !== undefined ? 'editor' : 'game';
-  return { project, kind, headless: /(?:^|\s)--headless(?=\s|$)/.test(options) };
+    : RUN_OPTION.test(options) && (headless || !asked) ? 'run'
+      : editor ? (headless && QUIT_OPTION.test(options) ? 'run' : 'editor') : 'game';
+  return { project, kind, headless };
 }
 
 /** The program a command line starts. */
@@ -141,9 +149,17 @@ export function childProcessIds(pid: number): number[] {
   }
 }
 
-/** The Godot process a command line is, or null: it names no project. */
+/** The working folder of a process, where the system tells it (Linux). */
+function workingFolder(pid: number): string | undefined {
+  if (platform() !== 'linux') return undefined;
+  try { return readlinkSync(`/proc/${pid}/cwd`); } catch { return undefined; }
+}
+
+/** The Godot process a command line is, or null: its project cannot be told. */
 function godotProcess(pid: number, commandLine: string): GodotProcess | null {
-  const { project, kind, headless } = classify(commandLine);
+  const { project: named, kind, headless } = classify(commandLine);
+  // `godot -e` or `godot project.godot` inside the project: Godot works in that folder.
+  const project = named ?? (kind === 'editor' ? workingFolder(pid) : undefined);
   return project ? { pid, projectPath: path.resolve(project), commandLine, headless, kind } : null;
 }
 

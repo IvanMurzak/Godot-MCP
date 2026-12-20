@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { spawn } from 'child_process';
 import { godotProcessKind } from '../src/utils/godot-process.js';
 
 const EXE = '/opt/godot/Godot_v4.5-stable_linux.x86_64';
@@ -24,6 +25,25 @@ describe('godotProcessKind', () => {
   it('a windowless game is a game; an import, an export, a build or a script is a run', () => {
     expect(godotProcessKind(`${EXE} --headless --path /p`)).toBe('game');
     for (const job of ['--import', '--export-release Linux out', '--build-solutions --quit', '-s res://t.gd', '--script res://t.gd']) expect(godotProcessKind(`${EXE} --headless --path /p ${job}`)).toBe('run');
+  });
+
+  it('a windowless run that ends by itself is no open editor, even with --editor', () => {
+    for (const job of ['--editor --quit', '--editor --quit-after 100', '-e --import', '--editor --export-release Linux out', '--editor --script res://t.gd']) {
+      expect([job, godotProcessKind(`${EXE} --headless --path /p ${job}`)]).toEqual([job, 'run']);
+    }
+    expect(godotProcessKind(`${EXE} --headless --quit /p/project.godot`)).toBe('run');
+    // With a window a person sees an editor.
+    expect(godotProcessKind(`${EXE} --editor --path /p --quit-after 100`)).toBe('editor');
+    expect(godotProcessKind(`${EXE} --headless --editor --path /p`)).toBe('editor');
+    expect(godotProcessKind(`${EXE} --headless --editor --path /p -- --quit`)).toBe('editor');
+  });
+
+  it('a relative project.godot opens the editor too', () => {
+    for (const file of ['project.godot', './project.godot', 'games/plat/project.godot']) expect([file, godotProcessKind(`${EXE} ${file}`)]).toEqual([file, 'editor']);
+    expect(godotProcessKind('"C:\\Godot.exe" "project.godot"')).toBe('editor');
+    expect(godotProcessKind(`${EXE} -- project.godot`)).toBe('game');
+    expect(godotProcessKind(`${EXE} project.godot.bak`)).toBe('game');
+    expect(godotProcessKind(`${EXE} --headless --import project.godot`)).toBe('run');
   });
 
   it("the game's own arguments are not Godot's options", () => {
@@ -60,6 +80,15 @@ describe('findGodotProcess', () => {
     expect((await finder([headless, editor]))('/games/plat', { windowed: true })?.pid).toBe(11);
     // The editor a person sees is the one close and status mean, whatever the list's order.
     expect((await finder([headless, editor]))('/games/plat')?.pid).toBe(11);
+  });
+
+  it.skipIf(process.platform !== 'linux')('an editor started inside its project is found by its working folder', async () => {
+    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'godot-cwd-')));
+    const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { cwd: dir, stdio: 'ignore' });
+    try {
+      for (const args of ['project.godot', '-e']) expect((await finder([`${child.pid} ${EXE} ${args}`]))(dir)?.pid).toBe(child.pid);
+      expect((await finder([`${child.pid} ${EXE}`]))(dir)).toBeNull();
+    } finally { child.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); }
   });
 
   it('an import or an export is no editor, but a command that must not work beside it finds it', async () => {
