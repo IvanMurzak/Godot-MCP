@@ -68,6 +68,7 @@ namespace com.IvanMurzak.Godot.MCP
 
         // script-build's detached build and its deferred result (see ProjectBuildTracker).
         ProjectBuildTracker? _buildTracker;
+        Editor.Inspection.ProbeDebugger? _probeDebugger;
 
         public override void _Process(double delta)
         {
@@ -225,6 +226,13 @@ namespace com.IvanMurzak.Godot.MCP
 
             // Route McpPlugin's MainThread.Instance through the dispatcher.
             GodotMainThread.Install();
+
+            if (ProjectSettings.HasSetting("autoload/GodotMcpProbe"))
+            {
+                _probeDebugger = new Editor.Inspection.ProbeDebugger();
+                Editor.Inspection.ProbeDebugger.Current = _probeDebugger;
+                AddDebuggerPlugin(_probeDebugger);
+            }
 
             // Follow the open scenes' undo histories from here on (the `scenes` source's `dirty`).
             FreeStaleNode(ref _sceneChanges);
@@ -563,6 +571,16 @@ namespace com.IvanMurzak.Godot.MCP
                     }));
             }
             catch (System.Exception ex) { TryLogTeardownError("reload gate drain", ex); }
+
+            if (_probeDebugger != null)
+            {
+                Editor.Inspection.ProbeDebugger.Current = null;
+                // On an assembly reload Godot can detach the managed script first.
+                // A disposed EditorPlugin can no longer unregister native children.
+                if (GodotObject.IsInstanceValid(this) && GodotObject.IsInstanceValid(_probeDebugger))
+                    RemoveDebuggerPlugin(_probeDebugger);
+                _probeDebugger = null;
+            }
 
             // 1) Stop the dev-control listener FIRST — releases its bound socket + joins the accept thread.
             try

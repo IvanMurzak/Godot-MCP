@@ -46,6 +46,8 @@ Sources include `nodes`, `root`, `selection`, `scenes`, `files`, `folders`, `cla
 
 ## game
 
+- [Live game inspection](game-probe.md) adds opt-in `editor` calls through `rql-mutate` for `GameViews`, `InspectGame`, `DriveGame`, `SampleGame` and `CaptureGame`. Read replies from `gameProbes` through `rql-query` while the editor debugger is running.
+
 - `game-run`: run the main scene (or `scene`) headless in a separate process for `seconds` of game time (fixed 60 FPS, default 3, at most 60) and return its errors and warnings with their GDScript backtraces, then what it printed. It runs the files as saved, so save scene edits first; C# changes need `script-build`. For a game that keeps running alongside the editor use the RQL `editor` source (`PlayScene`, `isPlaying`) and `gameLog`.
 
 ## screenshot

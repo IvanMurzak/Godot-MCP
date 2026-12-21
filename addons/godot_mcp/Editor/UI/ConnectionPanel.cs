@@ -159,6 +159,10 @@ namespace com.IvanMurzak.Godot.MCP.UI
         // own server, not only connect to an external/cloud one.
         // = null! suppresses CS8618 for the Godot-required parameterless ctor (see _connection above).
         readonly GodotMcpServerManager _serverManager = null!;
+        const string AutoStartKey = "auto_start_local_server";
+        DockCheckBox _autoStart = null!;
+        readonly LocalServerRetry _retry = new();
+        System.Threading.Tasks.Task<bool>? _launch;
         VBoxContainer _localServerRow = null!;
         Label _serverStatusLabel = null!;
         Button _serverStartStopButton = null!;
@@ -511,6 +515,21 @@ namespace com.IvanMurzak.Godot.MCP.UI
 
             _localServerRow.AddChild(serverLine);
 
+            _autoStart = new DockCheckBox
+            {
+                Name = "AutoStartLocalServer",
+                Text = "Start local server with editor",
+                TooltipText = "This project on this machine only. Uses the same local server and authentication as Start Server. Stop pauses recovery.",
+                ButtonPressed = EditorInterface.Singleton.GetEditorSettings().GetProjectMetadata("godot_mcp", AutoStartKey, false).AsBool()
+            };
+            _autoStart.BindToggled(enabled =>
+            {
+                EditorInterface.Singleton.GetEditorSettings().SetProjectMetadata("godot_mcp", AutoStartKey, enabled);
+                _retry.Pause(!enabled);
+            });
+            _autoStart.Connect(BaseButton.SignalName.Toggled, new Callable(_autoStart, DockCheckBox.MethodName.OnToggled));
+            _localServerRow.AddChild(_autoStart);
+
             // --- Env/.env override note (shown when a process env / .env value forces mode or host) ---
             _overrideNote = new Label
             {
@@ -804,9 +823,11 @@ namespace com.IvanMurzak.Godot.MCP.UI
         {
             if (_serverManager.Status == GodotMcpServerStatus.Running)
             {
+                _retry.Pause(true);
                 _serverManager.StopServer();
                 return;
             }
+            _retry.Pause(false);
             StartServer();
         }
 
@@ -823,7 +844,7 @@ namespace com.IvanMurzak.Godot.MCP.UI
         /// </summary>
         public void StartServer()
         {
-            if (_serverManager.Status != GodotMcpServerStatus.Stopped)
+            if (_serverManager.Status != GodotMcpServerStatus.Stopped || _launch is { IsCompleted: false })
                 return;
 
             var port = _connection.ResolveLocalServerPort();
@@ -850,7 +871,7 @@ namespace com.IvanMurzak.Godot.MCP.UI
             }
 
             // Fire-and-forget: StartServerAsync downloads-if-needed then launches; status changes drive the UI.
-            _ = _serverManager.StartServerAsync(port, timeoutMs, authOption, token, authIssuer, publicUrl);
+            _launch = _serverManager.StartServerAsync(port, timeoutMs, authOption, token, authIssuer, publicUrl);
         }
 
         /// <summary>
@@ -866,8 +887,20 @@ namespace com.IvanMurzak.Godot.MCP.UI
             if (_resyncAccumulator < ResyncIntervalSeconds)
                 return;
 
+            var elapsed = _resyncAccumulator;
             _resyncAccumulator = 0.0;
             SyncFromConnection();
+
+            // Headless imports and the CLI keep their explicit launch policy.
+            if (!_autoStart.ButtonPressed || DisplayServer.GetName() == "headless" ||
+                !string.IsNullOrEmpty(OS.GetEnvironment(GodotMcpEnv.StartServer)))
+                return;
+            var config = _connection.Config;
+            if (config.ActiveMode != GodotMcpConnectionMode.Custom || !config.KeepConnected ||
+                !GodotMcpConfig.IsLoopbackUrl(config.Host) || _launch is { IsCompleted: false })
+                return;
+            if (_retry.Tick(elapsed, _serverManager.Status, _connection.ConnectionStatus == ConnectionStatus.Connected))
+                StartServer();
         }
 
         /// <summary>
