@@ -149,4 +149,4 @@ editors keep answering tool calls with an old build).
 - Commits: `<type>(<scope>): <description>`, `Closes #N`. Never `git add -A`; never commit
   `bin/`/`obj/`/`.godot/`/`*.uid`.
 - Releases are a manual `release.yml` dispatch; see `docs/RELEASING.md`. After every core release,
-  train releases included, update the website's install guide (its section "After the release").
+  train releases included, check whether the website's install guide needs an update (its section "After the release").
