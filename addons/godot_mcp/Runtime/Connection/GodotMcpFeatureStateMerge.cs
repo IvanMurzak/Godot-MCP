@@ -55,10 +55,10 @@ namespace com.IvanMurzak.Godot.MCP.Connection
         public static IReadOnlyDictionary<string, bool> ComputeReapply(
             IEnumerable<string> liveItemNames,
             IReadOnlyList<GodotMcpFeatureState> saved,
-            IReadOnlyList<GodotMcpFeatureState>? project = null)
+            IReadOnlyList<GodotMcpFeatureState> project)
         {
             var savedByName = IndexByName(saved);
-            var projectByName = IndexByName(project ?? System.Array.Empty<GodotMcpFeatureState>());
+            var projectByName = IndexByName(project);
 
             var result = new Dictionary<string, bool>();
             foreach (var name in new HashSet<string>(liveItemNames))

@@ -12,6 +12,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -33,8 +34,9 @@ namespace com.IvanMurzak.Godot.MCP.Connection
         public static string PathFor(string projectRoot) => Path.Combine(projectRoot, ".godot-mcp", "features.json");
 
         /// <summary>
-        /// Read the file; a missing one is an empty map. Throws <see cref="JsonException"/> on malformed JSON and the
-        /// usual IO exceptions, so the caller can tell the user why the project's choices are not applied.
+        /// Read the file; a missing one is an empty map. Throws on malformed JSON (<see cref="JsonException"/>; the DOM's
+        /// own exceptions for a repeated key) and on IO errors, so the caller can tell the user why the project's choices
+        /// are not applied.
         /// </summary>
         public static GodotMcpFeatureMap Load(string path)
         {
@@ -79,8 +81,8 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                 Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
             }))
                 root.WriteTo(writer);
-            stream.WriteByte((byte)'\n');
-            File.WriteAllBytes(path, stream.ToArray());
+            // LF on every OS, as godot-cli writes it: the file is committed (JsonWriterOptions.NewLine needs .NET 9).
+            File.WriteAllText(path, Encoding.UTF8.GetString(stream.ToArray()).Replace("\r\n", "\n") + "\n");
             return true;
         }
 

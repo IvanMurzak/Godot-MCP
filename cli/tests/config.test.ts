@@ -62,6 +62,19 @@ describe('features config', () => {
     expect(cfg.tools).toEqual([{ name: '*', visible: false }, { name: 'a', visible: true }]);
   });
 
+  it('reads a repeated name as its last entry, as the addon does', () => {
+    const cfg: GodotMcpFeaturesConfig = { tools: [{ name: 'a', visible: true }, { name: 'a', visible: false }] };
+    expect(readFeatures(cfg.tools)).toEqual([{ name: 'a', visible: false }]);
+    updateFeatures(cfg, 'tools', { enableNames: ['a'] });
+    expect(cfg.tools).toEqual([{ name: 'a', visible: true }]);
+  });
+
+  it.each(['[]', 'null', '1'])('refuses a file whose root is not an object: %s', (json) => {
+    fs.mkdirSync(path.dirname(getConfigPath(tmpDir)), { recursive: true });
+    fs.writeFileSync(getConfigPath(tmpDir), json);
+    expect(() => readConfig(tmpDir)).toThrow('The root is not a JSON object');
+  });
+
   it('round-trips through write/read', () => {
     const cfg = getOrCreateConfig(tmpDir);
     updateFeatures(cfg, 'resources', { enableNames: ['res-a'] });

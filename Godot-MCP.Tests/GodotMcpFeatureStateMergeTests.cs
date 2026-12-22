@@ -26,13 +26,16 @@ namespace com.IvanMurzak.Godot.MCP.Tests
     {
         static GodotMcpFeatureState S(string name, bool enabled) => new(name, enabled);
 
+        static IReadOnlyDictionary<string, bool> Reapply(IEnumerable<string> live, IReadOnlyList<GodotMcpFeatureState> saved)
+            => GodotMcpFeatureStateMerge.ComputeReapply(live, saved, new List<GodotMcpFeatureState>());
+
         [Fact]
         public void ComputeReapply_default_empty_map_disables_nothing()
         {
             // DEFAULT-EMPTY = ALL-VISIBLE: with no saved entries, no explicit SetVisible calls are emitted, so
             // every live item stays at the manager default (enabled).
             var live = new[] { "a", "b", "c" };
-            var result = GodotMcpFeatureStateMerge.ComputeReapply(live, new List<GodotMcpFeatureState>());
+            var result = Reapply(live, new List<GodotMcpFeatureState>());
 
             Assert.Empty(result);
         }
@@ -43,12 +46,12 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             // script-execute became csharp-exec (DEV-314): a tool hidden under its old id stays hidden after an upgrade.
             var live = new[] { "csharp-exec", "rql-query" };
 
-            var carried = GodotMcpFeatureStateMerge.ComputeReapply(live, new List<GodotMcpFeatureState> { S("script-execute", false) });
+            var carried = Reapply(live, new List<GodotMcpFeatureState> { S("script-execute", false) });
             Assert.False(carried["csharp-exec"]);
             Assert.False(carried.ContainsKey("script-execute"));
 
             // A choice saved for the new id wins over the old one.
-            var both = GodotMcpFeatureStateMerge.ComputeReapply(live,
+            var both = Reapply(live,
                 new List<GodotMcpFeatureState> { S("script-execute", false), S("csharp-exec", true) });
             Assert.True(both["csharp-exec"]);
         }
@@ -59,7 +62,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             var live = new[] { "a", "b", "c" };
             var saved = new List<GodotMcpFeatureState> { S("a", false), S("c", true) };
 
-            var result = GodotMcpFeatureStateMerge.ComputeReapply(live, saved);
+            var result = Reapply(live, saved);
 
             // Only the two saved names are emitted; "b" (no saved entry) is omitted (stays at default).
             Assert.Equal(2, result.Count);
@@ -75,7 +78,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             var live = new[] { "a" };
             var saved = new List<GodotMcpFeatureState> { S("a", false), S("ghost", false) };
 
-            var result = GodotMcpFeatureStateMerge.ComputeReapply(live, saved);
+            var result = Reapply(live, saved);
 
             Assert.Single(result);
             Assert.False(result["a"]);
@@ -88,7 +91,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             var live = new[] { "a" };
             var saved = new List<GodotMcpFeatureState> { S("a", true), S("a", false) };
 
-            var result = GodotMcpFeatureStateMerge.ComputeReapply(live, saved);
+            var result = Reapply(live, saved);
 
             Assert.False(result["a"]); // last entry wins
         }
@@ -99,7 +102,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             var live = new[] { "a" };
             var saved = new List<GodotMcpFeatureState> { null!, S("", false), S("a", false) };
 
-            var result = GodotMcpFeatureStateMerge.ComputeReapply(live, saved);
+            var result = Reapply(live, saved);
 
             Assert.Single(result);
             Assert.False(result["a"]);
@@ -138,7 +141,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             var live = new (string Name, bool Visible)[] { ("a", true), ("b", false), ("c", true) };
             var saved = GodotMcpFeatureStateMerge.Capture(live);
 
-            var reapply = GodotMcpFeatureStateMerge.ComputeReapply(live.Select(x => x.Name), saved);
+            var reapply = Reapply(live.Select(x => x.Name), saved);
 
             Assert.True(reapply["a"]);
             Assert.False(reapply["b"]);

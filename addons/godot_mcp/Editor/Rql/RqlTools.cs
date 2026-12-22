@@ -51,7 +51,7 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
 
         public const string Description =
             "every MCP tool of this editor, hidden ones included: name title visible description; a tool with visible false is " +
-            "not offered to this client: to use it, ask the user to show it in the AI Game Developer dock (or godot-cli configure)";
+            "not offered to this client: to use it, ask the user to show it in the AI Game Developer dock (or godot-cli configure, applied on the next editor start)";
 
         internal static IToolManager? Manager { get; set; }
 

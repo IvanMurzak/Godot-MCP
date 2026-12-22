@@ -111,9 +111,20 @@ namespace com.IvanMurzak.Godot.MCP.Tests
 
             var text = File.ReadAllText(FilePath);
             Assert.Contains("команда", text);
+            Assert.DoesNotContain("\r", text);
             Assert.DoesNotContain("enabled", text);
             Assert.Equal(new[] { ("a", true), ("b", false) },
                 GodotMcpProjectFeatures.Load(FilePath).Tools.Select(t => (t.Name, t.Visible)));
+        }
+
+        [Fact]
+        public void The_last_entry_of_a_repeated_name_counts_when_read_and_when_toggled()
+        {
+            Write("""{ "tools": [{ "name": "a", "visible": true }, { "name": "a", "visible": false }] }""");
+            Assert.False(Apply(new[] { "a" })["a"]);
+
+            Assert.True(GodotMcpProjectFeatures.SetIfDecided(FilePath, GodotMcpFeatureKind.Tools, "a", true));
+            Assert.True(Apply(new[] { "a" })["a"]);
         }
 
         [Fact]

@@ -24,20 +24,20 @@ export interface McpFeature {
 
 /**
  * The well-formed entries of a feature group, as `{ name, visible }`. Accepts the pre-rename key `enabled`;
- * `visible` wins when both are present. Anything else (non-objects, a non-string name, no boolean flag) is dropped.
+ * `visible` wins when both are present. A repeated name is one entry, the last one, as the addon reads it. Anything else (non-objects, a non-string name, no boolean flag) is dropped.
  */
 export function readFeatures(raw: unknown): McpFeature[] {
   if (!Array.isArray(raw)) return [];
-  const features: McpFeature[] = [];
+  const features = new Map<string, McpFeature>();
   for (const entry of raw as unknown[]) {
     if (typeof entry !== 'object' || entry === null) continue;
     const { name, visible, enabled } = entry as { name?: unknown; visible?: unknown; enabled?: unknown };
     if (typeof name !== 'string') continue;
     const flag = typeof visible === 'boolean' ? visible : typeof enabled === 'boolean' ? enabled : undefined;
     if (flag === undefined) continue;
-    features.push({ name, visible: flag });
+    features.set(name, { name, visible: flag });
   }
-  return features;
+  return [...features.values()];
 }
 
 export interface GodotMcpFeaturesConfig {
@@ -64,7 +64,11 @@ export function readConfig(projectPath: string): GodotMcpFeaturesConfig | null {
   }
   const json = fs.readFileSync(configPath, 'utf-8');
   try {
-    return JSON.parse(json) as GodotMcpFeaturesConfig;
+    const parsed: unknown = JSON.parse(json);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      throw new SyntaxError('The root is not a JSON object.');
+    }
+    return parsed as GodotMcpFeaturesConfig;
   } catch (err) {
     if (err instanceof SyntaxError) {
       throw new SyntaxError(`Malformed JSON in config file: ${configPath}\n${err.message}`);

@@ -7,7 +7,8 @@ API, GD.Print / GD.PushWarning (Godot 4.5+ only: the engine logger) and Console 
 plugin's live statics with one copy of the game assembly and GodotSharp, `await`, full-source mode, a compile error at
 the snippet's own line, a runtime error, `include` of a helper, the output caps (a huge value or print flood comes back cut),
 Godot structs / lazy sequences / a freed object as results, and that snippet assemblies unload (0 live contexts
-after GC).
+after GC). Also: the editor hides the tool that the project's `.godot-mcp/features.json` hides, and a dock toggle of it
+updates that file.
 
 It does NOT launch anything (or use `godot-cli exec`, which does):
 
@@ -16,7 +17,7 @@ It does NOT launch anything (or use `godot-cli exec`, which does):
     python scripts/smoke_csharp_exec.py --host http://localhost:8080 --project <project>
 
 `--project` gets a fixture game type (`res://SmokeExec/SmokeExecScore.cs`, namespace SmokeExec) and a snippet helper
-(`.ai-game-dev/snippets/smoke/SmokeHelper.cs`) written before the run: build the project after the first run (or run
+(`.ai-game-dev/snippets/smoke/SmokeHelper.cs`) and a `.godot-mcp/features.json` written before the run: build the project after the first run (or run
 it once, build, start the editor, run again). `--prepare` only writes them (CI runs it before its C# build). Use a
 disposable project. Exit code 0 = every case passed. Stdlib only.
 """
@@ -33,6 +34,12 @@ import urllib.request
 
 GAME_TYPE = "namespace SmokeExec\n{\n    public static class SmokeExecScore\n    {\n        public static int Value => 77;\n    }\n}\n"
 HELPER = "public static class SmokeHelper\n{\n    public static int Twice(int v) => v * 2;\n}\n"
+HIDDEN_TOOL = "screenshot-isolated"  # no headless smoke uses it
+FEATURES = json.dumps({"tools": [{"name": HIDDEN_TOOL, "visible": False}]}, indent=2) + "\n"
+# What a click on the dock's Visible switch calls.
+TOGGLE = """var plugin = ((SceneTree)Engine.GetMainLoop()).Root.FindChildren("*", "EditorPlugin", true, false).First(n => n.GetType().Name == "GodotMcpPlugin");
+var connection = plugin.GetType().GetField("_connection", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(plugin);
+((com.IvanMurzak.Godot.MCP.Connection.GodotMcpConnection)connection).SetFeatureVisible(com.IvanMurzak.Godot.MCP.Connection.GodotMcpFeatureKind.Tools, "%s", %s)"""
 FAILURES: list[str] = []
 
 
@@ -89,6 +96,27 @@ def check_size(name: str, text: str, limit: int) -> None:
         FAILURES.append(f"{name}: {len(text)} chars returned, more than {limit}")
 
 
+def is_listed(host: str, tool: str) -> bool:
+    with urllib.request.urlopen(f"{host}/api/tools", timeout=30) as resp:
+        return next(t["enabled"] for t in json.loads(resp.read().decode()) if t["name"] == tool)
+
+
+def check_project_features(host: str, features: pathlib.Path) -> None:
+    """The project's features.json (`godot-cli configure`) decides what is listed; a dock toggle updates it (DEV-720)."""
+    def check(name: str, visible: bool) -> None:
+        listed, entries = is_listed(host, HIDDEN_TOOL), json.loads(features.read_text(encoding="utf-8"))["tools"]
+        ok = listed == visible and entries == [{"name": HIDDEN_TOOL, "visible": visible}]
+        print(f"{'PASS' if ok else 'FAIL'} {name}: {HIDDEN_TOOL} listed={listed}")
+        if not ok:
+            FAILURES.append(f"{name}: {HIDDEN_TOOL} listed={listed} (want {visible}), file entries {entries}")
+
+    check("features.json hides a tool", False)
+    case(host, "dock toggle", {"csharpCode": TOGGLE % (HIDDEN_TOOL, "true")}, True, "true")
+    check("a dock toggle updates features.json", True)
+    case(host, "dock toggle back", {"csharpCode": TOGGLE % (HIDDEN_TOOL, "false")}, True, "true")
+    check("features.json is as before", False)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--host", help="MCP server base URL, e.g. http://localhost:8080 (required unless --prepare)")
@@ -99,7 +127,8 @@ def main() -> int:
 
     game = args.project / "SmokeExec" / "SmokeExecScore.cs"
     helper = args.project / ".ai-game-dev" / "snippets" / "smoke" / "SmokeHelper.cs"
-    for path, text in ((game, GAME_TYPE), (helper, HELPER)):
+    features = args.project / ".godot-mcp" / "features.json"
+    for path, text in ((game, GAME_TYPE), (helper, HELPER), (features, FEATURES)):
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.exists():
             path.write_text(text, encoding="utf-8")
@@ -190,6 +219,7 @@ def main() -> int:
              'await Task.Delay(500); EditorInterface.Singleton.GetEditedSceneRoot() != null'}, True, "true")
         case(host, "engine types as tool parameters",
              {"csharpCode": "await com.IvanMurzak.Godot.MCP.Tests.Project.Harness.EngineTypeCases.RunInEditorAsync()", "timeout": 170}, True, "failures=0 ")
+    check_project_features(host, features)
     for i in range(20):
         execute(host, {"csharpCode": f"var v{i} = {i};\nv{i} + 1"})
     case(host, "unload (0 live snippet contexts besides this one)", {"csharpCode":
