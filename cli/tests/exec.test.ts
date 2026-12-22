@@ -5,7 +5,7 @@ import type { AddressInfo } from 'net';
 import * as os from 'os';
 import * as path from 'path';
 import { EditorSessionError, readSessionLease, type EditorSession, type EnsureResult, type SessionLease } from '@baizor/gamedev-cli-core';
-import { buildCsharpExecInput, buildScriptExecuteInput, execCode, readToolResponse, toolErrorText } from '../src/lib/exec.js';
+import { buildCsharpExecInput, execCode, readToolResponse, toolErrorText } from '../src/lib/exec.js';
 import { createGodotSession, ensureEditor, godotSessionAdapter, sessionEditorEnv } from '../src/lib/session.js';
 import { dotnetRuntimeWorkaroundEnv } from '../src/utils/godot-editor.js';
 import { runSystemTool } from '../src/lib/run-tool.js';
@@ -95,10 +95,6 @@ describe('buildCsharpExecInput', () => {
     expect(buildCsharpExecInput('1 + 2', [], [])).toEqual({ csharpCode: '1 + 2' });
     expect(buildCsharpExecInput('x', ['A.B'], ['helpers'])).toEqual({ csharpCode: 'x', usings: ['A.B'], include: ['helpers'] });
   });
-
-  it('keeps the old name as a deprecated alias (DEV-314)', () => {
-    expect(buildScriptExecuteInput).toBe(buildCsharpExecInput);
-  });
 });
 
 describe('readToolResponse', () => {
@@ -186,22 +182,7 @@ describe('ensureEditor / execCode', () => {
     expect(invoke).toHaveBeenCalledTimes(1);
   });
 
-  it('falls back to the old id script-execute on an addon older than the rename (DEV-314)', async () => {
-    const ensure = vi.fn(async () => ready('http://localhost:1234'));
-    const notFound: RunToolResult = {
-      kind: 'failure', success: false, endpoint: 'x', reason: 'http-error', httpStatus: 404,
-      data: { error: "Tool with Name 'csharp-exec' not found." }, message: 'Not Found',
-    };
-    const invoke = vi.fn(async (o: RunToolOptions): Promise<RunToolResult> => o.toolName === 'csharp-exec'
-      ? notFound
-      : { kind: 'success', success: true, endpoint: 'x', httpStatus: 200, data: { status: 'success' } });
-    const result = await execCode({ projectPath: tempProject(), url: DEAD_URL, code: '1 + 2', deps: { ensure, invoke } });
-
-    expect(result).toMatchObject({ kind: 'success' });
-    expect(invoke.mock.calls.map((c) => c[0].toolName)).toEqual(['csharp-exec', 'script-execute']);
-  });
-
-  it('reports csharp-exec when neither id exists', async () => {
+  it('reports a missing csharp-exec and tries no other tool id', async () => {
     const ensure = vi.fn(async () => ready('http://localhost:1234'));
     const invoke = vi.fn(async (o: RunToolOptions): Promise<RunToolResult> => ({
       kind: 'failure', success: false, endpoint: 'x', reason: 'http-error', httpStatus: 404,
@@ -210,7 +191,7 @@ describe('ensureEditor / execCode', () => {
     const result = await execCode({ projectPath: tempProject(), url: DEAD_URL, code: '1', deps: { ensure, invoke } });
 
     expect(result).toMatchObject({ kind: 'failure', message: "Tool with Name 'csharp-exec' not found." });
-    expect(invoke).toHaveBeenCalledTimes(2);
+    expect(invoke).toHaveBeenCalledTimes(1);
   });
 
   it('does not retry another failure of csharp-exec', async () => {

@@ -313,12 +313,6 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
             return this;
         }
 
-        /// <summary>
-        /// Old name of <see cref="WithCsharpExec"/> (the tool was <c>script-execute</c>). DEV-314: remove in 0.46.0.
-        /// </summary>
-        [Obsolete("Renamed to WithCsharpExec() with the tool (script-execute is now csharp-exec, DEV-314). Removed in 0.46.0.")]
-        public GodotMcpRuntimeBuilder WithScriptExecute() => WithCsharpExec();
-
         /// <summary>The warning <see cref="WithCsharpExec"/> logs in a build without code execution.</summary>
         internal const string CsharpExecUnavailableMessage =
             "[Godot-MCP] WithCsharpExec(): this build has no code execution, so csharp-exec is not registered. " +

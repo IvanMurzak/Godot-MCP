@@ -8,8 +8,9 @@
 └──────────────────────────────────────────────────────────────────┘
 */
 #nullable enable
+using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.IO;
 using System.Text;
 using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Skills;
@@ -19,6 +20,8 @@ namespace com.IvanMurzak.Godot.MCP.Tools
     /// <summary>Adds references to the standalone CLI and companion-app guides.</summary>
     public class GodotSkillFileGenerator : SkillFileGenerator
     {
+        const string GeneratedBy = "godot-mcp";
+
         /// <summary>
         /// The front matter of every generated SKILL.md. The App's agent reads <c>ai-game-dev</c>: a tool's skill
         /// duplicates its tools/list entry, so it is hidden there (<c>exclude</c>); standalone knowledge skills
@@ -26,7 +29,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         /// </summary>
         public static void ApplySkillMetadata(ConnectionConfig config)
         {
-            config.SkillMetadata["generated-by"] = "godot-mcp";
+            config.SkillMetadata["generated-by"] = GeneratedBy;
             config.ToolSkillMetadata["ai-game-dev"] = "exclude";
             config.StandaloneSkillMetadata["ai-game-dev"] = "include";
         }
@@ -35,17 +38,34 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         protected virtual bool UsePowerShell => Skill_Cli.IsWindows;
 
         /// <summary>
-        /// No SKILL.md for a hidden deprecated alias (<see cref="DeprecatedToolAliases"/>, DEV-314), so agents never see two
-        /// copies of one tool; the folder an older addon wrote for it is deleted.
+        /// Also deletes the skill an older addon generated for a tool's old id (<see cref="RenamedTools"/>), which would send
+        /// agents to a tool that no longer exists. Only with our <c>generated-by</c> marker: a user's own skill stays.
         /// </summary>
         public override bool Generate(IEnumerable<IRunTool> tools, string skillsPath, string host)
         {
-            if (tools == null)
-                return base.Generate(tools!, skillsPath, host);
-            var list = tools.Where(t => t != null).ToList();
-            var aliases = list.Where(t => DeprecatedToolAliases.IsAlias(t.Name)).ToList();
-            var generated = base.Generate(list.Except(aliases), skillsPath, host);
-            return (aliases.Count == 0 || Delete(aliases, skillsPath)) && generated;
+            // Before generating: a project's own tool may have taken the old id.
+            var cleaned = DeleteRenamedSkills(skillsPath);
+            return base.Generate(tools, skillsPath, host) && cleaned;
+        }
+
+        static bool DeleteRenamedSkills(string skillsPath)
+        {
+            var success = true;
+            foreach (var oldName in RenamedTools.NewNameByOldName.Keys)
+            {
+                var folder = Path.Combine(skillsPath, oldName);
+                var skill = Path.Combine(folder, "SKILL.md");
+                try
+                {
+                    if (File.Exists(skill) && File.ReadAllText(skill).Contains("generated-by: " + GeneratedBy))
+                        Directory.Delete(folder, recursive: true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    success = false;
+                }
+            }
+            return success;
         }
 
         protected override void BuildHowToCallHeading(StringBuilder sb)
