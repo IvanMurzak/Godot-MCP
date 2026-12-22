@@ -906,11 +906,15 @@ namespace com.IvanMurzak.Godot.MCP.Connection
         /// Reapply the persisted visibility map to a freshly-built plugin's managers. For each kind, the pure
         /// <see cref="GodotMcpFeatureStateMerge.ComputeReapply"/> decides which live items get an explicit
         /// <c>SetVisible</c> (saved entries matching a live item) — stale saved names are pruned and items with
-        /// no saved entry stay at the manager default (enabled). A null/empty map disables nothing. Runs once
-        /// per <see cref="Start"/>, right after the plugin is built.
+        /// no saved entry stay at the manager default (enabled). A null/empty map disables nothing. The project's
+        /// <c>.godot-mcp/features.json</c> (<see cref="GodotMcpProjectFeatures"/>) wins over the saved map and is read
+        /// anew each time. Runs once per <see cref="Start"/>, right after the plugin is built.
         /// </summary>
         void ReapplyFeatureStates(IMcpPlugin plugin)
         {
+            var project = new GodotMcpFeatureMap();
+            WithProjectFeaturesFile("read", path => project = GodotMcpProjectFeatures.Load(path));
+
             foreach (GodotMcpFeatureKind kind in Enum.GetValues(typeof(GodotMcpFeatureKind)))
             {
                 var manager = FeatureManager(kind, plugin);
@@ -919,11 +923,26 @@ namespace com.IvanMurzak.Godot.MCP.Connection
 
                 var liveNames = manager.GetNames().ToList();
                 var saved = _config.Features.For(kind);
-                var toApply = GodotMcpFeatureStateMerge.ComputeReapply(liveNames, saved);
+                var toApply = GodotMcpFeatureStateMerge.ComputeReapply(liveNames, saved, project.For(kind));
 
                 foreach (var pair in toApply)
                     manager.SetVisible(pair.Key, pair.Value);
             }
+        }
+
+        /// <summary>
+        /// Run <paramref name="action"/> on the project's features file. A malformed or unreadable file is a warning,
+        /// never a failed boot or toggle.
+        /// </summary>
+        static void WithProjectFeaturesFile(string verb, Action<string> action)
+        {
+            var root = ResolveProjectRootPath();
+            if (root.Length == 0)
+                return;
+
+            var path = GodotMcpProjectFeatures.PathFor(root);
+            try { action(path); }
+            catch (Exception ex) { GodotMcpLog.Warning($"[Godot-MCP] could not {verb} {path}: {ex.Message}"); }
         }
 
         /// <summary>
@@ -1016,7 +1035,8 @@ namespace com.IvanMurzak.Godot.MCP.Connection
         /// <summary>
         /// Show or hide one item: push it to the live manager AND patch + persist the visibility map so
         /// the choice survives a restart. No-op (returns false) when the manager is unavailable. The map is
-        /// patched via the pure <see cref="GodotMcpFeatureStateMerge.Upsert"/> then <see cref="Save"/>d.
+        /// patched via the pure <see cref="GodotMcpFeatureStateMerge.Upsert"/> then <see cref="Save"/>d. An item the
+        /// project's <c>.godot-mcp/features.json</c> decides is changed there too, or that file would undo the toggle.
         /// </summary>
         public bool SetFeatureVisible(GodotMcpFeatureKind kind, string name, bool visible)
         {
@@ -1027,6 +1047,11 @@ namespace com.IvanMurzak.Godot.MCP.Connection
             manager.SetVisible(name, visible);
             GodotMcpFeatureStateMerge.Upsert(_config.Features.For(kind), name, visible);
             Save();
+            WithProjectFeaturesFile("update", path =>
+            {
+                if (GodotMcpProjectFeatures.SetIfDecided(path, kind, name, visible))
+                    GodotMcpLog.Info($"[Godot-MCP] updated '{name}' in the project's {path}.");
+            });
 
             // Guarantee the dock's features panel recomputes after a per-row toggle (issue #54). Directly
             // owning the refresh here makes the dock-count update a property of the toggle path itself rather

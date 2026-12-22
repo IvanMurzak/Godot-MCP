@@ -74,7 +74,7 @@ Runtime-error capture is off until a game calls `builder.WithRuntimeErrorCapture
 
 ## Visibility
 
-Each tool, prompt and resource has a **Visible** switch in the dock's Tools / Prompts / Resources windows (`godot-cli configure` does the same from a terminal). It only decides whether MCP clients see the item in `tools/list`, which keeps their context small. It is not access control: a hidden tool still runs when a client calls it by name.
+Each tool, prompt and resource has a **Visible** switch in the dock's Tools / Prompts / Resources windows (`godot-cli configure` does the same from a terminal: it writes the project's `.godot-mcp/features.json`, which you can commit; the editor applies it on its next start, and an entry there wins over the switch, which updates it). It only decides whether MCP clients see the item in `tools/list`, which keeps their context small. It is not access control: a hidden tool still runs when a client calls it by name.
 
 ## Extensions
 

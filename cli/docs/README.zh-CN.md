@@ -69,7 +69,7 @@ godot-cli rql 'nodes | where name starts-with "Tree" | count'
 - **`login [path]`** — 通过 OAuth 2.1 设备授权流程（RFC 8628）在 ai-game.dev 云端进行认证——打开浏览器，然后将云端凭据保存到共享的本机存储（`~/.ai-game-dev/credentials.json`），编辑器插件会自动采用。其 `--project` / `--base-url` / `--force` / `--tools-only` / `--yes` 参数见下方 `login` 一节。
 - **`setup-mcp <agent> [path]`** — 写入智能体的 MCP 客户端配置，指向绑定到项目的 `<host>/mcp/p/<pin>` URL（使智能体路由到*本*项目的编辑器）。在 Cloud 模式下，配置中带有本项目的密钥（`Authorization: Bearer agd_pk_…`）。添加 `--no-pin` 使用不带绑定的 `<host>/mcp` URL，`--oauth` 生成只含 URL 的配置，`--regenerate-key` 替换密钥。
 - **`setup-skills <agent> [path]`** — 离线地在智能体的 skills 路径下写入 `godot-cli` 智能体 skill（冷启动工作流、RQL 示例、退出码）和 `ai-game-dev-app`。`--list` 显示每个智能体的 skills 支持情况。
-- **`configure [path]`** — 在项目本地的 `.godot-mcp/features.json` 中列出 / 显示 / 隐藏工具、提示词和资源（`--enable-*` 显示，`--disable-*` 隐藏；被隐藏的工具按名称调用时仍会运行）。
+- **`configure [path]`** — 在项目本地的 `.godot-mcp/features.json` 中列出 / 显示 / 隐藏工具、提示词和资源（`--enable-*` 显示，`--disable-*` 隐藏；被隐藏的工具按名称调用时仍会运行）。编辑器在下次启动时应用它；其中的条目优先于在停靠面板中所做的选择。
 - **`close [path]`** — 优雅地停止为项目运行的 Godot 编辑器（`--force` 强制终止）。如果该编辑器运行的本地 MCP 服务器比编辑器存活得更久，也会将其停止。`--owned-only` 只关闭由 `godot-cli` 启动的编辑器（`exec` / `open --headless`）。
 - **`install-plugin [path]`** — 端到端安装 `godot_mcp` 插件：生成 `res://addons/godot_mcp/`（下载匹配的 GitHub 发布版，或用 `--source <path>` 指定本地副本），向项目 `.csproj` 添加已安装插件所需的 NuGet `PackageReference` 以及扩展目录的 `<EmbeddedResource>`，并启用插件。幂等。
 - **`install-extension <id> [path]`** — 将 Godot-MCP **扩展**（可选的 RQL 模块包）安装到项目中：从共享目录解析 `<id>`，在项目 `.csproj` 中添加/更新其 `<PackageReference>`，然后重新构建以还原。幂等——行为与编辑器内的停靠面板完全一致。

@@ -80,7 +80,7 @@ La captura de errores de runtime está desactivada hasta que un juego llama a `b
 <a id="visibility"></a>
 ## Visibilidad
 
-Cada herramienta, prompt y recurso tiene un interruptor **Visible** en las ventanas Tools / Prompts / Resources del dock (`godot-cli configure` hace lo mismo desde una terminal). Solo decide si los clientes MCP ven el elemento en `tools/list`, lo que mantiene su contexto pequeño. No es control de acceso: una herramienta oculta sigue ejecutándose si un cliente la llama por su nombre.
+Cada herramienta, prompt y recurso tiene un interruptor **Visible** en las ventanas Tools / Prompts / Resources del dock (`godot-cli configure` hace lo mismo desde una terminal: escribe el `.godot-mcp/features.json` del proyecto, que puedes subir al repositorio; el editor lo aplica en su próximo inicio, y una entrada de ese archivo prevalece sobre el interruptor, que la actualiza). Solo decide si los clientes MCP ven el elemento en `tools/list`, lo que mantiene su contexto pequeño. No es control de acceso: una herramienta oculta sigue ejecutándose si un cliente la llama por su nombre.
 
 <a id="extensions"></a>
 ## Extensiones

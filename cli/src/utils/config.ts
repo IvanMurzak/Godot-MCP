@@ -2,17 +2,20 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 /**
- * Project-local feature-override config the CLI manages. Godot's plugin
- * persists its live config in `user://godot-mcp-config.json` (outside the
- * project tree), which the CLI cannot reliably reach. This file is the CLI's
- * own in-project surface for declaring which tools/prompts/resources are
- * visible (listed to MCP clients) or hidden — a small, explicit,
- * version-controllable override list a user can commit alongside the project.
+ * Project-local list of which tools/prompts/resources are visible (listed to
+ * MCP clients) or hidden, small enough to commit alongside the project. The
+ * addon reads it when the editor starts (`GodotMcpProjectFeatures.cs`): an entry
+ * here wins over the choice the dock saved in `user://godot-mcp-config.json`, and a
+ * dock toggle of an item listed here updates this file. The entry named
+ * {@link ALL_FEATURES} covers every item without an entry of its own.
  * Visibility is not an access control: a hidden tool still runs through
  * tools/call. Entries are written as `{ name, visible }`; a file written before
  * the rename (`{ name, enabled }`) is still read.
  */
 export const CONFIG_RELATIVE_PATH = '.godot-mcp/features.json';
+
+/** The entry name that stands for every item without its own entry (`--disable-all-tools`). */
+export const ALL_FEATURES = '*';
 
 export interface McpFeature {
   name: string;
@@ -94,7 +97,8 @@ export function getOrCreateConfig(projectPath: string): GodotMcpFeaturesConfig {
  * Update a feature group (tools / prompts / resources) in the config.
  *   - enableNames: set these to visible=true
  *   - disableNames: set these to visible=false (hidden)
- *   - enableAll / disableAll: override every feature already present
+ *   - enableAll / disableAll: replace the group with one ALL_FEATURES entry; the names given in the same
+ *     call are applied on top (`--disable-all-tools --enable-tools a` leaves only `a` visible)
  */
 export function updateFeatures(
   config: GodotMcpFeaturesConfig,
@@ -106,19 +110,10 @@ export function updateFeatures(
     disableAll?: boolean;
   },
 ): void {
-  const features = readFeatures(config[featureType]);
-
-  if (options.enableAll) {
-    for (const f of features) f.visible = true;
-    config[featureType] = features;
-    return;
-  }
-
-  if (options.disableAll) {
-    for (const f of features) f.visible = false;
-    config[featureType] = features;
-    return;
-  }
+  const all = options.enableAll || options.disableAll;
+  const features = all
+    ? [{ name: ALL_FEATURES, visible: options.enableAll === true }]
+    : readFeatures(config[featureType]);
 
   if (options.enableNames) {
     for (const name of options.enableNames) {

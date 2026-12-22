@@ -80,7 +80,7 @@ Runtime-error capture तब तक बंद रहता है जब तक 
 <a id="visibility"></a>
 ## Visibility
 
-हर tool, prompt और resource का dock की Tools / Prompts / Resources windows में एक **Visible** switch है (`godot-cli configure` terminal से यही करता है)। यह सिर्फ़ यह तय करता है कि MCP clients को item `tools/list` में दिखे या नहीं, जिससे उनका context छोटा रहता है। यह access control नहीं है: छिपा tool भी client के नाम से call करने पर चलता है।
+हर tool, prompt और resource का dock की Tools / Prompts / Resources windows में एक **Visible** switch है (`godot-cli configure` terminal से यही करता है: यह project की `.godot-mcp/features.json` लिखता है, जिसे आप commit कर सकते हैं; editor इसे अगली बार start होने पर लागू करता है, और उसकी entry switch से ऊपर रहती है, जबकि switch उसे update करता है)। यह सिर्फ़ यह तय करता है कि MCP clients को item `tools/list` में दिखे या नहीं, जिससे उनका context छोटा रहता है। यह access control नहीं है: छिपा tool भी client के नाम से call करने पर चलता है।
 
 <a id="extensions"></a>
 ## Extensions

@@ -8,6 +8,7 @@ import {
   writeConfig,
   updateFeatures,
   readFeatures,
+  ALL_FEATURES,
   type McpFeature,
   type GodotMcpFeaturesConfig,
 } from '../utils/config.js';
@@ -36,7 +37,7 @@ function buildAction(
 
 export const configureCommand = new Command('configure')
   .description(
-    'Configure an AI agent for the project (--agent <id> proxies to the managed gamedev-mcp-server binary, writing that client\'s MCP config with the derived pin + port), OR list / show / hide MCP tools, prompts, and resources in the project-local .godot-mcp/features.json (visibility only decides what MCP clients see listed; a hidden tool still runs when called by name)',
+    'Configure an AI agent for the project (--agent <id> proxies to the managed gamedev-mcp-server binary, writing that client\'s MCP config with the derived pin + port), OR list / show / hide MCP tools, prompts, and resources in the project-local .godot-mcp/features.json, which the editor applies on its next start (visibility only decides what MCP clients see listed; a hidden tool still runs when called by name)',
   )
   .argument('[path]', 'Path to the Godot project')
   .option('--path <path>', 'Path to the Godot project')
@@ -136,7 +137,8 @@ export const configureCommand = new Command('configure')
       if (hasAny(promptsAction)) updateFeatures(config, 'prompts', promptsAction!);
       if (hasAny(resourcesAction)) updateFeatures(config, 'resources', resourcesAction!);
 
-      if (hasAny(toolsAction) || hasAny(promptsAction) || hasAny(resourcesAction)) {
+      const changed = hasAny(toolsAction) || hasAny(promptsAction) || hasAny(resourcesAction);
+      if (changed) {
         writeConfig(projectPath, config);
       }
 
@@ -146,11 +148,11 @@ export const configureCommand = new Command('configure')
         const printFeatures = (featureLabel: string, features: McpFeature[]) => {
           ui.heading(featureLabel);
           if (features.length === 0) {
-            ui.info('(none configured - all visible by default)');
+            ui.info("(none configured - the choice made in the editor's dock applies; visible by default)");
             return;
           }
           for (const f of features) {
-            ui.featureRow(f.name, f.visible);
+            ui.featureRow(f.name === ALL_FEATURES ? '* (all others)' : f.name, f.visible);
           }
         };
 
@@ -162,5 +164,6 @@ export const configureCommand = new Command('configure')
 
       verbose('Writing updated configuration');
       ui.success('Configuration updated successfully.');
+      if (changed) ui.info('The Godot editor applies it on its next start.');
     },
   );

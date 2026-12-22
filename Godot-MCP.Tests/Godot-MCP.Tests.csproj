@@ -107,6 +107,7 @@
     <Compile Include="..\addons\godot_mcp\Runtime\Connection\GodotMcpFeatureState.cs" Link="Source\GodotMcpFeatureState.cs" />
     <Compile Include="..\addons\godot_mcp\Runtime\Connection\GodotMcpFeatureMap.cs" Link="Source\GodotMcpFeatureMap.cs" />
     <Compile Include="..\addons\godot_mcp\Runtime\Connection\GodotMcpFeatureStateMerge.cs" Link="Source\GodotMcpFeatureStateMerge.cs" />
+    <Compile Include="..\addons\godot_mcp\Runtime\Connection\GodotMcpProjectFeatures.cs" Link="Source\GodotMcpProjectFeatures.cs" />
     <!-- URL-safe bearer-token generator: pure-managed (RandomNumberGenerator + Convert), no Godot native
          types / no #if TOOLS. Output is random, so the tests pin FORMAT invariants (length/charset). -->
     <Compile Include="..\addons\godot_mcp\Runtime\Connection\GodotMcpTokenGenerator.cs" Link="Source\GodotMcpTokenGenerator.cs" />

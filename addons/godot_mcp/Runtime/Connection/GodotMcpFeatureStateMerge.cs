@@ -34,6 +34,9 @@ namespace com.IvanMurzak.Godot.MCP.Connection
     /// </summary>
     public static class GodotMcpFeatureStateMerge
     {
+        /// <summary>The entry name that stands for every item without an entry of its own (<c>configure --disable-all-tools</c>).</summary>
+        public const string AllItems = "*";
+
         /// <summary>
         /// Compute the explicit visibility to apply for each LIVE item given the SAVED entries. The result
         /// maps each live item name to the visibility the reapply step should push via the manager's
@@ -44,16 +47,37 @@ namespace com.IvanMurzak.Godot.MCP.Connection
         ///   DEFAULT-EMPTY = ALL-ENABLED, so the reapply makes no call for it).</item>
         /// </list>
         /// Saved entries whose name is not in <paramref name="liveItemNames"/> are dropped (UNKNOWN-NAME
-        /// PRUNING). Last-wins on duplicate saved names (defensive against a hand-edited file). The returned
-        /// dictionary's key order is not significant.
+        /// PRUNING). Last-wins on duplicate saved names (defensive against a hand-edited file). An
+        /// <see cref="AllItems"/> entry covers the live items without an entry of their own.
+        /// What <paramref name="project"/> (<see cref="GodotMcpProjectFeatures"/>) decides wins over
+        /// <paramref name="saved"/>. The returned dictionary's key order is not significant.
         /// </summary>
         public static IReadOnlyDictionary<string, bool> ComputeReapply(
             IEnumerable<string> liveItemNames,
-            IReadOnlyList<GodotMcpFeatureState> saved)
+            IReadOnlyList<GodotMcpFeatureState> saved,
+            IReadOnlyList<GodotMcpFeatureState>? project = null)
         {
-            var live = new HashSet<string>(liveItemNames);
+            var savedByName = IndexByName(saved);
+            var projectByName = IndexByName(project ?? System.Array.Empty<GodotMcpFeatureState>());
 
-            // Index saved by name (last-wins) so a duplicated / hand-edited entry resolves deterministically.
+            var result = new Dictionary<string, bool>();
+            foreach (var name in new HashSet<string>(liveItemNames))
+            {
+                // Only emit an explicit call when there is a preference for this live item;
+                // otherwise leave the manager default untouched (all visible by default).
+                if (projectByName.TryGetValue(name, out var visible)
+                    || projectByName.TryGetValue(AllItems, out visible)
+                    || savedByName.TryGetValue(name, out visible)
+                    || savedByName.TryGetValue(AllItems, out visible))
+                    result[name] = visible;
+            }
+
+            return result;
+        }
+
+        /// <summary>Index entries by name (last-wins) so a duplicated / hand-edited entry resolves deterministically.</summary>
+        static Dictionary<string, bool> IndexByName(IReadOnlyList<GodotMcpFeatureState> saved)
+        {
             var savedByName = new Dictionary<string, bool>();
             foreach (var entry in saved)
             {
@@ -66,16 +90,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                 if (savedByName.TryGetValue(renamed.Key, out var oldVisible) && !savedByName.ContainsKey(renamed.Value))
                     savedByName[renamed.Value] = oldVisible;
 
-            var result = new Dictionary<string, bool>();
-            foreach (var name in live)
-            {
-                // Only emit an explicit call when the user has a saved preference for this live item;
-                // otherwise leave the manager default untouched (all visible by default).
-                if (savedByName.TryGetValue(name, out var visible))
-                    result[name] = visible;
-            }
-
-            return result;
+            return savedByName;
         }
 
         /// <summary>
