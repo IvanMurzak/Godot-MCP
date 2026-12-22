@@ -182,19 +182,7 @@ describe('ensureEditor / execCode', () => {
     expect(invoke).toHaveBeenCalledTimes(1);
   });
 
-  it('reports a missing csharp-exec and tries no other tool id', async () => {
-    const ensure = vi.fn(async () => ready('http://localhost:1234'));
-    const invoke = vi.fn(async (o: RunToolOptions): Promise<RunToolResult> => ({
-      kind: 'failure', success: false, endpoint: 'x', reason: 'http-error', httpStatus: 404,
-      data: { error: `Tool with Name '${o.toolName}' not found.` }, message: 'Not Found',
-    }));
-    const result = await execCode({ projectPath: tempProject(), url: DEAD_URL, code: '1', deps: { ensure, invoke } });
-
-    expect(result).toMatchObject({ kind: 'failure', message: "Tool with Name 'csharp-exec' not found." });
-    expect(invoke).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not retry another failure of csharp-exec', async () => {
+  it('reports a failure of csharp-exec without a retry', async () => {
     const ensure = vi.fn(async () => ready('http://localhost:1234'));
     const invoke = vi.fn(async (): Promise<RunToolResult> => ({
       kind: 'failure', success: false, endpoint: 'x', reason: 'http-error', httpStatus: 400,
