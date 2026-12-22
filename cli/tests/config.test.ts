@@ -48,17 +48,31 @@ describe('features config', () => {
     expect(cfg.tools).toContainEqual({ name: 'b', visible: true });
   });
 
-  it('updateFeatures enableAll / disableAll flips every present feature', () => {
-    const cfg: GodotMcpFeaturesConfig = {
-      tools: [
-        { name: 'a', visible: false },
-        { name: 'b', visible: false },
-      ],
-    };
-    updateFeatures(cfg, 'tools', { enableAll: true });
-    expect(cfg.tools?.every((f) => f.visible)).toBe(true);
+  it('updateFeatures enableAll / disableAll covers every item, also the ones the file did not list', () => {
+    const cfg: GodotMcpFeaturesConfig = { tools: [{ name: 'a', visible: true }] };
     updateFeatures(cfg, 'tools', { disableAll: true });
-    expect(cfg.tools?.every((f) => !f.visible)).toBe(true);
+    expect(cfg.tools).toEqual([{ name: '*', visible: false }]);
+    updateFeatures(cfg, 'tools', { enableAll: true });
+    expect(cfg.tools).toEqual([{ name: '*', visible: true }]);
+  });
+
+  it('updateFeatures applies the names on top of disableAll', () => {
+    const cfg: GodotMcpFeaturesConfig = {};
+    updateFeatures(cfg, 'tools', { disableAll: true, enableNames: ['a'] });
+    expect(cfg.tools).toEqual([{ name: '*', visible: false }, { name: 'a', visible: true }]);
+  });
+
+  it('reads a repeated name as its last entry, as the addon does', () => {
+    const cfg: GodotMcpFeaturesConfig = { tools: [{ name: 'a', visible: true }, { name: 'a', visible: false }] };
+    expect(readFeatures(cfg.tools)).toEqual([{ name: 'a', visible: false }]);
+    updateFeatures(cfg, 'tools', { enableNames: ['a'] });
+    expect(cfg.tools).toEqual([{ name: 'a', visible: true }]);
+  });
+
+  it.each(['[]', 'null', '1'])('refuses a file whose root is not an object: %s', (json) => {
+    fs.mkdirSync(path.dirname(getConfigPath(tmpDir)), { recursive: true });
+    fs.writeFileSync(getConfigPath(tmpDir), json);
+    expect(() => readConfig(tmpDir)).toThrow('The root is not a JSON object');
   });
 
   it('round-trips through write/read', () => {

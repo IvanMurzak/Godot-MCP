@@ -4,6 +4,12 @@ All notable changes to `godot-cli` are documented in this file.
 
 ## Unreleased
 
+- **`configure --enable-*` / `--disable-*` now change what the editor lists** (DEV-720). They wrote `.godot-mcp/features.json`,
+  which the addon never read. The addon of this release applies it on the editor's next start (an older addon still ignores it):
+  an entry there wins over the choice saved in the dock, and a dock toggle of an item the file decides updates the file. A file left
+  from an earlier `configure` takes effect too: check it with `configure --list`.
+- **`configure --enable-all-*` / `--disable-all-*` cover every item**, not only the ones already in the file: they write one entry
+  named `*`. Names given in the same call apply on top (`--disable-all-tools --enable-tools rql-query` lists only `rql-query`).
 - **`script-execute`, the old name of `csharp-exec`, is gone** (deprecated since 0.43.0, DEV-314, DEV-716). The addon no longer
   runs it (a call answers to use `csharp-exec`): call `csharp-exec`, and allow that name where a client's saved permissions list the old one. `exec` no longer
   falls back to it, so it needs addon 0.43.0 or later (`godot-cli update`). Library API: `SCRIPT_EXECUTE_TOOL` and

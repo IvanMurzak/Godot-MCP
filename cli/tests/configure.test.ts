@@ -74,26 +74,33 @@ describe('configure — CLI smoke (depth beyond cli.test.ts)', () => {
     expect(cfg?.resources).toContainEqual({ name: 'res-a', visible: true });
   });
 
-  it('--disable-all-tools flips every present tool to disabled', async () => {
+  it('--disable-all-tools hides every tool, listed in the file or not', async () => {
     await runCliAsync(['configure', '--path', tmpDir, '--enable-tools', 't1,t2']);
     await runCliAsync(['configure', '--path', tmpDir, '--disable-all-tools']);
     const { stdout } = await runCliAsync(['configure', '--path', tmpDir, '--list']);
-    expect(stdout).toContain('[hidden] t1');
-    expect(stdout).toContain('[hidden] t2');
+    expect(stdout).toContain('[hidden] * (all others)');
+    expect(stdout).not.toContain('t1');
   });
 
-  it('--enable-all-tools flips every present tool to visible', async () => {
+  it('--enable-all-tools shows every tool, listed in the file or not', async () => {
     await runCliAsync(['configure', '--path', tmpDir, '--disable-tools', 't1,t2']);
     await runCliAsync(['configure', '--path', tmpDir, '--enable-all-tools']);
     const { stdout } = await runCliAsync(['configure', '--path', tmpDir, '--list']);
-    expect(stdout).toContain('[visible] t1');
-    expect(stdout).toContain('[visible] t2');
+    expect(stdout).toContain('[visible] * (all others)');
+    expect(stdout).not.toContain('t1');
+  });
+
+  it('says when the editor applies a change, and only then', async () => {
+    const changed = await runCliAsync(['configure', '--path', tmpDir, '--disable-tools', 't1']);
+    expect(changed.stdout).toContain('applies it on its next start');
+    const unchanged = await runCliAsync(['configure', '--path', tmpDir]);
+    expect(unchanged.stdout).not.toContain('applies it on its next start');
   });
 
   it('--list with no overrides reports the all-visible-by-default state', async () => {
     const { stdout, exitCode } = await runCliAsync(['configure', '--path', tmpDir, '--list']);
     expect(exitCode).toBe(0);
-    expect(stdout).toContain('(none configured - all visible by default)');
+    expect(stdout).toContain('visible by default)');
   });
 
   it('exits 1 when neither a positional path nor --path is provided', async () => {

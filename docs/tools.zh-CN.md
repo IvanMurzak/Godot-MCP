@@ -80,7 +80,7 @@ Godot-MCP 的内置工具几乎涵盖你在 Godot 编辑器中能做的一切，
 <a id="visibility"></a>
 ## 可见性
 
-每个工具、提示词和资源在停靠面板的 Tools / Prompts / Resources 窗口中都有一个 **Visible** 开关（`godot-cli configure` 可在终端中完成同样操作）。它只决定 MCP 客户端能否在 `tools/list` 中看到该项，从而让客户端的上下文保持精简。它不是访问控制：被隐藏的工具在客户端按名称调用时仍会运行。
+每个工具、提示词和资源在停靠面板的 Tools / Prompts / Resources 窗口中都有一个 **Visible** 开关（`godot-cli configure` 可在终端中完成同样操作：它写入项目的 `.godot-mcp/features.json`，该文件可以提交到仓库；编辑器在下次启动时应用它，其中的条目优先于开关，而切换开关会更新该条目）。它只决定 MCP 客户端能否在 `tools/list` 中看到该项，从而让客户端的上下文保持精简。它不是访问控制：被隐藏的工具在客户端按名称调用时仍会运行。
 
 <a id="extensions"></a>
 ## 扩展
