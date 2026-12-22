@@ -2,7 +2,7 @@
 """
 Live smoke of `csharp-exec` (Code-Exec) against a running Godot editor with this addon.
 
-Checks: an expression, the old id `script-execute` is gone, a game type from the project's own C# assembly (with auto-import of its namespace), Godot
+Checks: an expression, the old id `script-execute` names the new one, a game type from the project's own C# assembly (with auto-import of its namespace), Godot
 API, GD.Print / GD.PushWarning (Godot 4.5+ only: the engine logger) and Console captured into the result, the
 plugin's live statics with one copy of the game assembly and GodotSharp, `await`, full-source mode, a compile error at
 the snippet's own line, a runtime error, `include` of a helper, the output caps (a huge value or print flood comes back cut),
@@ -114,7 +114,7 @@ def main() -> int:
         return 1
 
     case(host, "expression", {"csharpCode": "1 + 2"}, True, "System.Int32: 3")
-    case(host, f"old id {OLD_ID} is gone", {"csharpCode": "1 + 2"}, False, f"Tool with Name '{OLD_ID}' not found", tool=OLD_ID)
+    case(host, f"old id {OLD_ID} names the new one", {"csharpCode": "1 + 2"}, False, f"use '{TOOL}' instead", tool=OLD_ID)
     case(host, "game type + auto-import", {"csharpCode": "SmokeExecScore.Value"}, True, "System.Int32: 77")
     version = case(host, "godot api", {"csharpCode": 'Engine.GetVersionInfo()["string"].AsString()'}, True,
                    "System.String: ", "4.")

@@ -149,6 +149,11 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
 
             if (builder.ToolTypes.Count > 0)
                 mcpBuilder.WithTools(builder.ToolTypes.ToArray());
+#if TOOLS || GODOT_MCP_CODE_EXEC_IN_GAME
+            // csharp-exec is the only renamed tool: without it the old id has no replacement to name.
+            if (builder.ToolTypes.Contains(typeof(Tools.Tool_GameScript)))
+                mcpBuilder.WithRemovedTools(Tools.RenamedTools.Hints);
+#endif
 
             // 4b) Register the developer's opted-in prompts + resources. ZERO of each by default and
             //     INDEPENDENTLY optional from tools (a game may register prompts and/or resources without

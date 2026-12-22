@@ -94,6 +94,18 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         }
 
         [Fact]
+        public async Task OldId_IsNoToolAndAnswersTheNewId()
+        {
+            // script-execute (DEV-314) is renamed to csharp-exec, its hidden alias removed (DEV-716).
+            var plugin = new McpPluginBuilder(new McpVersion()).WithTools(typeof(Tool_GameScript)).WithRemovedTools(RenamedTools.Hints).Build(new Reflector());
+            var tools = plugin.McpManager.ToolManager!;
+
+            var call = await tools.RunCallTool(new RequestCallTool("script-execute", new Dictionary<string, JsonElement>()));
+            Assert.Equal("Tool 'script-execute' was removed; use 'csharp-exec' instead.", call.Message);
+            Assert.DoesNotContain(tools.GetAllTools(), t => t.Name == "script-execute");
+        }
+
+        [Fact]
         public void EnsureRegistered_KeepsTheInGameToolWhenItAlreadyWins()
         {
             var reflector = new Reflector();

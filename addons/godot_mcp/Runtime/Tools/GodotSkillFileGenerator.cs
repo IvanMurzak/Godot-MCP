@@ -29,7 +29,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         /// </summary>
         public static void ApplySkillMetadata(ConnectionConfig config)
         {
-            config.SkillMetadata["generated-by"] = GeneratedBy;
+            config.SkillMetadata[ProvenanceKey] = GeneratedBy;
             config.ToolSkillMetadata["ai-game-dev"] = "exclude";
             config.StandaloneSkillMetadata["ai-game-dev"] = "include";
         }
@@ -39,7 +39,8 @@ namespace com.IvanMurzak.Godot.MCP.Tools
 
         /// <summary>
         /// Also deletes the skill an older addon generated for a tool's old id (<see cref="RenamedTools"/>), which would send
-        /// agents to a tool that no longer exists. Only with our <c>generated-by</c> marker: a user's own skill stays.
+        /// agents to a tool that no longer exists. Only with a <c>generated-by</c> marker of ours (before 0.33.0: McpPlugin's
+        /// default): a user's own skill stays.
         /// </summary>
         public override bool Generate(IEnumerable<IRunTool> tools, string skillsPath, string host)
         {
@@ -57,7 +58,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
                 var skill = Path.Combine(folder, "SKILL.md");
                 try
                 {
-                    if (File.Exists(skill) && File.ReadAllText(skill).Contains("generated-by: " + GeneratedBy))
+                    if (File.Exists(skill) && IsGenerated(File.ReadAllText(skill)))
                         Directory.Delete(folder, recursive: true);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -66,6 +67,9 @@ namespace com.IvanMurzak.Godot.MCP.Tools
                 }
             }
             return success;
+
+            static bool IsGenerated(string text) =>
+                text.Contains($"{ProvenanceKey}: {GeneratedBy}") || text.Contains($"{ProvenanceKey}: {ProvenanceValue}");
         }
 
         protected override void BuildHowToCallHeading(StringBuilder sb)

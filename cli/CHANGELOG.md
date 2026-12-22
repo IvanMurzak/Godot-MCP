@@ -5,7 +5,7 @@ All notable changes to `godot-cli` are documented in this file.
 ## Unreleased
 
 - **`script-execute`, the old name of `csharp-exec`, is gone** (deprecated since 0.43.0, DEV-314, DEV-716). The addon no longer
-  answers it: call `csharp-exec`, and allow that name where a client's saved permissions list the old one. `exec` no longer
+  runs it (a call answers to use `csharp-exec`): call `csharp-exec`, and allow that name where a client's saved permissions list the old one. `exec` no longer
   falls back to it, so it needs addon 0.43.0 or later (`godot-cli update`). Library API: `SCRIPT_EXECUTE_TOOL` and
   `buildScriptExecuteInput` are removed. Games: `GodotMcpRuntimeBuilder.WithScriptExecute()` is removed, call
   `WithCsharpExec()`. A tool choice saved in the dock under the old name still applies to `csharp-exec`.

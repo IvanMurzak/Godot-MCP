@@ -10,12 +10,13 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace com.IvanMurzak.Godot.MCP.Tools
 {
     /// <summary>
-    /// Tools that changed their id. The old id is not callable; this map only upgrades what an older addon saved in the
-    /// project under it: the show/hide choice (<c>GodotMcpFeatureStateMerge</c>: a hidden tool stays hidden)
+    /// Tools that changed their id. A call of the old id answers what to use instead (<see cref="Hints"/>); the map also
+    /// upgrades what an older addon saved in the project under it: the show/hide choice (<c>GodotMcpFeatureStateMerge</c>: a hidden tool stays hidden)
     /// and the generated skill folder (<see cref="GodotSkillFileGenerator"/>).
     /// </summary>
     public static class RenamedTools
@@ -25,5 +26,9 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         {
             ["script-execute"] = "csharp-exec",
         };
+
+        /// <summary>Old id → what to use instead, for McpPlugin's <c>WithRemovedTools</c>.</summary>
+        public static readonly IReadOnlyDictionary<string, string> Hints =
+            NewNameByOldName.ToDictionary(renamed => renamed.Key, renamed => $"'{renamed.Value}'", StringComparer.Ordinal);
     }
 }

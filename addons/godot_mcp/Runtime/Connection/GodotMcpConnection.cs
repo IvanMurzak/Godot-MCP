@@ -493,6 +493,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                 // hosting assembly is never walked for modules.
                 .IgnoreAssemblies(GodotAssemblyUtils.NonScannedAssemblyPrefixes)
                 .WithToolsFromAssembly(assemblies)
+                .WithRemovedTools(Tools.RenamedTools.Hints)
                 .WithPromptsFromAssembly(assemblies)
                 .WithResourcesFromAssembly(assemblies)
                 // [AiSkillType] skills (the editor's godot-rql skill) for the generated SKILL.md files.
