@@ -126,8 +126,9 @@ source is in the separate **AI-Game-Dev-Server** repo, under `frontend/wiki/godo
    `EmbeddedResource` line changed. (`nuget-deps.json` in the release zip is the same package list.) Then edit
    `installation.md`: the XML block, the addon version above it and in the warning below it, the `--version`
    example (also in `cli.md`), the package table when a package was added or removed, and `updated:` in the header.
-2. **Did `godot-cli` change?** Compare `npx godot-cli@<new> commands` with the same output of the version before.
-   Bring new or changed commands, flags and exit codes into `cli.md`.
+2. **Did `godot-cli` change?** Compare `npx godot-cli@<new> commands` with the same output of the version that
+   the first paragraph of `cli.md` names. Bring new or changed commands, flags and exit codes into `cli.md`, and
+   update that version and `updated:` in the header.
 3. **Nothing changed in 1 and 2?** Then stop here. The page's warning tells readers of another addon version where to look.
 4. **Translate.** Never edit the 7 translations (`<page>.<lang>.md`: de, es, ja, ko, pt-BR, zh-Hans, zh-Hant) by
    hand. In `frontend/`, after `npm ci`, run `npm run wiki:translate -- godot/installation godot/cli`. It needs the
