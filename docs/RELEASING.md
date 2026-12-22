@@ -104,6 +104,41 @@ trigger of its own, so the only path to a publish is a dispatch of `release.yml`
    `https://github.com/IvanMurzak/Godot-MCP/releases/tag/v0.2.0` (zip attached, notes right) and the
    npm package at `https://www.npmjs.com/package/godot-cli`.
 
+5. **Check the website's install guide.** See
+   [After the release](#after-the-release-the-websites-install-guide). Do this for train releases too.
+
+### After the release: the website's install guide
+
+<https://ai-game.dev/docs/wiki/godot/installation> shows a `.csproj` block with the exact package versions of
+the newest addon, for people who install by hand, and <https://ai-game.dev/docs/wiki/godot/cli> lists every
+`godot-cli` command and flag. Nothing updates them automatically and no check notices when they are old. Their
+source is in the separate **AI-Game-Dev-Server** repo, under `frontend/wiki/godot/`.
+
+1. **Did the packages change?** Compare with the version the page names now (above the XML block of
+   `installation.md`), not with the previous release: an earlier update may have been missed.
+
+   ```bash
+   git fetch --tags
+   git diff v<version on the page> v<new> -- Godot-MCP.csproj
+   ```
+
+   They changed if a `PackageReference` was added, removed or has another version or `Condition`, or if the
+   `EmbeddedResource` line changed. (`nuget-deps.json` in the release zip is the same package list.) Then edit
+   `installation.md`: the XML block, the addon version above it and in the warning below it, the `--version`
+   example (also in `cli.md`), the package table when a package was added or removed, and `updated:` in the header.
+2. **Did `godot-cli` change?** Compare `npx godot-cli@<new> commands` with the same output of the version that
+   the first paragraph of `cli.md` names. Bring new or changed commands, flags and exit codes into `cli.md`, and
+   update that version and `updated:` in the header.
+3. **Nothing changed in 1 and 2?** Then stop here. The page's warning tells readers of another addon version where to look.
+4. **Translate.** Never edit the 7 translations (`<page>.<lang>.md`: de, es, ja, ko, pt-BR, zh-Hans, zh-Hant) by
+   hand. In `frontend/`, after `npm ci`, run `npm run wiki:translate -- godot/installation godot/cli`. It needs the
+   DeepSeek key (`DEEPSEEK_API_KEY`, or `--key-file <path>`) and skips pages that did not change. It must end with
+   `0 failed`; run it again for a failed language. An English page with an old translation loses that localized
+   page on the site. Then run `npx vitest run tests/lib/wiki`.
+5. **Ship.** Open a pull request into `main` of AI-Game-Dev-Server and merge it on green CI. Merging publishes
+   nothing: wiki pages go live with the next server deploy (only blog posts are published on merge). Check the live
+   page after that deploy.
+
 ### npm Trusted Publisher prerequisite (first publish only)
 
 The npm publish uses **OIDC Trusted Publishing** — there is intentionally **no `NPM_TOKEN` secret**.

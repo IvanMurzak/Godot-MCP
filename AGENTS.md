@@ -148,4 +148,5 @@ editors keep answering tool calls with an old build).
   `Node`/`Resource`/`EditorInterface` off-thread.
 - Commits: `<type>(<scope>): <description>`, `Closes #N`. Never `git add -A`; never commit
   `bin/`/`obj/`/`.godot/`/`*.uid`.
-- Releases are a manual `release.yml` dispatch; see `docs/RELEASING.md`.
+- Releases are a manual `release.yml` dispatch; see `docs/RELEASING.md`. After every core release,
+  train releases included, check whether the website's install guide needs an update (its section "After the release").
