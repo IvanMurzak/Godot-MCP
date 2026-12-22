@@ -104,6 +104,37 @@ trigger of its own, so the only path to a publish is a dispatch of `release.yml`
    `https://github.com/IvanMurzak/Godot-MCP/releases/tag/v0.2.0` (zip attached, notes right) and the
    npm package at `https://www.npmjs.com/package/godot-cli`.
 
+5. **Update the website's install guide if the addon's packages changed.** See
+   [After the release](#after-the-release-the-websites-install-guide). Do this for train releases too.
+
+### After the release: the website's install guide
+
+<https://ai-game.dev/docs/wiki/godot/installation> shows a `.csproj` block with the exact package versions of
+the newest addon, for people who install by hand. Nothing updates it automatically and no check notices when it
+is old. The page lives in the separate **AI-Game-Dev-Server** repo.
+
+1. **Did the packages change?** Compare the last two core tags (`git fetch --tags` first; tags such as
+   `csg-v1.2.3` belong to extensions):
+
+   ```bash
+   git diff v<previous> v<new> -- Godot-MCP.csproj
+   ```
+
+   A `PackageReference` that was added, removed or has another version or `Condition`, or a changed
+   `EmbeddedResource` line, means yes. (`nuget-deps.json` in the release zip is the same package list.) If none of
+   this changed, the guide needs no edit: its warning tells readers of another addon version where to look.
+2. **Edit** `frontend/wiki/godot/installation.md`: the XML block, the addon version in the sentence above it and
+   in the warning below it, the `--version` example, the package table when a package was added or removed, and
+   `updated:` in the header. The `--version` example is also in `frontend/wiki/godot/cli.md`. If the release
+   changed `godot-cli` commands or flags (`godot-cli commands` prints them all), update `cli.md` too.
+3. **Translate.** Never edit the 7 translations (`installation.<lang>.md`: de, es, ja, ko, pt-BR, zh-Hans,
+   zh-Hant) by hand. In `frontend/`, run `npm run wiki:translate -- godot/installation` (add `godot/cli` if you
+   changed it). Until that is done, the site build leaves out the localized pages of a changed English page.
+   Then run `npx vitest run tests/lib/wiki`.
+4. **Ship.** Open a pull request into `main` of AI-Game-Dev-Server. Merging publishes nothing: wiki pages go
+   live with the next server deploy (only blog posts are published on merge). The page is right only after that
+   deploy, so check it there.
+
 ### npm Trusted Publisher prerequisite (first publish only)
 
 The npm publish uses **OIDC Trusted Publishing** — there is intentionally **no `NPM_TOKEN` secret**.
