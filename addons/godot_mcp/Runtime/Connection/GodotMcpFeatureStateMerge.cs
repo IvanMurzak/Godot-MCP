@@ -65,32 +65,38 @@ namespace com.IvanMurzak.Godot.MCP.Connection
             {
                 // Only emit an explicit call when there is a preference for this live item;
                 // otherwise leave the manager default untouched (all visible by default).
-                if (projectByName.TryGetValue(name, out var visible)
-                    || projectByName.TryGetValue(AllItems, out visible)
-                    || savedByName.TryGetValue(name, out visible)
-                    || savedByName.TryGetValue(AllItems, out visible))
+                if ((Decide(projectByName, name) ?? Decide(savedByName, name)) is { } visible)
                     result[name] = visible;
             }
 
             return result;
         }
 
+        /// <summary>
+        /// What <paramref name="entries"/> say about one item: its own entry (also under the old id of a renamed tool), else
+        /// the <see cref="AllItems"/> entry, else null.
+        /// </summary>
+        public static bool? Decide(IReadOnlyList<GodotMcpFeatureState> entries, string name) => Decide(IndexByName(entries), name);
+
+        static bool? Decide(Dictionary<string, bool> byName, string name)
+            => byName.TryGetValue(name, out var visible) || byName.TryGetValue(AllItems, out visible) ? visible : null;
+
         /// <summary>Index entries by name (last-wins) so a duplicated / hand-edited entry resolves deterministically.</summary>
-        static Dictionary<string, bool> IndexByName(IReadOnlyList<GodotMcpFeatureState> saved)
+        static Dictionary<string, bool> IndexByName(IReadOnlyList<GodotMcpFeatureState> entries)
         {
-            var savedByName = new Dictionary<string, bool>();
-            foreach (var entry in saved)
+            var byName = new Dictionary<string, bool>();
+            foreach (var entry in entries)
             {
                 if (entry == null || string.IsNullOrEmpty(entry.Name))
                     continue;
-                savedByName[entry.Name] = entry.Visible;
+                byName[entry.Name] = entry.Visible;
             }
-            // A choice an older addon saved for a renamed tool's old id carries over to its new id.
+            // A choice stored under a renamed tool's old id carries over to its new id.
             foreach (var renamed in global::com.IvanMurzak.Godot.MCP.Tools.RenamedTools.NewNameByOldName)
-                if (savedByName.TryGetValue(renamed.Key, out var oldVisible) && !savedByName.ContainsKey(renamed.Value))
-                    savedByName[renamed.Value] = oldVisible;
+                if (byName.TryGetValue(renamed.Key, out var oldVisible) && !byName.ContainsKey(renamed.Value))
+                    byName[renamed.Value] = oldVisible;
 
-            return savedByName;
+            return byName;
         }
 
         /// <summary>

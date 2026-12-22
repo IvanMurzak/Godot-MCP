@@ -44,7 +44,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
 
             var root = Parse(path);
             foreach (var kind in Enum.GetValues<GodotMcpFeatureKind>())
-                map.Set(kind, Entries(root, kind).Select(e => new GodotMcpFeatureState(e.Name, e.Visible)).ToList());
+                map.Set(kind, Entries(root, kind).Select(e => e.State).ToList());
             return map;
         }
 
@@ -60,20 +60,18 @@ namespace com.IvanMurzak.Godot.MCP.Connection
 
             var root = Parse(path);
             var entries = Entries(root, kind).ToList();
-            var states = entries.Select(e => new GodotMcpFeatureState(e.Name, e.Visible)).ToList();
-            var decided = GodotMcpFeatureStateMerge.ComputeReapply(new[] { name }, states);
-            if (!decided.TryGetValue(name, out var current) || current == visible)
+            var decided = GodotMcpFeatureStateMerge.Decide(entries.Select(e => e.State).ToList(), name);
+            if (decided == null || decided == visible)
                 return false;
 
-            var own = entries.Where(e => e.Name == name).ToList();
-            foreach (var entry in own)
-            {
-                entry.Node.Remove("enabled");
-                entry.Node["visible"] = visible;
-            }
-            if (own.Count == 0)
-                ((JsonArray)root[Key(kind)]!).Add((JsonNode)new JsonObject { ["name"] = name, ["visible"] = visible });
+            // The last entry of a name is the one that counts.
+            var node = entries.LastOrDefault(e => e.State.Name == name).Node;
+            if (node == null)
+                ((JsonArray)root[Key(kind)]!).Add((JsonNode)(node = new JsonObject { ["name"] = name }));
+            node.Remove("enabled");
+            node["visible"] = visible;
 
+            // A writer, not ToJsonString(options): cached JsonSerializerOptions can pin the editor's collectible context.
             using var stream = new MemoryStream();
             using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions
             {
@@ -96,7 +94,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
         static JsonObject Parse(string path)
             => JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? throw new JsonException("the root is not a JSON object");
 
-        static IEnumerable<(JsonObject Node, string Name, bool Visible)> Entries(JsonObject root, GodotMcpFeatureKind kind)
+        static IEnumerable<(JsonObject Node, GodotMcpFeatureState State)> Entries(JsonObject root, GodotMcpFeatureKind kind)
         {
             if (root[Key(kind)] is not JsonArray array)
                 yield break;
@@ -105,7 +103,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                 if (item is not JsonObject node || node["name"] is not JsonValue nameValue || !nameValue.TryGetValue(out string? name))
                     continue;
                 if ((Flag(node, "visible") ?? Flag(node, "enabled")) is { } visible)
-                    yield return (node, name, visible);
+                    yield return (node, new GodotMcpFeatureState(name, visible));
             }
         }
 
