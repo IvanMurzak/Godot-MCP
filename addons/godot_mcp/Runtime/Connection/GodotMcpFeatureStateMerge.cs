@@ -61,10 +61,10 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                     continue;
                 savedByName[entry.Name] = entry.Visible;
             }
-            // DEV-314: a choice saved for a renamed tool's old id carries over to its new id (remove with the aliases).
-            foreach (var alias in global::com.IvanMurzak.Godot.MCP.Tools.DeprecatedToolAliases.NewNameByAlias)
-                if (savedByName.TryGetValue(alias.Key, out var aliasVisible) && !savedByName.ContainsKey(alias.Value))
-                    savedByName[alias.Value] = aliasVisible;
+            // A choice an older addon saved for a renamed tool's old id carries over to its new id.
+            foreach (var renamed in global::com.IvanMurzak.Godot.MCP.Tools.RenamedTools.NewNameByOldName)
+                if (savedByName.TryGetValue(renamed.Key, out var oldVisible) && !savedByName.ContainsKey(renamed.Value))
+                    savedByName[renamed.Value] = oldVisible;
 
             var result = new Dictionary<string, bool>();
             foreach (var name in live)

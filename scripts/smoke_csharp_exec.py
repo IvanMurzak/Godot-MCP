@@ -2,7 +2,7 @@
 """
 Live smoke of `csharp-exec` (Code-Exec) against a running Godot editor with this addon.
 
-Checks: an expression, the old id `script-execute` (a hidden alias: still runs, listed as hidden), a game type from the project's own C# assembly (with auto-import of its namespace), Godot
+Checks: an expression, the old id `script-execute` names the new one, a game type from the project's own C# assembly (with auto-import of its namespace), Godot
 API, GD.Print / GD.PushWarning (Godot 4.5+ only: the engine logger) and Console captured into the result, the
 plugin's live statics with one copy of the game assembly and GodotSharp, `await`, full-source mode, a compile error at
 the snippet's own line, a runtime error, `include` of a helper, the output caps (a huge value or print flood comes back cut),
@@ -37,8 +37,7 @@ FAILURES: list[str] = []
 
 
 TOOL = "csharp-exec"
-# DEV-314: the tool's old id, a hidden alias (not listed, still callable). Remove with the alias in 0.46.0.
-ALIAS = "script-execute"
+OLD_ID = "script-execute"  # renamed in 0.43.0 (DEV-314), its alias removed after 0.47.0 (DEV-716)
 
 
 def execute(host: str, args: dict, timeout: float = 180, tool: str = TOOL) -> tuple[bool, str]:
@@ -84,20 +83,6 @@ def case(host: str, name: str, args: dict, ok: bool, *expected: str, tool: str =
     return text
 
 
-def check_alias_hidden(host: str) -> None:
-    """The server's tool list has the tool visible and the old id hidden (`enabled` = listed in tools/list)."""
-    name = "old id is hidden from the tool list"
-    try:
-        with urllib.request.urlopen(urllib.request.Request(f"{host}/api/tools"), timeout=60) as resp:
-            listed = {t.get("name"): t.get("enabled") for t in json.loads(resp.read().decode() or "[]")}
-    except (urllib.error.URLError, json.JSONDecodeError, AttributeError) as e:
-        listed = {"<error>": str(e)}
-    ok = listed.get(TOOL) is True and listed.get(ALIAS) is False
-    print(f"{'PASS' if ok else 'FAIL'} {name}: {TOOL}={listed.get(TOOL)!r}, {ALIAS}={listed.get(ALIAS)!r}")
-    if not ok:
-        FAILURES.append(f"{name}: want {TOOL} listed (enabled true) and {ALIAS} registered but hidden (enabled false); got {listed}")
-
-
 def check_size(name: str, text: str, limit: int) -> None:
     if len(text) > limit:
         print(f"FAIL {name}: {len(text)} chars returned (limit {limit})")
@@ -129,8 +114,7 @@ def main() -> int:
         return 1
 
     case(host, "expression", {"csharpCode": "1 + 2"}, True, "System.Int32: 3")
-    case(host, f"old id {ALIAS} still runs", {"csharpCode": "1 + 2"}, True, "System.Int32: 3", tool=ALIAS)
-    check_alias_hidden(host)
+    case(host, f"old id {OLD_ID} names the new one", {"csharpCode": "1 + 2"}, False, f"use '{TOOL}' instead", tool=OLD_ID)
     case(host, "game type + auto-import", {"csharpCode": "SmokeExecScore.Value"}, True, "System.Int32: 77")
     version = case(host, "godot api", {"csharpCode": 'Engine.GetVersionInfo()["string"].AsString()'}, True,
                    "System.String: ", "4.")

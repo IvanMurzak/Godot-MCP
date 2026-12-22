@@ -24,8 +24,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
     /// <c>csharp-exec</c> inside a RUNNING GAME: compiles C# with Roslyn and runs it on the game's main thread.
     /// Registered only by <c>GodotMcpRuntimeBuilder.WithCsharpExec()</c>. Deliberately NOT an <c>[AiToolType]</c>:
     /// the editor's assembly scan must never pick it up next to the editor <c>csharp-exec</c>
-    /// (<c>Tool_Script.Execute</c>), which has the same name. The old id <c>script-execute</c> stays a hidden alias
-    /// (<see cref="DeprecatedToolAliases"/>).
+    /// (<c>Tool_Script.Execute</c>), which has the same name.
     /// </summary>
     public sealed class Tool_GameScript
     {
@@ -88,8 +87,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         /// Makes THIS tool the plugin's <c>csharp-exec</c>. A game that also registers the addon assembly
         /// (<c>WithToolsFromAssembly</c>) in an editor build (<c>TOOLS</c>, e.g. a game started from the editor) gets the
         /// editor <c>Tool_Script.Execute</c> from that scan, and McpPlugin processes the scan after the explicit types (the
-        /// last registration of a name wins). Returns true when it replaced another runner. The hidden alias
-        /// <c>script-execute</c> follows with <see cref="DeprecatedToolAliases.Register"/>.
+        /// last registration of a name wins). Returns true when it replaced another runner.
         /// </summary>
         internal static bool EnsureRegistered(IToolManager? tools, Reflector reflector)
         {

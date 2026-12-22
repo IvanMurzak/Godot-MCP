@@ -149,6 +149,11 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
 
             if (builder.ToolTypes.Count > 0)
                 mcpBuilder.WithTools(builder.ToolTypes.ToArray());
+#if TOOLS || GODOT_MCP_CODE_EXEC_IN_GAME
+            // csharp-exec is the only renamed tool: without it the old id has no replacement to name.
+            if (builder.ToolTypes.Contains(typeof(Tools.Tool_GameScript)))
+                mcpBuilder.WithRemovedTools(Tools.RenamedTools.Hints);
+#endif
 
             // 4b) Register the developer's opted-in prompts + resources. ZERO of each by default and
             //     INDEPENDENTLY optional from tools (a game may register prompts and/or resources without
@@ -179,8 +184,6 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
             if (builder.ToolTypes.Contains(typeof(Tools.Tool_GameScript)))
                 Tools.Tool_GameScript.EnsureRegistered(plugin.McpManager?.ToolManager, reflector);
 #endif
-            // DEV-314: old tool ids as hidden aliases of the final tools (script-execute of csharp-exec). Remove in 0.46.0.
-            Tools.DeprecatedToolAliases.Register(plugin.McpManager?.ToolManager, reflector);
 
             // 4d) RQL is the value layer of every in-game tool, as in the editor: schemas from RQL's type model, arguments as
             //     RQL values (a custom class literal {position: [1, 2, 3], target: ref("Node3D#12")}, a node path, res://),

@@ -133,16 +133,19 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             }
         }
 
-        [Fact]
-        public void A_hidden_deprecated_alias_gets_no_skill_and_its_old_skill_is_removed()
+        [Theory]
+        [InlineData("godot-mcp")]
+        [InlineData("mcp-plugin-dotnet")] // addons before 0.33.0
+        [InlineData(null)] // the user's own skill of that name stays
+        public void The_skill_an_older_addon_generated_for_a_renamed_tool_is_removed(string? generatedBy)
         {
             var root = Path.Combine(Path.GetTempPath(), "GodotSkillAliases_" + Guid.NewGuid().ToString("N"));
             try
             {
                 // The folder an addon older than the rename (DEV-314) generated for the old id.
-                var stale = Path.Combine(root, DeprecatedToolAliases.ScriptExecute);
+                var stale = Path.Combine(root, "script-execute");
                 Directory.CreateDirectory(stale);
-                File.WriteAllText(Path.Combine(stale, "SKILL.md"), "old");
+                File.WriteAllText(Path.Combine(stale, "SKILL.md"), generatedBy == null ? "mine" : $"---\nmetadata:\n  generated-by: {generatedBy}\n---\nold");
 
                 var builder = new McpPluginBuilder(new com.IvanMurzak.McpPlugin.Common.Version());
                 builder.WithConfig(config =>
@@ -151,12 +154,12 @@ namespace com.IvanMurzak.Godot.MCP.Tests
                     config.KeepConnected = false;
                 });
                 builder.WithSkillFileGenerator<GodotSkillFileGenerator>();
-                builder.WithTools(typeof(AliasTools));
+                builder.WithTools(typeof(RenamedTool));
                 using var plugin = (com.IvanMurzak.McpPlugin.McpPlugin)builder.Build(new Reflector());
                 Assert.True(plugin.GenerateSkillFiles(root));
 
-                Assert.True(File.Exists(Path.Combine(root, DeprecatedToolAliases.CsharpExec, "SKILL.md")));
-                Assert.False(Directory.Exists(stale));
+                Assert.True(File.Exists(Path.Combine(root, "csharp-exec", "SKILL.md")));
+                Assert.Equal(generatedBy == null, Directory.Exists(stale));
             }
             finally
             {
@@ -164,14 +167,11 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             }
         }
 
-        // No [AiToolType]: an assembly scan in another test must not pick these names up.
-        public class AliasTools
+        // No [AiToolType]: an assembly scan in another test must not pick this name up.
+        public class RenamedTool
         {
-            [AiTool(DeprecatedToolAliases.CsharpExec)]
+            [AiTool("csharp-exec")]
             public string Exec(string csharpCode) => csharpCode;
-
-            [AiTool(DeprecatedToolAliases.ScriptExecute, Visible = false)]
-            public string Alias(string csharpCode) => csharpCode;
         }
 
         [AiToolType]

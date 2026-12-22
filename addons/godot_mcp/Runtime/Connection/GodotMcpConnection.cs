@@ -493,6 +493,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
                 // hosting assembly is never walked for modules.
                 .IgnoreAssemblies(GodotAssemblyUtils.NonScannedAssemblyPrefixes)
                 .WithToolsFromAssembly(assemblies)
+                .WithRemovedTools(Tools.RenamedTools.Hints)
                 .WithPromptsFromAssembly(assemblies)
                 .WithResourcesFromAssembly(assemblies)
                 // [AiSkillType] skills (the editor's godot-rql skill) for the generated SKILL.md files.
@@ -510,8 +511,6 @@ namespace com.IvanMurzak.Godot.MCP.Connection
             try
             {
                 _plugin = builder.Build(reflector);
-                // DEV-314: old tool ids as hidden aliases, before the editor configuration wraps the tools. Remove in 0.46.0.
-                Tools.DeprecatedToolAliases.Register(_plugin.McpManager?.ToolManager, reflector);
 
                 // The editor's configuration of the built plugin (the RQL tool data layer, the editor tool surface), run
                 // BEFORE the feature states are reapplied and the skills generated so both see the final tool list.

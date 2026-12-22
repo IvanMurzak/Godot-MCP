@@ -40,7 +40,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public void ComputeReapply_carries_a_choice_saved_for_a_renamed_tool_over_to_its_new_id()
         {
-            // DEV-314: script-execute became csharp-exec; the old id is a hidden alias that is no live dock item.
+            // script-execute became csharp-exec (DEV-314): a tool hidden under its old id stays hidden after an upgrade.
             var live = new[] { "csharp-exec", "rql-query" };
 
             var carried = GodotMcpFeatureStateMerge.ComputeReapply(live, new List<GodotMcpFeatureState> { S("script-execute", false) });
