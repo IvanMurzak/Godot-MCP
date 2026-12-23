@@ -59,10 +59,10 @@ namespace com.IvanMurzak.Godot.MCP.Connection
     {
         /// <summary>
         /// Fallback plugin version, used ONLY when <c>addons/godot_mcp/plugin.cfg</c> cannot be read at
-        /// runtime (it always can in a real install). Manually maintained — bump it alongside
-        /// plugin.cfg's <c>version=</c> (no workflow or doc rewrites this literal, so it can silently
-        /// drift if you forget). The live, parsed value in <see cref="PluginVersion"/> is the source of
-        /// truth; <see cref="ResolvePluginVersion"/> emits a warning whenever it has to fall back here.
+        /// runtime (it always can in a real install). <c>scripts/bump-version.mjs</c> rewrites it together
+        /// with plugin.cfg's <c>version=</c>; do not edit it by hand. The live, parsed value in
+        /// <see cref="PluginVersion"/> is the source of truth; <see cref="ResolvePluginVersion"/> emits a
+        /// warning whenever it has to fall back here.
         /// </summary>
         const string FallbackPluginVersion = "0.48.0";
 
@@ -112,7 +112,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
             {
                 GD.PushWarning(
                     $"[Godot-MCP] plugin.cfg version unreadable; pinning to fallback v{FallbackPluginVersion}. " +
-                    "The MCP handshake uses this version — bump FallbackPluginVersion alongside plugin.cfg if it drifts.");
+                    "The MCP handshake reports this version; check that addons/godot_mcp/plugin.cfg is readable.");
             }
             catch
             {

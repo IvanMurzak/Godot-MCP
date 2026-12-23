@@ -39,9 +39,8 @@ The release version has a **single source of truth: the `version` field in
   always matches the addon release. The `cli/package.json` `version` committed in the repo is
   therefore advisory — the release pipeline overwrites it to match `plugin.cfg` before `npm publish`.
 
-To bump the release version, edit `plugin.cfg`'s `version` only. Keeping `cli/package.json` in sync
-manually is optional (the pipeline forces it), but recommended so local `cli/` runs report the right
-number.
+To bump the release version, run `scripts/bump-version.mjs` (below), never edit `plugin.cfg` alone: the script
+also moves `cli/package.json`, the fallback version constants and the `cli/CHANGELOG.md` entries.
 
 ---
 
@@ -62,8 +61,10 @@ trigger of its own, so the only path to a publish is a dispatch of `release.yml`
 
    The helper updates the canonical `addons/godot_mcp/plugin.cfg` version plus the release-adjacent
    files that must stay in sync (`cli/package*.json`, the fallback plugin version, and the Asset
-   Library submission notes). Land the resulting changes on `main` through the normal PR flow. No
-   manual tag push is required — the pipeline derives the tag from `plugin.cfg`.
+   Library submission notes). It also turns the entries under `## Unreleased` in `cli/CHANGELOG.md`
+   into the dated section of the new version (not for a pre-release version); add an entry merged between
+   the bump and the release to that section by hand. Land the resulting changes on `main` through the
+   normal PR flow. No manual tag push is required — the pipeline derives the tag from `plugin.cfg`.
 
 2. **(Optional) dry run.** `gh workflow run release.yml -R IvanMurzak/Godot-MCP --ref main -f dry_run=true`
    runs every test and build job and publishes nothing (no npm, no tag, no Release, no AssetLib, no
@@ -295,7 +296,7 @@ afterwards.
 The Asset Library entry is **edited in place** — you do NOT create a new entry per version. Once the
 INITIAL submission exists and the three GitHub config entries above are set, this is **automated**:
 
-1. Cut the new GitHub Release (bump `plugin.cfg`, merge, dispatch `release.yml` → tags `v<newversion>`).
+1. Cut the new GitHub Release (`scripts/bump-version.mjs`, merge, dispatch `release.yml` → tags `v<newversion>`).
 2. The `assetlib-edit` job runs after the Release (and its post-publish verification) and dispatches `assetlib_edit.yml`, which submits the edit — it bumps the
    **Version** to the new `plugin.cfg` semver (`version_string`) and sets **Download Commit** to the
    released commit (`github.sha`). The other field values come from `.github/assetlib/edit.hbs`.

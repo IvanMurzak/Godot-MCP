@@ -1,8 +1,11 @@
 # Changelog
 
-All notable changes to `godot-cli` are documented in this file.
+All notable changes to `godot-cli` are documented in this file. The CLI is released with the addon, at the same
+version; a version without a section here has no recorded CLI changes.
 
 ## Unreleased
+
+## 0.48.0 - 2026-12-23
 
 - **`configure --enable-*` / `--disable-*` now change what the editor lists** (DEV-720). They wrote `.godot-mcp/features.json`,
   which the addon never read. The addon of this release applies it on the editor's next start (an older addon still ignores it):
@@ -15,6 +18,14 @@ All notable changes to `godot-cli` are documented in this file.
   falls back to it, so it needs addon 0.43.0 or later (`godot-cli update`). Library API: `SCRIPT_EXECUTE_TOOL` and
   `buildScriptExecuteInput` are removed. Games: `GodotMcpRuntimeBuilder.WithScriptExecute()` is removed, call
   `WithCsharpExec()`. A tool choice saved in the dock under the old name still applies to `csharp-exec`.
+
+## 0.47.0 - 2026-12-21
+
+- **A text editor with `project.godot` open is not taken for the Godot editor on macOS either**, nor is one another user runs on
+  Linux: `open` opens Godot instead of answering "already running", and `close` leaves that program alone (DEV-694).
+
+## 0.46.1 - 2026-12-20
+
 - **A running game is no longer taken for the open editor.** A Godot process counts as the project's editor only with `-e` /
   `--editor`: the game (`--path <project>` alone, or the one the editor plays) does not. `open` now opens the editor beside a
   running game instead of "already running", `close` never ends the game, and `status`, `exec`, `test`, `import`, `export` and
@@ -29,9 +40,10 @@ All notable changes to `godot-cli` are documented in this file.
 - **A windowless run that ends by itself is not an open editor**, even with `--editor` (`--headless --editor --quit-after …`, an
   import or an export), and an editor started inside its project (`godot project.godot`, or `godot -e` on Linux) is one. On Linux another
   program that only names Godot or a `project.godot` (`xvfb-run godot …`, an editor of text) is never taken for it, nor ended by `close`.
-- **A text editor with `project.godot` open is not taken for the Godot editor on macOS either**, nor is one another user runs on
-  Linux: `open` opens Godot instead of answering "already running", and `close` leaves that program alone (DEV-694).
 - The library's `openProject` reports the headless editor it closed first as a warning.
+
+## 0.46.0 - 2026-12-15
+
 - **`tools` shows whether a tool reads or changes the project.** `tools` keeps each tool's MCP behaviour hints from
   `tools/list` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`): the list marks a tool `[read-only]`,
   `[modifies]` or `[destructive]`, `tools <name>` prints the hints, and `--format json` and the saved `tools.json` carry them
@@ -43,30 +55,48 @@ All notable changes to `godot-cli` are documented in this file.
   "No tests ran: no verdict", and an all-skipped run passed with `0`); the message echoes the runner, `--dir` and
   `--filter`, and `data.filter` carries the filter. A gdUnit4 `--filter` that matches no test script is refused before
   Godot starts (it used to start gdUnit4 with no test to run); `--filter` now matches gdUnit4 C# suites (`.cs`) too.
+
+## 0.45.0 - 2026-12-01
+
 - **ReflectorNet is retired.** `install-plugin` and `update` remove `com.IvanMurzak.ReflectorNet` from the project's `.csproj`
   (its types are part of `com.IvanMurzak.McpPlugin` now, under the same namespaces; a project with both has every type twice
   and fails with `CS0433`) and add `com.IvanMurzak.McpPlugin.Rql`. They say what they removed, and name the extension packages
   pinned to a version that may still bring it. `update` does so too when the addon is already current (an older godot-cli
   updated it). Going back to an older addon (`--version`) removes McpPlugin.Rql, which its McpPlugin cannot be restored with. Kept: a reference an older addon (`--version`) needs, and 6.0.0 or later, which
   only forwards the types. See [Migrating from ReflectorNet](../docs/migration-reflectornet.md).
+
+## 0.44.0 - 2026-11-28
+
 - **`install-plugin` writes `com.IvanMurzak.Rql` without the editor-only `Condition`.** RQL is now the value layer of
   in-game tools too, so exported games need it. A re-run removes the editor-only `Condition` an older install wrote on
   RQL; a `Condition` the project set itself is kept.
+
+## 0.43.0 - 2026-11-28
+
 - **`script-execute` is now `csharp-exec`** (DEV-314): the tool name says which language it runs, also in a list that
   mixes several engines. `exec` calls `csharp-exec` and falls back to `script-execute` on an addon older than the rename.
   The addon keeps `script-execute` as a hidden alias until 0.46.0 (not listed, no skill; saved permissions and prompts keep
   working). Library API: `CSHARP_EXEC_TOOL` and `buildCsharpExecInput`; `SCRIPT_EXECUTE_TOOL` (now the old id) and
   `buildScriptExecuteInput` are deprecated. Games: `GodotMcpRuntimeBuilder.WithCsharpExec()`; `WithScriptExecute()` is obsolete.
+
+## 0.42.0 - 2026-11-21
+
 - **`export` exports a Web preset from a .NET editor.** No Godot 4 .NET editor exports to Web, so a GDScript project
   with the Godot-MCP addon could not be exported to Web through `godot-cli`. For a `platform="Web"` preset run from a .NET
   editor, `export` now uses the standard editor of the same version: an official, unrenamed build beside the .NET
   editor's folder, on `PATH` or in the usual install folders (`data.editor` names it; on macOS pass it with
   `--editor-path`). A Web preset fails before the export runs when the project has C# besides `addons/godot_mcp/`
   (`EXPORT_FAILED`), and, from a .NET editor, when there is no standard editor (`NOT_FOUND`).
+
+## 0.40.0 - 2026-11-17
+
 - **`install-plugin` guards the extension-catalog embed with `Exists()`.** The `<EmbeddedResource>` it writes now carries
   `Condition="Exists('addons/godot_mcp/extensions.catalog.json')"`, so a clone that gitignores `addons/` builds (it
   failed with `CS1566`) and the extension list is empty until the addon is installed. A re-run adds the guard to an
   element an older CLI wrote; a Condition the project wrote stays (#511, thanks @Jrbesse).
+
+## 0.39.2 - 2026-11-14
+
 - **`rql` takes several statements separated by `;`.** The addon's `rql-query` / `rql-mutate` run them in one call (one
   result block each). `rql` now sends text to `rql-mutate` when any statement ends in `set` / `call` (it looked at the last
   stage of the whole text): text that mixes a change and a read (`… | set …; nodes | count`) gets `rql-mutate`'s refusal
@@ -74,12 +104,18 @@ All notable changes to `godot-cli` are documented in this file.
 - **Node.js 22.14 or later is required.** `engines.node` is now `>=22.14.0` (was `^20.19.0 || >=22.12.0`):
   Node.js 20 is no longer supported. commander 15, chalk 6, vitest 5 and `@baizor/gamedev-cli-core` 0.11.1 already
   require Node.js 22 or later (cli-core: 22.14). CI tests the CLI on Node.js 22, 24 and 26.
+
+## 0.39.1 - 2026-11-12
+
 - **Dependencies:** commander 15, chalk 6, yocto-spinner 1.2.2; dev: TypeScript 7 (native compiler), vitest 5.
   Two visible changes, both from commander: a call with too many arguments now names them
   (`error: too many arguments for 'check'. Expected 1 argument but got 2: a, b.`), and a negative number such as `-5` is
   read as an argument (`exec -1`, `rql --schema -1`, `run-script x.gd -5`) instead of failing with `unknown option '-5'`.
   commander 15 and chalk 6 declare
   Node.js >= 22.12 / >= 22; `@baizor/gamedev-cli-core` already required Node.js >= 22.14.
+
+## 0.39.0 - 2026-11-12
+
 - **A connection dropped mid-call exits 7 `UNREACHABLE`.** A socket the server took and then closed — before the
   answer's headers, in the middle of its body, a reset (`ECONNRESET`, `EPIPE`, undici's `UND_ERR_SOCKET` "other side
   closed" / "terminated") — now fails `run-tool`, `run-system-tool`, `exec`, `rql` and `tools` with exit **7** `UNREACHABLE`
@@ -152,7 +188,6 @@ All notable changes to `godot-cli` are documented in this file.
   it runs to quit; **`close --force`** stops such an editor and its child process; `close` and `setup-skills` accept `--path`.
 - **A C# build that fails before an editor start** is reported as its compiler errors (`file(line,col): error CS…`), and
   an editor that never became ready points to `godot-cli check`.
-
 - **Headless commands that judge Godot by its log, not its exit code** (an `--import` with a GDScript parse error or an
   addon that fails to load still exits 0). `check [path] [--strict]`: a CI gate without an editor (import, `dotnet
   build`, editor boot with the addon's load marker, a load of every GDScript) reporting `res://file:line` and
@@ -179,22 +214,34 @@ All notable changes to `godot-cli` are documented in this file.
   like `exec` (a running editor is reused and never closed). `--no-start` turns it off; `--once` closes the editor
   afterwards when this call started it; `--no-build`, `--editor-path`, `--ready-timeout`.
 
+## 0.37.0 - 2026-11-08
+
 - **`update` updates everything.** `update [path]` brings the project's addon and installed extensions to their latest
   versions, then updates the CLI itself (it used to update only the CLI). From a subfolder it finds the project; outside a
   project it updates only the CLI. `--check` reports (exit 2 when something is outdated); `--no-self`, `--no-project` and
   `--no-extensions` skip a step. A linked addon is left alone. Extensions float (`Version="*"`), so a forced `dotnet restore`
   moves them; one pinned to a concrete version is kept and reported, and a failed restore is a warning. Library:
   `updateProject`.
-- **McpPlugin 8.18.0.** The `install-plugin` fallback pin follows the addon (McpPlugin 8.16: `ToolUnavailableException`
+
+## 0.36.0 - 2026-11-07
+
+- **Code-Exec 0.4.1.** The `install-plugin` fallback pins (addons without `nuget-deps.json`) follow the addon: a
+  `Monitor.Pulse` between two slices of a guarded `Monitor.Wait` is no longer lost.
+
+## 0.35.0 - 2026-11-05
+
+- **McpPlugin 8.19.0.** The `install-plugin` fallback pin follows the addon (McpPlugin 8.16: `ToolUnavailableException`
   answers 503; 8.17: restart notices, portless local server URLs repaired; 8.18: Claude Desktop takes no HTTP config
   file entry, in Cloud mode it is added as a Claude custom connector).
 - **McpPlugin 8.15.0.** The `install-plugin` fallback pin follows the addon (McpPlugin: a tool that throws on the
   request's content is HTTP 422 on the server's direct endpoint, not 500).
+
+## 0.34.0 - 2026-10-31
+
 - **`openProject` `spawnImpl`** (type `EditorSpawnImpl`): an embedder starts the editor its own way. It gets the
   editor path, arguments and full environment, and returns the started process or a promise of the editor's pid,
   which `openProject` waits for before `editor-launched` and `editorPid`; a rejection fails the open. The
   `editor-launched` line (and `open`'s output) names the pid once known and never says `PID: unknown`.
-
 - **Editors the CLI starts get `DOTNET_ThreadPool_ThreadsToKeepAlive=-1`** (`open`, `open --headless`, `exec`; a value
   you set is kept). Works around the .NET 10 runtime bug dotnet/runtime#135441 (crash or hang after a C# assembly
   reload) until the servicing fix dotnet/runtime#136481 ships.
@@ -208,13 +255,18 @@ All notable changes to `godot-cli` are documented in this file.
 - **`install-plugin` sets `EnableDynamicLoading`.** The consumer `.csproj` gets `<EnableDynamicLoading>true</EnableDynamicLoading>`
   (as in Godot's own C# template) when it lacks it or has it `false`: without it the package assemblies are not copied
   to `.godot/mono/temp/bin/<config>/` and a game run from the editor cannot instantiate any C# script.
-- **RQL 0.3.0, Code-Exec 0.4.1.** The `install-plugin` fallback pins (addons without `nuget-deps.json`) follow the
+- **RQL 0.3.0, Code-Exec 0.4.0.** The `install-plugin` fallback pins (addons without `nuget-deps.json`) follow the
   addon (RQL: typed Resource literals, vector functions, key warnings; Code-Exec: a `timeout` budget, snippet threads
-  stopped with their run, blocking waits stop at the budget; 0.4.1: a `Monitor.Pulse` between two slices of a guarded
-  `Monitor.Wait` is no longer lost).
-- **ReflectorNet 5.5.0, McpPlugin 8.11.1, server 9.2.14.** The `install-plugin` fallback pins (addons without
+  stopped with their run, blocking waits stop at the budget).
+
+## 0.32.1 - 2026-10-22
+
+- **ReflectorNet 5.5.0, McpPlugin 8.12.0, server 9.2.15.** The `install-plugin` fallback pins (addons without
   `nuget-deps.json`) and the default server download follow. ReflectorNet 5.5.0's base `MainThread` now detects the main
   thread by its `SynchronizationContext`; the addon is unaffected (`GodotMainThread` overrides that detection).
+
+## 0.32.0 - 2026-10-20
+
 - **In-game `script-execute` opt-in.** `install-plugin` writes Code-Exec, its Roslyn adapter and
   `Microsoft.CodeAnalysis.CSharp` with `'$(GodotMcpCodeExecInGame)' == 'true' or (<editor-only condition>)`, so a game
   that sets `GodotMcpCodeExecInGame=true` keeps them in its exports (RQL stays editor-only). Entries an older
@@ -223,6 +275,9 @@ All notable changes to `godot-cli` are documented in this file.
   editor-only; with `--source` it reads the new csproj condition as none and writes them unconditioned, so use
   this version for `--source` installs). A newer Roslyn the project pins keeps its version but moves between the
   two canonical conditions too.
+
+## 0.31.0 - 2026-10-20
+
 - **McpPlugin 8.11.0; `exec` waits for the server's tool timeout.** `install-plugin` pins `com.IvanMurzak.McpPlugin`
   8.11.0 (fallback for addons without `nuget-deps.json`). The addon starts its local server with
   `tool-timeout=300000` (on a server built on McpPlugin 8.11.0+ a call is sent to the editor once and may run
@@ -244,6 +299,9 @@ All notable changes to `godot-cli` are documented in this file.
   call that does not answer is no longer stopped (that call may still wait for it). The session files are listed
   in `.ai-game-dev/.gitignore`. Library: `createGodotSession` and the `GodotSession` type are exported;
   `GodotSession.probe` is removed (the session probes itself).
+
+## 0.30.0 - 2026-10-19
+
 - **`exec`: run C# in the editor.** `godot-cli exec '<code>'` (or `-f <file>` / stdin, repeatable `--using` /
   `--include`) calls the addon's new `script-execute` tool. A running editor of the project is reused; otherwise the
   C# assembly is built and a **headless** editor starts (`--window` for a GUI one) on the project's local server,
@@ -256,12 +314,16 @@ All notable changes to `godot-cli` are documented in this file.
   the CLI started, through the plugin's `session-close` system tool (a windowless editor gets no WM_CLOSE).
 - `install-plugin` keeps a newer third-party package the project already pins (e.g. its own Roslyn) instead of
   downgrading it to the addon's pin; `com.IvanMurzak.*` pins are still reconciled exactly.
-- `install-plugin` writes the addon's three new NuGet pins (`com.IvanMurzak.CodeExec` and `.Roslyn` 0.2.1,
+- `install-plugin` writes the addon's three new NuGet pins (`com.IvanMurzak.CodeExec` and `.Roslyn` 0.2.0,
   `Microsoft.CodeAnalysis.CSharp` 4.12.0); `setup-skills` lists `script-execute` and the `session` family.
+
+## 0.29.0 - 2026-10-18
 
 - **Extension catalog: the extensions are RQL modules.** The `EXTENSIONS_CATALOG` mirror follows the shared
   `extensions.catalog.json`: every Godot-AI-* extension (1.0.0) contributes no MCP tools any more (`tools: []`) and
   its description names the RQL surface it adds to `rql-query` / `rql-mutate` instead.
+
+## 0.26.0 - 2026-10-12
 
 - **`install-plugin` pins the NuGet packages of the addon it installs.** The consumer `.csproj`'s
   `PackageReference` versions now come from the installed addon — `addons/godot_mcp/nuget-deps.json`,
@@ -272,6 +334,8 @@ All notable changes to `godot-cli` are documented in this file.
   back to the built-in pins with a warning. The library result gains `csproj.packagesOrigin`
   (`addon-manifest` | `source-csproj` | `builtin`).
 
+## 0.25.0 - 2026-09-24
+
 - **Antigravity: two config file locations.** Antigravity reads its global MCP config from
   `~/.gemini/config/mcp_config.json` *or* `~/.gemini/antigravity/mcp_config.json` (which one differs per
   install), so `setup-mcp antigravity` now writes the entry into **both** (creating missing files,
@@ -281,6 +345,8 @@ All notable changes to `godot-cli` are documented in this file.
   revoking the previous key it rewrites every other agent config whose `ai-game-developer` entry still
   carries it (pinned or `--no-pin` URL); if any cannot be rewritten — or still holds the key anywhere
   else — the previous key is NOT revoked and the configs are named in a warning. The library result gains `rewrittenConfigPaths`.
+
+## 0.21.0 - 2026-08-16
 
 - **Unified machine auth (unified-machine-auth f2).** The CLI adopts
   `@baizor/gamedev-cli-core@0.4.0`'s shared machine-auth stack; the CLI-local machine-credential
@@ -316,6 +382,8 @@ All notable changes to `godot-cli` are documented in this file.
     instead of silently falling back to the machine account (review f2 A1 — a command must not
     run as a different account than the project chose).
 
+## 0.20.0 - 2026-07-26
+
 - **BREAKING (requires a matching addon).** `status` and `wait-for-ready` now probe
   `/api/system-tools/ping` instead of `/api/tools/ping`. The addon's `ping` became a **System** tool
   (owner ruling 2026-07-25, for parity with Unity-MCP), and `McpPluginBuilder` partitions tools by
@@ -323,6 +391,9 @@ All notable changes to `godot-cli` are documented in this file.
   all. Pair this CLI with an addon of the same release; against an OLDER addon (where `ping` is still
   Standard) both commands report a healthy editor as unreachable. There is deliberately no fallback
   probe, matching the Unity CLI, which has always probed the system route.
+
+## 0.14.0 - 2026-06-28
+
 - `install-extension <id> [path]` — install a Godot-MCP **extension** (an optional AI-tool-family package)
   into a Godot C# project: resolve `<id>` from the shared catalog, add/update its `<PackageReference>` in
   the project `.csproj` (added when absent, version-bumped only when newer, no-op when up to date), then
@@ -333,7 +404,7 @@ All notable changes to `godot-cli` are documented in this file.
   consumed by all three channels: the dock parses it via an embedded resource, the CLI mirrors it
   (`extensions-catalog.ts`, parity-tested), and the app imports it from the `godot-cli` library.
 
-## 0.1.0
+## 0.1.0 - 2026-06-06
 
 Initial release. A cross-platform CLI for Godot-MCP, mirroring `unity-mcp-cli`'s feature set and structure,
 adapted for Godot.

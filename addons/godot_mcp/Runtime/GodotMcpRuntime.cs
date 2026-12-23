@@ -316,9 +316,9 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
         }
 
         /// <summary>
-        /// Version reported when <c>plugin.cfg</c> is unreadable. Bump alongside <c>plugin.cfg</c>'s
-        /// <c>version=</c> (the live parsed value above is the source of truth; this is only the degraded
-        /// fallback). Mirrors <c>GodotMcpConnection.FallbackPluginVersion</c>.
+        /// Version reported when <c>plugin.cfg</c> is unreadable (the live parsed value above is the source of
+        /// truth; this is only the degraded fallback). <c>scripts/bump-version.mjs</c> rewrites it together
+        /// with <c>plugin.cfg</c>'s <c>version=</c>. Mirrors <c>GodotMcpConnection.FallbackPluginVersion</c>.
         /// </summary>
         const string FallbackPluginVersion = "0.48.0";
 
