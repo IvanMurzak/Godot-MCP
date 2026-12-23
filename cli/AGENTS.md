@@ -14,6 +14,8 @@ npm install && npm run build && npm test   # tsc → dist/, vitest
   import, results are `{ kind: 'success' | 'failure' }` unions, never throw past the boundary.
 - `src/utils/` — shared helpers. `skills.ts` (`SKILL_FAMILIES`, the offline tool list) and `addon-deps.ts` mirror the addon
   and are parity-tested against it.
+- `CHANGELOG.md` — record user-visible changes under `## Unreleased`; `../scripts/bump-version.mjs` makes them the
+  section of the released version.
 - `tests/` — vitest, `<subject>.test.ts`; `*-parity.test.ts` diff CLI tables against addon sources/docs.
 - New command: `src/commands/<name>.ts`; logic the library should expose goes in `src/lib/<name>.ts`,
   exported from `src/lib.ts`.

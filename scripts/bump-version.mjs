@@ -46,6 +46,7 @@ const changes = [
   updateFallbackVersion('addons/godot_mcp/Runtime/Connection/GodotMcpConnection.cs', nextVersion),
   updateFallbackVersion('addons/godot_mcp/Runtime/GodotMcpRuntime.cs', nextVersion),
   updateAssetLibrarySubmission('docs/assetlib/SUBMISSION.md', nextVersion),
+  updateChangelog('cli/CHANGELOG.md', nextVersion),
 ].filter(Boolean);
 
 if (changes.length === 0) {
@@ -147,6 +148,32 @@ function updateAssetLibrarySubmission(relativePath, version) {
     );
 
     return next;
+  });
+}
+
+// The entries under `## Unreleased` become the section of this version, dated today (UTC). Without entries
+// there is no section, and a pre-release leaves them for the stable release.
+function updateChangelog(relativePath, version) {
+  return updateTextFile(relativePath, (text) => {
+    const sections = text.split(/(?<![^\n])(?=## )/); // not /^/m: it also matches between \r and \n
+    const index = sections.findIndex((section) => /^## Unreleased[ \t]*\r?\n/.test(section));
+
+    if (index === -1) {
+      fail(`${relativePath}: no "## Unreleased" heading.`);
+    }
+
+    const released = sections.some((section) => section.split(/\s+/, 2)[1] === version);
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    const entries = sections[index].replace(/^[^\n]*\n/, '').trim();
+
+    if (released || !entries || version.split('+')[0].includes('-')) {
+      return text;
+    }
+
+    const date = new Date().toISOString().slice(0, 10);
+    const isLast = index === sections.length - 1;
+    sections[index] = ['## Unreleased', '', `## ${version} - ${date}`, '', entries, ...(isLast ? [''] : ['', ''])].join(eol);
+    return sections.join('');
   });
 }
 

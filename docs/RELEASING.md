@@ -62,7 +62,8 @@ trigger of its own, so the only path to a publish is a dispatch of `release.yml`
 
    The helper updates the canonical `addons/godot_mcp/plugin.cfg` version plus the release-adjacent
    files that must stay in sync (`cli/package*.json`, the fallback plugin version, and the Asset
-   Library submission notes). Land the resulting changes on `main` through the normal PR flow. No
+   Library submission notes). It also turns the entries under `## Unreleased` in `cli/CHANGELOG.md`
+   into the dated section of the new version (not for a pre-release version). Land the resulting changes on `main` through the normal PR flow. No
    manual tag push is required — the pipeline derives the tag from `plugin.cfg`.
 
 2. **(Optional) dry run.** `gh workflow run release.yml -R IvanMurzak/Godot-MCP --ref main -f dry_run=true`
