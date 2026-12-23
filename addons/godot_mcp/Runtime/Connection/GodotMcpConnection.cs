@@ -112,7 +112,7 @@ namespace com.IvanMurzak.Godot.MCP.Connection
             {
                 GD.PushWarning(
                     $"[Godot-MCP] plugin.cfg version unreadable; pinning to fallback v{FallbackPluginVersion}. " +
-                    "The MCP handshake uses this version — bump FallbackPluginVersion alongside plugin.cfg if it drifts.");
+                    "The MCP handshake reports this version; check that addons/godot_mcp/plugin.cfg is readable.");
             }
             catch
             {

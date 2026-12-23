@@ -155,7 +155,7 @@ function updateAssetLibrarySubmission(relativePath, version) {
 // there is no section, and a pre-release leaves them for the stable release.
 function updateChangelog(relativePath, version) {
   return updateTextFile(relativePath, (text) => {
-    const sections = text.split(/(?<![^\n])(?=## )/); // not /^/m: it also matches between \r and \n
+    const sections = text.split(/^(?=## )/m);
     const index = sections.findIndex((section) => /^## Unreleased[ \t]*\r?\n/.test(section));
 
     if (index === -1) {
@@ -163,16 +163,16 @@ function updateChangelog(relativePath, version) {
     }
 
     const released = sections.some((section) => section.split(/\s+/, 2)[1] === version);
-    const eol = text.includes('\r\n') ? '\r\n' : '\n';
-    const entries = sections[index].replace(/^[^\n]*\n/, '').trim();
+    const [heading] = sections[index].match(/^.*\r?\n/);
+    const entries = sections[index].slice(heading.length);
 
-    if (released || !entries || version.split('+')[0].includes('-')) {
+    if (released || !entries.trim() || version.split('+')[0].includes('-')) {
       return text;
     }
 
+    const eol = heading.endsWith('\r\n') ? '\r\n' : '\n';
     const date = new Date().toISOString().slice(0, 10);
-    const isLast = index === sections.length - 1;
-    sections[index] = ['## Unreleased', '', `## ${version} - ${date}`, '', entries, ...(isLast ? [''] : ['', ''])].join(eol);
+    sections[index] = `${heading}${eol}## ${version} - ${date}${eol}${entries}`;
     return sections.join('');
   });
 }

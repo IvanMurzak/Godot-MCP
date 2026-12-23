@@ -225,14 +225,12 @@ version; a version without a section here has no recorded CLI changes.
 
 ## 0.36.0 - 2026-11-07
 
-- **RQL 0.3.0, Code-Exec 0.4.1.** The `install-plugin` fallback pins (addons without `nuget-deps.json`) follow the
-  addon (RQL: typed Resource literals, vector functions, key warnings; Code-Exec: a `timeout` budget, snippet threads
-  stopped with their run, blocking waits stop at the budget; 0.4.1: a `Monitor.Pulse` between two slices of a guarded
-  `Monitor.Wait` is no longer lost).
+- **Code-Exec 0.4.1.** The `install-plugin` fallback pins (addons without `nuget-deps.json`) follow the addon: a
+  `Monitor.Pulse` between two slices of a guarded `Monitor.Wait` is no longer lost.
 
 ## 0.35.0 - 2026-11-05
 
-- **McpPlugin 8.18.0.** The `install-plugin` fallback pin follows the addon (McpPlugin 8.16: `ToolUnavailableException`
+- **McpPlugin 8.19.0.** The `install-plugin` fallback pin follows the addon (McpPlugin 8.16: `ToolUnavailableException`
   answers 503; 8.17: restart notices, portless local server URLs repaired; 8.18: Claude Desktop takes no HTTP config
   file entry, in Cloud mode it is added as a Claude custom connector).
 - **McpPlugin 8.15.0.** The `install-plugin` fallback pin follows the addon (McpPlugin: a tool that throws on the
@@ -257,10 +255,13 @@ version; a version without a section here has no recorded CLI changes.
 - **`install-plugin` sets `EnableDynamicLoading`.** The consumer `.csproj` gets `<EnableDynamicLoading>true</EnableDynamicLoading>`
   (as in Godot's own C# template) when it lacks it or has it `false`: without it the package assemblies are not copied
   to `.godot/mono/temp/bin/<config>/` and a game run from the editor cannot instantiate any C# script.
+- **RQL 0.3.0, Code-Exec 0.4.0.** The `install-plugin` fallback pins (addons without `nuget-deps.json`) follow the
+  addon (RQL: typed Resource literals, vector functions, key warnings; Code-Exec: a `timeout` budget, snippet threads
+  stopped with their run, blocking waits stop at the budget).
 
 ## 0.32.1 - 2026-10-22
 
-- **ReflectorNet 5.5.0, McpPlugin 8.11.1, server 9.2.14.** The `install-plugin` fallback pins (addons without
+- **ReflectorNet 5.5.0, McpPlugin 8.12.0, server 9.2.15.** The `install-plugin` fallback pins (addons without
   `nuget-deps.json`) and the default server download follow. ReflectorNet 5.5.0's base `MainThread` now detects the main
   thread by its `SynchronizationContext`; the addon is unaffected (`GodotMainThread` overrides that detection).
 
@@ -313,7 +314,7 @@ version; a version without a section here has no recorded CLI changes.
   the CLI started, through the plugin's `session-close` system tool (a windowless editor gets no WM_CLOSE).
 - `install-plugin` keeps a newer third-party package the project already pins (e.g. its own Roslyn) instead of
   downgrading it to the addon's pin; `com.IvanMurzak.*` pins are still reconciled exactly.
-- `install-plugin` writes the addon's three new NuGet pins (`com.IvanMurzak.CodeExec` and `.Roslyn` 0.2.1,
+- `install-plugin` writes the addon's three new NuGet pins (`com.IvanMurzak.CodeExec` and `.Roslyn` 0.2.0,
   `Microsoft.CodeAnalysis.CSharp` 4.12.0); `setup-skills` lists `script-execute` and the `session` family.
 
 ## 0.29.0 - 2026-10-18

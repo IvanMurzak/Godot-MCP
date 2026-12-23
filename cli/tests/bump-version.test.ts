@@ -47,11 +47,25 @@ describe('scripts/bump-version.mjs and cli/CHANGELOG.md', () => {
     );
     expect(read('addons/godot_mcp/plugin.cfg')).toContain('version="99.0.0"');
 
-    // The same version again, and a version without entries, change no section.
+    // A version without entries gets no section.
     const released = read(CHANGELOG);
-    expect(bump('99.0.0').stdout).toContain('already at version');
     expect(bump('99.0.1').status).toBe(0);
     expect(read(CHANGELOG)).toBe(released);
+  });
+
+  it('never adds a second section for a version', () => {
+    const before = '## Unreleased\n\n- Newer.\n\n## 99.0.0 - 2026-01-01\n\n- New.\n';
+    writeChangelog(before);
+    expect(bump('99.0.0').status).toBe(0);
+    expect(read(CHANGELOG)).toBe(before);
+  });
+
+  it('dates the section today in UTC, also when Unreleased is the last one', () => {
+    writeChangelog('## Unreleased\n\n- New.\n');
+    const days = [new Date().toISOString().slice(0, 10)];
+    expect(bump('99.0.0').status).toBe(0);
+    days.push(new Date().toISOString().slice(0, 10));
+    expect(days.map((day) => `## Unreleased\n\n## 99.0.0 - ${day}\n\n- New.\n`)).toContain(read(CHANGELOG));
   });
 
   it('keeps CRLF line endings', () => {
