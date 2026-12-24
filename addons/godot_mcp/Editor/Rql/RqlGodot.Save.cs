@@ -550,8 +550,9 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql
             {
                 foreach (var r in files) add(saver, "save", new Variant[] { r, "" });
             }
-            steps.Insert(0, new UndoStep(null, ur => Save(ur.AddUndoMethod)));
-            steps.Add(new UndoStep(ur => Save(ur.AddDoMethod), null));
+            // Lambdas, not method groups: Godot 4.9 adds a params ReadOnlySpan<Variant> overload a method group binds to (CS0123).
+            steps.Insert(0, new UndoStep(null, ur => Save((o, m, a) => ur.AddUndoMethod(o, m, a))));
+            steps.Add(new UndoStep(ur => Save((o, m, a) => ur.AddDoMethod(o, m, a)), null));
         }
 
         private static void Commit(EditorUndoRedoManager undo, List<UndoStep> steps, GodotObject? context, string name)
