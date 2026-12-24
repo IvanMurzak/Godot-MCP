@@ -17,7 +17,8 @@
     (matches ../Godot-MCP.csproj). The .NET SDK package is published to
     nuget.org and restores on any runner; the installed Godot binary
     (4.3/4.4/4.5) drives the actual build-solutions compile via its own
-    bundled GodotSharp, so a single floor pin works across the whole matrix.
+    bundled GodotSharp, so a single floor pin works across the whole matrix
+    (the non-gating pre-release leg rewrites it, to compile against that GodotSharp).
 
     EXCLUDED from ../Godot-MCP.sln so the existing dotnet build (.NET 8) CI
     gate is unaffected — this project is only ever built by the Godot editor.

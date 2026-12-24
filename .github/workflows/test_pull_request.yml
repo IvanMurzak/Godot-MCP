@@ -309,10 +309,11 @@ jobs:
 
   # (c-pre) The newest Godot pre-release, NON-GATING: a failure is a warning on a green check, so it never blocks a
   #         merge, and release.yml has no such leg. Move the version with each 4.9 pre-release; when 4.9 is stable,
-  #         replace this with ordinary gating 4.9 legs here and in release.yml. Skipped on a dispatched run, as (c').
+  #         replace this with ordinary gating 4.9 legs here and in release.yml. Skipped on a dispatched run, as (c'),
+  #         and on a `train/` PR: there the chain record would fail the job when the pre-release cannot be restored.
   prerelease-godot-4-9:
     needs: changes
-    if: ${{ !cancelled() && github.event_name != 'workflow_dispatch' && needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && github.event_name != 'workflow_dispatch' && needs.changes.outputs.docs_only != 'true' && !contains(join(github.event.pull_request.labels.*.name, ' '), 'train/') }}
     uses: ./.github/workflows/test_godot_plugin.yml
     with:
       godotVersion: "4.9.0-dev.1"

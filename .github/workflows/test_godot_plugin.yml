@@ -140,6 +140,7 @@ jobs:
       - name: Setup Godot ${{ inputs.godotVersion }} (mono)
         id: setup_godot
         continue-on-error: ${{ inputs.preRelease }}
+        timeout-minutes: ${{ inputs.preRelease && 2 || 15 }}
         uses: chickensoft-games/setup-godot@v2
         with:
           version: ${{ inputs.godotVersion }}
@@ -147,6 +148,9 @@ jobs:
           include-templates: false
 
       - name: Report Godot version
+        id: version
+        continue-on-error: ${{ inputs.preRelease }}
+        timeout-minutes: ${{ inputs.preRelease && 2 || 15 }}
         if: steps.setup_godot.outcome == 'success'
         shell: bash
         run: godot --version --headless
@@ -175,7 +179,7 @@ jobs:
       - name: Import the project (generate .godot layout)
         id: import
         continue-on-error: ${{ inputs.preRelease }}
-        timeout-minutes: ${{ inputs.preRelease && 4 || 15 }}
+        timeout-minutes: ${{ inputs.preRelease && 2 || 15 }}
         shell: bash
         run: |
           set -uo pipefail
@@ -193,7 +197,7 @@ jobs:
       - name: Build C# (addon compiles into the project assembly)
         id: build
         continue-on-error: ${{ inputs.preRelease }}
-        timeout-minutes: ${{ inputs.preRelease && 4 || 15 }}
+        timeout-minutes: ${{ inputs.preRelease && 2 || 15 }}
         shell: bash
         run: |
           set -euo pipefail
@@ -224,7 +228,7 @@ jobs:
         id: boot
         if: steps.build.outcome == 'success'
         continue-on-error: ${{ inputs.preRelease }}
-        timeout-minutes: ${{ inputs.preRelease && 4 || 15 }}
+        timeout-minutes: ${{ inputs.preRelease && 2 || 15 }}
         shell: bash
         run: |
           set -euo pipefail
@@ -266,7 +270,7 @@ jobs:
         if: inputs.preRelease && contains(steps.*.outcome, 'failure')
         shell: bash
         run: |
-          msg="The addon failed on the Godot ${{ inputs.godotVersion }} pre-release (setup: ${{ steps.setup_godot.outcome }}, import: ${{ steps.import.outcome }}, build: ${{ steps.build.outcome }}, editor boot: ${{ steps.boot.outcome }}). It does not block this pull request; the logs are in the run's artifacts."
+          msg="The addon failed on the Godot ${{ inputs.godotVersion }} pre-release (setup: ${{ steps.setup_godot.outcome }}, start: ${{ steps.version.outcome }}, import: ${{ steps.import.outcome }}, build: ${{ steps.build.outcome }}, editor boot: ${{ steps.boot.outcome }}). It does not block this pull request; the logs are in the run's artifacts."
           echo "::warning title=Godot ${{ inputs.godotVersion }} (non-gating)::${msg}"
           echo "⚠️ ${msg}" >> "$GITHUB_STEP_SUMMARY"
 
