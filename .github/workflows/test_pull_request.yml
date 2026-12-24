@@ -13,6 +13,7 @@
 #   (c) the godot_mcp addon-load smoke across Godot 4.3 / 4.4 / 4.5 / 4.6 / 4.7
 #       (mono) via the reusable test_godot_plugin.yml, plus 4.8 on a net10.0 testbed only
 #       (Godot 4.8's C# needs .NET 10: its GodotSharp packages target net10.0 alone)
+#       and a non-gating leg on the current 4.9 pre-release (a failure there is a warning)
 #   (e) the from-scratch terminal-install E2E across the same Godot matrix
 #       (test_cli_e2e_install.yml) — MUST stay in lockstep with release.yml's
 #       e2e-install legs so a green PR can never produce a red release gate.
@@ -305,6 +306,18 @@ jobs:
     with:
       godotVersion: "4.8.0"
       targetFramework: "net10.0"
+
+  # (c-pre) The newest Godot pre-release, NON-GATING: a failure is a warning on a green check, so it never blocks a
+  #         merge, and release.yml has no such leg. Move the version with each 4.9 pre-release; when 4.9 is stable,
+  #         replace this with ordinary gating 4.9 legs here and in release.yml. Skipped on a dispatched run, as (c').
+  prerelease-godot-4-9:
+    needs: changes
+    if: ${{ !cancelled() && github.event_name != 'workflow_dispatch' && needs.changes.outputs.docs_only != 'true' }}
+    uses: ./.github/workflows/test_godot_plugin.yml
+    with:
+      godotVersion: "4.9.0-dev.1"
+      targetFramework: "net10.0"
+      preRelease: true
 
   # (f) the in-session-rebuild dock-survival guard across the Godot engine matrix
   #     (mono) via the reusable test_godot_dock_reload.yml — boots a headless editor
