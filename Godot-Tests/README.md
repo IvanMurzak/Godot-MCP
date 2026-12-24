@@ -21,8 +21,8 @@ external checkout or junction.
 
 ## How CI uses it
 
-`.github/workflows/test_godot_plugin.yml` (reusable, inputs `godotVersion` and optional
-`targetFramework`, default `net8.0`):
+`.github/workflows/test_godot_plugin.yml` (reusable, inputs `godotVersion`, optional
+`targetFramework`, default `net8.0`, and optional `preRelease`):
 
 1. installs the requested Godot **mono** binary + .NET 8 (+ .NET 10 for a `net10.0` leg, which
    sets `GodotMcpTestTargetFramework` so the project, as a user's may, targets `net10.0`),
@@ -38,8 +38,12 @@ external checkout or junction.
    and **fails the job** unless `[Godot-MCP] plugin loaded` appears with no
    `FileNotFoundException` / addon-load exception.
 
+With `preRelease: true` the leg does not gate: it builds with that version's `Godot.NET.Sdk` instead of the
+4.3.0 floor, and a failure or a hang is a warning on a green check.
+
 `.github/workflows/test_pull_request.yml` fans this out once per matrix version, plus a
-`net10.0` leg on the newest Godot (`net10-godot-*`, and `net10-runtime-harness-*` for the harness below),
+`net10.0` leg on the newest Godot (`net10-godot-*`, and `net10-runtime-harness-*` for the harness below) and a
+non-gating leg on the newest pre-release (`prerelease-godot-*`),
 alongside the `dotnet build (.NET 8)` + xUnit job and the `godot-mcp-cli` node
 tests. The live matrix only runs in the PR's own GitHub CI run (the runners
 download Godot).
