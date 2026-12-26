@@ -44,7 +44,7 @@ describe('parseGodotString', () => {
   ])('%s', (raw, expected) => expect(parseGodotString(raw)).toBe(expected));
 });
 
-// Each expectation was checked with Godot 4.3 (.NET), whose rule is get_csharp_project_name in path_utils.cpp.
+// Godot's rule is get_csharp_project_name (modules/mono/utils/path_utils.cpp); tried with the 4.3 .NET editor.
 describe('godotAssemblyName', () => {
   it('takes project/assembly_name as it is', () => {
     expect(godotAssemblyName(godot('project/assembly_name="My Game"'))).toEqual({ name: 'My Game', line: 9 });

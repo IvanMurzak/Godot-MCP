@@ -105,8 +105,8 @@ export function assemblyNameWarning(projectPath: string, csprojPath: string, pla
     } else {
       fix = `in ${godotFile}, add ${setting} to the [dotnet] section (add the section if there is none) and restart the editor`;
     }
-    return `${source}, but ${csproj} builds "${built.name}". Godot will not find the assembly, so no C# of the project loads, `
-      + `the Godot-MCP addon included. To fix it: ${fix}.`;
+    return `${source}, but ${csproj} builds "${built.name}". Godot loads "${wanted.name}.dll", which the project does not build, `
+      + `so none of its C# loads (or only an old build of it), the Godot-MCP addon included. To fix it: ${fix}.`;
   } catch {
     return null; // an unreadable file is reported by the step that needs it
   }
