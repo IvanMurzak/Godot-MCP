@@ -80,7 +80,8 @@ export class CloudSignIn {
 
     const machineStore = openMachineStore();
     const machine = machineStore.readState();
-    return this.readStore(machineStore, machine.status === 'ok' ? machine.credentials.serverTarget : undefined, hubUrl);
+    if (machine.status === 'missing') return undefined;
+    return this.readStore(machineStore, machine.status === 'ok' ? machine.credentials.serverTarget : hubUrl, hubUrl);
   }
 
   /**

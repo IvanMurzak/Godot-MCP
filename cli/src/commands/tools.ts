@@ -18,7 +18,7 @@ import {
   type ListToolsResult,
   type ToolInfo,
 } from '../lib/list-tools.js';
-import { connectionHint, ensureFailureExit } from './run-tool-builder.js';
+import { connectionHint, ensureFailureExit, withHint } from './run-tool-builder.js';
 
 interface ToolsCliOptions {
   path?: string;
@@ -61,10 +61,8 @@ export const toolsCommand = addFormatOption(
   let tools: ToolInfo[] | undefined;
   let source: 'editor' | 'cache' | 'built-in' = 'editor';
   // A running editor is asked first (the list changes when tools are added); the cache serves a closed editor.
-  const failureText = (failure: Extract<ListToolsResult, { kind: 'failure' }>): string => {
-    const hint = connectionHint(failure, conn, conn.url, projectPath);
-    return hint ? `${failure.message} ${hint}` : failure.message;
-  };
+  const failureText = (failure: Extract<ListToolsResult, { kind: 'failure' }>): string =>
+    withHint(failure.message, connectionHint(failure, conn, conn.url, projectPath));
   let live = await sendAndRenew(conn, (token) => listToolsLive(conn.url, token, 5_000));
   if (live.kind === 'failure' && cache && !options.refresh) {
     tools = cache.tools;

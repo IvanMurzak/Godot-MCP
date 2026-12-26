@@ -231,6 +231,11 @@ export function connectionHint(failure: { reason: string; httpStatus?: number },
   return failure.reason === 'connection-refused' || failure.reason === 'unreachable' ? conn.tokenWithheld : undefined;
 }
 
+/** `message` and what to do about it, as two sentences. */
+export function withHint(message: string, hint: string | undefined): string {
+  return hint ? `${message}${/[.!?]$/.test(message) ? '' : '.'} ${hint}` : message;
+}
+
 function toolErrorMessage(data: unknown, toolName: string): string {
   const response = data as { content?: Array<{ type?: string; text?: string }>; error?: unknown; message?: unknown };
   const text = (response.content ?? []).filter((c) => c?.type === 'text' && typeof c.text === 'string').map((c) => c.text).join('\n');
@@ -268,7 +273,7 @@ function handleFailure(failure: RunToolFailure, output: CommandOutput<string>, c
     process.exit(mapped.exitCode);
   }
 
-  const message = `${buildFailureMessage(failure, ctx)}${ctx.connectionHint ? ` ${ctx.connectionHint}` : ''}`;
+  const message = withHint(buildFailureMessage(failure, ctx), ctx.connectionHint);
   if (output.machine) return output.finish(mapped.exitCode, null, [{ code: mapped.code, message }]);
   if (ctx.raw) process.stderr.write(message + '\n');
   else ui.error(`Failed to call ${ctx.errorNoun}: ${message}`);

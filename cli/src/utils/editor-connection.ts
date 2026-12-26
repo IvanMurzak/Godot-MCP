@@ -163,7 +163,9 @@ export function readProjectConnection(projectPath: string): ProjectConnection {
   // The files' own mode: neither GODOT_MCP_CONNECTION_MODE nor `--mode` changes which server the `.env` token is for.
   const tokenServer = fileMode === 'Custom'
     ? remoteHost
-    : ensureMcpHubPath(envFile[ENV_CLOUD_URL] ?? (fileHost !== undefined && !isLocalhostUrl(fileHost) ? fileHost : DEFAULT_CLOUD_BASE_URL));
+    : envFile[ENV_CLOUD_URL] === undefined && fileHost !== undefined && !isLocalhostUrl(fileHost)
+      ? fileHost
+      : ensureMcpHubPath(envFile[ENV_CLOUD_URL] ?? DEFAULT_CLOUD_BASE_URL);
   return {
     mode,
     cloudUrl: ensureMcpHubPath(cloudBase),

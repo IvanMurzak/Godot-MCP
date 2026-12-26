@@ -12,7 +12,7 @@ import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../ut
 import { CSHARP_EXEC_TOOL, DEFAULT_EXEC_TIMEOUT_MS, execCode, readToolResponse } from '../lib/exec.js';
 import { classifyToolFailure } from '@baizor/gamedev-cli-core';
 import { runTool } from '../lib/run-tool.js';
-import { buildFailureMessage, connectionHint, ensureFailureExit } from './run-tool-builder.js';
+import { buildFailureMessage, connectionHint, ensureFailureExit, withHint } from './run-tool-builder.js';
 
 interface ExecCliOptions {
   path?: string;
@@ -103,8 +103,7 @@ export const execCommand = addFormatOption(new Command('exec')
       const failed = result.toolFailure && result.toolFailure.reason !== 'http-error'
         ? buildFailureMessage(result.toolFailure, { toolName: CSHARP_EXEC_TOOL, endpoint: result.toolFailure.endpoint, raw: false, timeoutMs, errorNoun: 'tool' })
         : result.message;
-      const hint = result.toolFailure && connectionHint(result.toolFailure, conn, result.baseUrl ?? conn.url, projectPath);
-      const message = hint ? `${failed} ${hint}` : failed;
+      const message = withHint(failed, result.toolFailure && connectionHint(result.toolFailure, conn, result.baseUrl ?? conn.url, projectPath));
       if (output.machine) output.finish(mapped.exitCode, result.toolFailure?.data ?? null, [{ code: mapped.code, message, httpStatus: mapped.httpStatus }]);
       if (options.raw && result.toolFailure?.data !== undefined) process.stdout.write(JSON.stringify(result.toolFailure.data));
       else ui.error(message);

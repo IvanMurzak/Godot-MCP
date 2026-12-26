@@ -36,6 +36,12 @@ describe('exec', () => {
     expect(w.presented).toEqual(['refresh-1']);
   });
 
+  it('a local server that refuses: the advised --url and --token work', async () => {
+    w.local.accepts = GIVEN;
+    expect((await exec()).envelope!.errors![0]!.message).toContain(`Unauthorized. Pass a valid token of this server: \`--url ${w.localUrl} --token <token>\``);
+    expect((await exec('--url', w.localUrl, '--token', GIVEN)).exitCode).toBe(0);
+  });
+
   it('a remote --url gets only its own token, and the refusal says so', async () => {
     w.envFile({ CONNECTION_MODE: 'Custom', TOKEN: LOCAL });
     const { output, exitCode } = await exec('--url', REMOTE);
@@ -87,6 +93,14 @@ describe.skipIf(process.platform === 'win32')('the request that asks the headles
     expect(w.local.paths).toContain('/api/system-tools/session-close');
     expect(w.got).toEqual({ local: [expected] });
     expect(fs.existsSync(path.join(w.dir, '.ai-game-dev', 'session.json'))).toBe(false); // it quit
+  });
+
+  it('open for another hub names the other server of a sign-in, and only when there is one', async () => {
+    w.local.accepts = 'none'; // the editor of the lease quits
+    const cloud = ['--mode', 'Cloud', '--cloud-url', REMOTE];
+    expect((await open(...cloud)).output).not.toContain('The stored sign-in is for');
+    w.signIn();
+    expect((await open(...cloud)).output).toContain('The stored sign-in is for https://ai-game.dev');
   });
 
   it('a lease that names a server on another machine gets no request', async () => {

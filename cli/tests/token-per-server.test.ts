@@ -50,8 +50,8 @@ describe.each(COMMANDS)('%s', (name, command) => {
     expect(w.got).toEqual({ remote: [GIVEN] });
   });
 
-  it('says which token was left out, and its advice works', async () => {
-    w.envFile(REMOTE_ENV);
+  it.each([['Custom mode', REMOTE_ENV], ['no mode', { HOST: REMOTE, TOKEN: PROJECT }]])('says which token was left out, and its advice works (%s)', async (_mode, envFile) => {
+    w.envFile(envFile);
     const { output } = await command();
     expect(output).toContain(`is for ${REMOTE}, so it was not sent to ${w.localUrl}`);
     expect(output).toContain(`--url ${w.localUrl} --token <token>`);

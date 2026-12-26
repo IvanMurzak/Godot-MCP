@@ -6,7 +6,8 @@ version; a version without a section here has no recorded CLI changes.
 ## Unreleased
 
 - **Every server gets its own token only** (DEV-997, DEV-991, DEV-981). The ai-game.dev sign-in goes only to the server that issued
-  it, no longer to any `GODOT_MCP_CLOUD_URL` or enrolled hub. A `GODOT_MCP_TOKEN` in the project's `.env` that is for a remote host
+  it, no longer to any `GODOT_MCP_CLOUD_URL` or enrolled hub. For another hub the commands and a plain `open` stop
+  (exit 6) and name the `login` that fits. A `GODOT_MCP_TOKEN` in the project's `.env` that is for a remote host
   no longer goes to the project's local server or to ai-game.dev, and now goes with a `--url` of the same server (same scheme, host
   and port, or both on this machine). `close` and `open` no longer send the token of a remote server or of the cloud to the headless
   editor they ask to quit. A `--token`, or `GODOT_MCP_TOKEN` in the environment, still goes to the server of the call. When a token was
