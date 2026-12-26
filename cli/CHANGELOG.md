@@ -17,7 +17,7 @@ version; a version without a section here has no recorded CLI changes.
   `tools` renew it once and ask again when the server answers 401; before, they failed until the token's expiry. On a read-only
   disk a token that is still valid is used, also in its last minute. The advice is now `godot-cli login --force`: `login` alone keeps
   the saved sign-in.
-- **A locked credential store no longer blocks a command for 75 s**: it waits 20 s in all, or its `--timeout` when that is shorter, and
+- **A locked credential store no longer blocks a command for 75 s**: it waits 40 s in all, or its `--timeout` when that is shorter, and
   not at all for a folder that is not writable. `wait-for-ready` waits 5 s and goes on
   asking; `setup-mcp` waits as before.
 - **Ctrl+C or a closed terminal during a renewal no longer signs the machine out** (DEV-982), `setup-mcp` included. The command first

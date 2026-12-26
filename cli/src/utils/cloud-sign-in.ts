@@ -23,11 +23,11 @@ import { renewalSignals } from './signal-hold.js';
 import * as ui from './ui.js';
 import { verbose } from './ui.js';
 
-/** How long one command waits in all for a locked credential store: longer than another process renews the sign-in (at most 15 s a request). */
-const STORE_WAIT_MS = 20_000;
+/** How long one command waits in all for a locked credential store: longer than another process renews the sign-in (two requests of at most 15 s). */
+const STORE_WAIT_MS = 40_000;
 
 /**
- * The time one command run may wait for locked credential stores: 20 s, or its `--timeout` when that is shorter, for all its
+ * The time one command run may wait for locked credential stores: 40 s, or its `--timeout` when that is shorter, for all its
  * sign-in reads and renewals together. After it gave up once it only tries, without waiting.
  */
 export class StoreWait {
