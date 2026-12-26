@@ -9,7 +9,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { assemblyNameWarning } from './assembly-name.js';
-import { buildProject, findProjectCsproj } from './build.js';
+import { buildProject } from './build.js';
+import { findProjectCsproj } from './project-csproj.js';
 import { GODOT_MCP_PLUGIN_PATH, parseEnabledPlugins, projectGodotPath } from '../utils/project-godot.js';
 import {
   ADDON_LOADED_MARKER,
@@ -157,7 +158,9 @@ export async function checkProject(options: CheckOptions): Promise<CheckResult> 
 
   // 2. C# build.
   let compileFailed = false;
-  const csprojPath = findProjectCsproj(ctx.projectPath, []);
+  const csprojWarnings: string[] = [];
+  const csprojPath = findProjectCsproj(ctx.projectPath, csprojWarnings);
+  diagnostics.push(...csprojWarnings.map((message): Diagnostic => ({ severity: 'warning', source: 'csharp', message })));
   if (csprojPath !== null) {
     progress('Building C# (dotnet build)...');
     const started = Date.now();

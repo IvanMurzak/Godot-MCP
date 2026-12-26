@@ -3,7 +3,7 @@ import { EventEmitter } from 'events';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { buildProject, findProjectCsproj } from '../src/lib/build.js';
+import { buildProject } from '../src/lib/build.js';
 import type { ProgressEvent } from '../src/lib/types.js';
 
 /**
@@ -54,38 +54,6 @@ function writeGodotProject(dir: string, opts: { csproj?: boolean | string[] } = 
     for (const name of opts.csproj) fs.writeFileSync(path.join(dir, name), '<Project />');
   }
 }
-
-describe('findProjectCsproj', () => {
-  let tmpDir: string;
-  beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'godot-build-csproj-'));
-  });
-  afterEach(() => {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  });
-
-  it('returns null when no csproj is present (GDScript-only)', () => {
-    writeGodotProject(tmpDir);
-    expect(findProjectCsproj(tmpDir, [])).toBeNull();
-  });
-
-  it('returns the single root csproj', () => {
-    writeGodotProject(tmpDir, { csproj: true });
-    expect(findProjectCsproj(tmpDir, [])).toBe(path.join(tmpDir, 'MyProject.csproj'));
-  });
-
-  it('picks the first alphabetically and warns when several csprojs exist', () => {
-    writeGodotProject(tmpDir, { csproj: ['Zeta.csproj', 'Alpha.csproj'] });
-    const warnings: string[] = [];
-    expect(findProjectCsproj(tmpDir, warnings)).toBe(path.join(tmpDir, 'Alpha.csproj'));
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain('Multiple .csproj');
-  });
-
-  it('returns null for a nonexistent directory', () => {
-    expect(findProjectCsproj(path.join(tmpDir, 'nope'), [])).toBeNull();
-  });
-});
 
 describe('buildProject', () => {
   let tmpDir: string;
