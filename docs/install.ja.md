@@ -70,6 +70,8 @@ Godot はプロジェクト内のすべての `.cs` ファイルをひとつの�
 [Godot-MCP] plugin loaded
 ```
 
+この行もドックも表示されない場合は、`project.godot` の `[dotnet]` にある `project/assembly_name` が、`.csproj` がビルドするアセンブリの名前(`<AssemblyName>`、なければ `.csproj` を除いたファイル名)と同じか確認してください。異なると、Godot はプロジェクトの C# を一切読み込まず、メッセージも表示しません。`godot-cli check` が不一致と変更すべき行を示します。
+
 <a id="4-connect-an-ai-agent"></a>
 ## 4. AI エージェントを接続する
 

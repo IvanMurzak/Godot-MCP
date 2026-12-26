@@ -257,6 +257,7 @@ export const openCommand = new Command('open')
         process.exit(0);
       }
 
+      for (const warning of result.warnings) ui.warn(warning);
       verbose(`Resolved project path: ${path.resolve(result.projectPath)}`);
     },
   );

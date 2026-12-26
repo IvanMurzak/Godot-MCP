@@ -61,8 +61,8 @@ Or run any command without installing: `npx godot-cli install-plugin ./MyGodotPr
 - **`run-script <script> [args...]`** — Run a one-shot `SceneTree` GDScript (`godot --headless -s`); exit 0 only after `quit(0)`.
 - **`commands`** — Machine-readable manifest of every command, its arguments and options, and the exit codes (`--format json`).
 - **`tools [name]`** — The editor's AI tools (MCP `tools/list`; starts a headless editor when none answers, caches the list in `.ai-game-dev/tools.json`, git-ignored). Each tool is marked `[read-only]`, `[modifies]` or `[destructive]` from its MCP behaviour hints (`--format json` carries them as `annotations`). With a name: its description, behaviour hints, arguments and an example `run-tool` call. `--refresh` asks the editor again; `--no-start` uses the cache or the built-in list.
-- **`status [path]`** — Detect a running Godot editor for the project and probe MCP-server health.
-- **`wait-for-ready [path]`** — Poll the MCP server until it answers `ping`.
+- **`status [path]`** — Detect a running Godot editor for the project and probe its MCP server: ready, no editor connected, sign-in refused, or not reachable ([details](#what-status-reports)).
+- **`wait-for-ready [path]`** — Poll the MCP server until it answers `ping`; on a timeout, say what it last answered.
 - **`login [path]`** — Authenticate with the ai-game.dev cloud via the OAuth 2.1 device-authorization flow (RFC 8628) — opens a browser, then saves a cloud credential to the shared machine store (`~/.ai-game-dev/credentials.json`) the editor plugin auto-adopts. See the `login` section below for its `--project` / `--base-url` / `--force` / `--tools-only` / `--yes` flags.
 - **`setup-mcp <agent> [path]`** — Write the agent's MCP-client config pointing at the project-pinned `<host>/mcp/p/<pin>` URL (so the agent routes to *this* project's editor). In Cloud mode the config carries this project's key (`Authorization: Bearer agd_pk_…`). Add `--no-pin` for the bare `<host>/mcp` URL, `--oauth` for a URL-only config, `--regenerate-key` to replace the key.
 - **`setup-skills <agent> [path]`** — Write the `godot-cli` agent skill (cold-start workflow, RQL recipes, exit codes) and `ai-game-dev-app` under the agent's skills path, offline. `--list` shows each agent's skills support.
@@ -80,6 +80,7 @@ Or run any command without installing: `npx godot-cli install-plugin ./MyGodotPr
 - The build is the same one `godot-cli build` runs: `dotnet build <project>.csproj --configuration Debug`.
 - **GDScript-only projects** (no `.csproj` at the root) are skipped automatically — there is nothing to compile.
 - The build runs **unconditionally** for C# projects; `dotnet build` is incremental, so an up-to-date project is a fast no-op. Pass `--no-build` to `open` to skip it (e.g. you already built, or want to open as fast as possible).
+- After the build, `open` and `build` **warn when Godot will not find the assembly**: `project/assembly_name` in `project.godot` (or, when it is not set, the project's name) must be the name the `.csproj` builds (its `<AssemblyName>`, else its file name). Otherwise Godot loads no C# of the project and says nothing. The warning names both and the line to change; `install-plugin` prints it too. A name the `.csproj` computes (a property, a condition, an import) is not judged.
 - If the build **fails**, `open` does **not** launch the editor (launching would just reproduce the disable-addon failure); the error is surfaced instead.
 
 ### Editor resolution (`open`)
@@ -156,7 +157,7 @@ Exit codes are shared with `unity-mcp-cli` and `unreal-mcp-cli` (`godot-cli comm
 | 1 | Generic or unclassified error; also a run interrupted by Ctrl+C / SIGTERM (the Godot process tree is killed) |
 | 2 | Usage error: unknown command or option, bad flag value or argument, an unknown tool (`NOT_FOUND`) (`--help` / `--version` exit 0) |
 | 6 | The command ran and failed: the tool returned an error, script or compilation errors, no test verdict, refused credentials |
-| 7 | The editor or MCP server is unreachable (also HTTP 502) |
+| 7 | The editor or MCP server is unreachable (also HTTP 502; for `status` also a server that answers with another error) |
 | 8 | Tests ran and at least one failed (a suite-level setup/teardown failure counts) |
 | 14 | Timeout (also HTTP 408 / 504) |
 | 17 | The server is busy (HTTP 503 / 429); the call was not executed |
@@ -178,6 +179,19 @@ Exit codes are shared with `unity-mcp-cli` and `unreal-mcp-cli` (`godot-cli comm
 | Busy and did not run the call (reloading, rate-limited, another CLI call holds the editor); retry later | 503, 429 | `17` | `BUSY` |
 | Anything else (the call was aborted, an unexpected error) | — | `1` | `ERROR` |
 
+<a id="what-status-reports"></a>
+**`status`** asks the MCP server for a `ping`, which the connected editor answers, and tells the cases apart (`data.server.state`; `data.server.reachable` is true whenever the server answered, `data.server.httpStatus` is its status):
+
+| `state` | Meaning | `reachable` | Exit | `errors[].code` |
+|---|---|---|---|---|
+| `ready` | An editor is connected and answers | `true` | `0` | — |
+| `no-editor` | The server is fine, no Godot editor is connected to it: open the project, or check the AI Game Developer dock (no dock: `check` says why the addon does not load) | `true` | `7` | `NO_EDITOR_CONNECTED` |
+| `sign-in-refused` | HTTP 401 / 403: sign in with `login --force`, or check the token | `true` | `6` | `NOT_AUTHENTICATED` |
+| `server-error` | Any other HTTP error: a busy server, a proxy, a URL that is not the MCP server (also when it answers 200 without a `ping` result) | `true` | `7` | `SERVER_ERROR` |
+| `unreachable` | No answer: connection refused, host not found, timed out | `false` | `7` | `UNREACHABLE` |
+
+`wait-for-ready` keeps waiting in all of them; on a timeout (exit `14`, `TIMEOUT`) its message and `data.server` carry the last one.
+
 `--format text|json|ndjson` (default `text`) is accepted by `run-tool`, `run-system-tool`, `exec`, `status`, `wait-for-ready`, `check`, `import`, `test`, `export`, `run-script` and `commands`. `json` prints exactly one envelope on stdout:
 
 ```json
@@ -186,7 +200,7 @@ Exit codes are shared with `unity-mcp-cli` and `unreal-mcp-cli` (`godot-cli comm
   "warnings": [] }
 ```
 
-`ndjson` prints events on stderr, one JSON object per line (`{"type":"progress","command":…,"message":…}`, and every other line as `{"type":"log","command":…,"level":"info|error","message":…}`), and the envelope as one line on stdout. In both, logs, spinners and headings go to stderr without colour. Error codes: `USAGE`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`, `BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `COMPILATION_FAILED`, `SCRIPT_ERRORS`, `IMPORT_FAILED`, `PROJECT_OPEN`, `NOT_FOUND`, `EXPORT_FAILED`, `NOT_AUTHENTICATED`, `CLOUD_PROJECT`, `ERROR`. `--raw` keeps working as before.
+`ndjson` prints events on stderr, one JSON object per line (`{"type":"progress","command":…,"message":…}`, and every other line as `{"type":"log","command":…,"level":"info|error","message":…}`), and the envelope as one line on stdout. In both, logs, spinners and headings go to stderr without colour. Error codes: `USAGE`, `TOOL_FAILED`, `UNREACHABLE`, `NO_EDITOR_CONNECTED`, `SERVER_ERROR`, `TIMEOUT`, `BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `COMPILATION_FAILED`, `SCRIPT_ERRORS`, `IMPORT_FAILED`, `PROJECT_OPEN`, `NOT_FOUND`, `EXPORT_FAILED`, `NOT_AUTHENTICATED`, `CLOUD_PROJECT`, `ERROR`. `--raw` keeps working as before.
 
 ## Headless commands (`check`, `import`, `test`, `export`, `run-script`)
 
@@ -200,7 +214,7 @@ godot-cli export "Windows Desktop" build/game.exe
 godot-cli run-script tools/migrate.gd -- --dry-run
 ```
 
-- **`check [path] [--strict] [--include-addons]`** runs four separate processes (a single cold `--build-solutions --quit` crashes on C# `[Tool]` plugins): `--headless --import`; `dotnet build` for a C# project (errors as `file(line,col): error CS…`); `--headless --editor --quit`, which must print `[Godot-MCP] plugin loaded` when the addon is enabled; and a GDScript pass that loads every `.gd` under `res://` (`res://addons/` only with `--include-addons`) and reports parse errors as `res://file:line`. `--strict` also fails on GDScript warnings (the project's Warn-level warnings raised to errors in memory, never saved) and C# `CS` warnings. Engine messages (a plugin's runtime warnings, for example) are listed as warnings and never fail the check.
+- **`check [path] [--strict] [--include-addons]`** runs four separate processes (a single cold `--build-solutions --quit` crashes on C# `[Tool]` plugins): `--headless --import`; `dotnet build` for a C# project (errors as `file(line,col): error CS…`); `--headless --editor --quit`, which must print `[Godot-MCP] plugin loaded` when the addon is enabled (when it does not and the assembly names differ, the error says so and names the line to change); and a GDScript pass that loads every `.gd` under `res://` (`res://addons/` only with `--include-addons`) and reports parse errors as `res://file:line`. `--strict` also fails on GDScript warnings (the project's Warn-level warnings raised to errors in memory, never saved) and C# `CS` warnings. Engine messages (a plugin's runtime warnings, for example) are listed as warnings and never fail the check.
 - **`import [path]`** fails on script errors (`SCRIPT_ERRORS`) and on resources that fail to import (`IMPORT_FAILED`).
 - **`test [path]`** finds GUT (`addons/gut`) or gdUnit4 (`addons/gdUnit4`), imports the project (`--no-import` skips it), and runs the runner's command-line script with a JUnit report (`-gjunit_xml_file`, or gdUnit4 `-rd`; gdUnit4 runs with `--ignoreHeadlessMode -c`). Exit 0 when all tests pass, 8 on failures, 6 (`NO_TESTS_RAN`) when no test ran (none found, or every one skipped: nothing was verified; the message echoes `--dir` and `--filter`), 6 (`TEST_RUN_ERROR`) when there is no report or a test script failed to load (its tests are missing from the report, so it must not pass), 6 (`NOT_FOUND`) with an install hint when no runner is installed. `--runner gut|gdunit4`, `--dir <dir>` (repeatable; default `res://test`, `res://tests`, or GUT's `.gutconfig.json`), `--filter <text>` (test scripts whose file name contains it), `--output <file>` (copy the JUnit XML), `--format text|json|ndjson|github`.
 - **`export <preset> <output> [--debug|--pack]`** checks that `export_presets.cfg` has the preset and that the export templates for the editor's version are installed (unless `--pack` or the preset names its own template), runs `--export-release|--export-debug|--export-pack`, and fails (`EXPORT_FAILED`) unless the output file exists, is not empty and was written by this run, and the log has no export errors (Godot writes the executable and exits 0 even when, say, the C# publish failed for want of a `.sln`). No Godot 4 .NET editor exports to Web, so for a `platform="Web"` preset run from a .NET editor it uses the standard (non-.NET) editor of the same version instead: an official, unrenamed build (`Godot_v4.5.1-stable_win64[_console].exe`, `Godot_v4.5.1-stable_linux.x86_64`; archives do not count) beside the .NET editor's folder, on `PATH` or in the usual install folders (`data.editor` names it). macOS `.app` builds are never found: pass the standard editor with `--editor-path`. A Web preset fails before the export runs when the project has C# besides `addons/godot_mcp/` (`EXPORT_FAILED`: Godot 4 cannot export C# to Web), and, from a .NET editor, when there is no standard editor (`NOT_FOUND`: pass it with `--editor-path`).

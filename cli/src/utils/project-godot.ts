@@ -147,3 +147,85 @@ function writeEnabledArray(text: string, paths: string[]): string {
 
   return lines.join('\n');
 }
+
+/** One `key=value` of a `project.godot`: the value as written, and the 1-based line its key is on. */
+export interface ProjectSetting {
+  raw: string;
+  line: number;
+}
+
+/**
+ * Every setting of a `project.godot` body by its full name (`dotnet/project/assembly_name`), the last one winning as in
+ * Godot. Follows strings, brackets and `;` comments, so text inside a multi-line value is never read as a setting.
+ * Pure.
+ */
+export function readProjectSettings(text: string): Map<string, ProjectSetting> {
+  const settings = new Map<string, ProjectSetting>();
+  let section = '';
+  let pos = 0;
+
+  while (pos < text.length) {
+    const c = text[pos];
+    if (/[\s\uFEFF]/.test(c)) {
+      pos++;
+    } else if (c === ';') {
+      const lineEnd = text.indexOf('\n', pos);
+      if (lineEnd === -1) break;
+      pos = lineEnd;
+    } else if (c === '[') {
+      const close = text.indexOf(']', pos);
+      if (close === -1) break;
+      section = text.slice(pos + 1, close).trim();
+      pos = close + 1;
+    } else {
+      const equals = text.indexOf('=', pos);
+      if (equals === -1) break;
+      const key = text.slice(pos, equals).replace(/\s+/g, '');
+      const line = text.slice(0, pos).split('\n').length;
+      const end = endOfValue(text, equals + 1);
+      settings.set(section === '' ? key : `${section}/${key}`, { raw: text.slice(equals + 1, end).trim(), line });
+      pos = end;
+    }
+  }
+  return settings;
+}
+
+/** Where the value starting at `from` ends: the line end or a comment, outside strings and brackets. */
+function endOfValue(text: string, from: number): number {
+  let depth = 0;
+  let inString = false;
+  for (let i = from; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      if (c === '\\') i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (depth <= 0 && (c === '\n' || c === ';')) return i;
+  }
+  return text.length;
+}
+
+/** The text of a quoted Godot value (`"…"` or `&"…"`), or null when `raw` is something else. Pure. */
+export function parseGodotString(raw: string): string | null {
+  const match = /^&?"((?:[^"\\]|\\[\s\S])*)"$/.exec(raw);
+  if (!match) return null;
+  const control: Record<string, string> = { b: '\b', t: '\t', n: '\n', f: '\f', r: '\r' };
+  return match[1].replace(/\\(?:u([0-9a-fA-F]{4})|U([0-9a-fA-F]{6})|([\s\S]))/g, (whole, u4?: string, u6?: string, char?: string) => {
+    if (char !== undefined) return control[char] ?? char;
+    const code = parseInt((u4 ?? u6)!, 16);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
+}
+
+/**
+ * Escape a string for embedding inside a double-quoted Godot `ConfigFile`
+ * value (the `project.godot` format): backslash -> `\\` and double-quote ->
+ * `\"`. Without this, a name containing `"` or `\` produces a `project.godot`
+ * Godot cannot parse — or, worse, lets a crafted name inject arbitrary config
+ * keys. Pure. Exported for unit tests.
+ */
+export function escapeGodotConfigString(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}

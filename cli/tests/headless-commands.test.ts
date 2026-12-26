@@ -141,6 +141,26 @@ describe('checkProject', () => {
     expect(await checkProject({ projectPath: project, timeoutMs: 60_000, deps: loaded.deps })).toMatchObject({ kind: 'success', addon: { loaded: true } });
   });
 
+  it('names an assembly name mismatch: the cause of an addon that did not load, a warning otherwise', async () => {
+    const write = (plugins: string) => fs.writeFileSync(path.join(project, 'project.godot'), `[dotnet]\n\nproject/assembly_name="My Game"\n${plugins}`);
+    fs.writeFileSync(path.join(project, 'MyGame.csproj'), '<Project/>');
+    fs.mkdirSync(path.join(project, 'addons', 'godot_mcp'), { recursive: true });
+    fs.writeFileSync(path.join(project, 'addons', 'godot_mcp', 'plugin.cfg'), '[plugin]\n');
+    const { deps } = fakeDeps((o) => (has(o, '-s') ? { output: BANNER + checkDone() } : {}));
+    const line = 'change line 3 to project/assembly_name="MyGame"';
+
+    write('\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/godot_mcp/plugin.cfg")\n');
+    const failed = await checkProject({ projectPath: project, timeoutMs: 60_000, deps, build: okBuild });
+    expect(failed).toMatchObject({ kind: 'failure', reason: 'script-errors' });
+    expect(failed.diagnostics).toEqual([expect.objectContaining({ severity: 'error', message: expect.stringMatching(/did not load .* Cause: /) })]);
+    expect(failed.diagnostics?.[0].message).toContain(line);
+
+    write('');
+    const passed = await checkProject({ projectPath: project, timeoutMs: 60_000, deps, build: okBuild, strict: true });
+    expect(passed.kind).toBe('success');
+    expect(passed.diagnostics).toEqual([{ severity: 'warning', source: 'csharp', message: expect.stringContaining(line) }]);
+  });
+
   it('fails on warnings only with --strict, and passes --strict to the checker', async () => {
     const warnLog = BANNER + '[godot-cli] warnings-pass\nSCRIPT ERROR: Parse Error: unused var (Warning treated as error.)\n   at: GDScript::reload (res://w.gd:3)\n' + checkDone(0, 1);
     const lax = fakeDeps((o) => (has(o, '-s') ? { output: warnLog } : {}));

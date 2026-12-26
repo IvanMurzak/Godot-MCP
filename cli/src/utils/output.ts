@@ -27,6 +27,8 @@ export type ErrorCode =
   | 'USAGE'
   | 'TOOL_FAILED'
   | 'UNREACHABLE'
+  | 'NO_EDITOR_CONNECTED'
+  | 'SERVER_ERROR'
   | 'TIMEOUT'
   | 'BUSY'
   | 'AWAITING_INPUT'

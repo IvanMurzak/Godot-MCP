@@ -70,6 +70,8 @@ Godot 会把项目中的所有 `.cs` 文件编译成一个程序集，因此项�
 [Godot-MCP] plugin loaded
 ```
 
+没有出现这一行，也没有停靠面板？请检查 `project.godot` 中 `[dotnet]` 下的 `project/assembly_name` 是否就是 `.csproj` 构建出的程序集名称：即其中的 `<AssemblyName>`，没有时则为去掉 `.csproj` 的文件名。两者不一致时，Godot 不会加载项目的任何 C#，也不会显示任何消息；`godot-cli check` 会指出不一致之处以及需要修改的那一行。
+
 <a id="4-connect-an-ai-agent"></a>
 ## 4. 连接 AI 智能体
 

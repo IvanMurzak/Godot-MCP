@@ -222,6 +222,7 @@ export async function ensureEditor(options: EnsureEditorOptions): Promise<Ensure
     return { kind: 'failure', success: false, reason, ...(sessionReason ? { sessionReason } : {}), message: error.message + hint, error } as const;
   };
 
+  let buildWarnings: string[] = [];
   const beforeLaunch = async (projectRoot: string) => {
     options.onStatus?.('Building C# assembly...');
     let built: BuildProjectResult;
@@ -231,6 +232,7 @@ export async function ensureEditor(options: EnsureEditorOptions): Promise<Ensure
       throw new BuildFailedError(err instanceof Error ? err : new Error(String(err)));
     }
     if (built.kind === 'failure') throw new BuildFailedError(built.error);
+    buildWarnings = built.warnings;
   };
 
   const sessionOptions: GodotSessionOptions = { ...options, ...(options.build !== false ? { beforeLaunch } : {}) };
@@ -275,6 +277,8 @@ export async function ensureEditor(options: EnsureEditorOptions): Promise<Ensure
       }
     }
     const notReady = sessionError?.reason === 'exited' || sessionError?.reason === 'not-ready';
+    // What the build warned about (e.g. an assembly name Godot will not find) is the likely reason of a silent addon.
+    if (notReady) hint += buildWarnings.map((w) => `\n${w}`).join('');
     return fail(notReady ? 'not-ready' : 'launch-failed', err, hint);
   }
 }

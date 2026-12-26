@@ -21,6 +21,7 @@ import {
   assertTrustedDownloadUrl,
 } from '../utils/addon-source.js';
 import { parseZip, type ZipEntry } from '../utils/unzip.js';
+import { assemblyNameWarning } from './assembly-name.js';
 import { emitProgress } from './progress.js';
 import { requireGodotProject } from './validation.js';
 import type {
@@ -99,6 +100,11 @@ export async function installPlugin(opts: InstallPluginOptions): Promise<Install
         manifestPath: projectGodotPath,
       });
     }
+
+    // After both files are written, so the line number it names is the one the user finds. Never edited here: which of
+    // the two names is the intended one is the user's call.
+    const mismatch = csproj.csprojPath !== undefined ? assemblyNameWarning(projectPath, csproj.csprojPath) : null;
+    if (mismatch !== null) warnings.push(mismatch);
 
     emitProgress(opts.onProgress, { phase: 'done', message: 'godot_mcp addon installed.' });
 

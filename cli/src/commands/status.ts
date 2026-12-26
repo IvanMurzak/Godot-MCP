@@ -4,7 +4,7 @@ import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath } from '../utils/connection.js';
 import { connectionForCommand } from '../utils/editor-connection.js';
 import { findGodotProcess } from '../utils/godot-process.js';
-import { probe } from '../utils/probe.js';
+import { describeProbeFailure, probe, probeHeaders, probeServerData } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 
@@ -25,17 +25,15 @@ export const statusCommand = addFormatOption(
     .option('--token <token>', 'Bearer token override (defaults to GODOT_MCP_TOKEN)')
     .option('--timeout <ms>', 'Probe timeout in milliseconds (default: 5000)', '5000'),
 ).action(async (positionalPath: string | undefined, options: StatusOptions) => {
-  const output = new CommandOutput('status', parseFormat(options.format));
+  // Explicitly typed: `finish` returns `never`, which narrows only through a declared type.
+  const output: CommandOutput = new CommandOutput('status', parseFormat(options.format));
   const timeoutMs = parseIntFlag(options.timeout, '--timeout');
   const projectPath = resolveAndValidateProjectPath(positionalPath, options);
   // The server the project's editor serves: its mode decides (Cloud with the sign-in; never signed in: the local one).
   const conn = await connectionForCommand(output, projectPath, options);
   const { url: serverUrl, token } = conn;
 
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
+  const headers = probeHeaders(token);
 
   ui.heading('Godot-MCP Status');
   ui.label('Project', projectPath);
@@ -59,8 +57,11 @@ export const statusCommand = addFormatOption(
   if (result.ok) {
     spinner.success('Connected');
     verbose(`Server response: ${JSON.stringify(result.data)}`);
+  } else if (result.state === 'no-editor') {
+    spinner.warning('Running, no Godot editor connected');
   } else {
-    spinner.error(`Not available (${result.reason})`);
+    const what = { 'unreachable': 'Not available', 'sign-in-refused': 'Sign-in refused', 'server-error': 'Answered with an error' };
+    spinner.error(`${what[result.state]} (${result.reason})`);
   }
 
   ui.divider();
@@ -68,16 +69,13 @@ export const statusCommand = addFormatOption(
   const data = {
     projectPath,
     editor: { running: proc !== null, pid: proc?.pid ?? null },
-    server: { url: serverUrl, reachable: result.ok, ...(result.ok ? {} : { reason: result.reason }) },
+    server: probeServerData(serverUrl, result),
   };
   if (result.ok) {
     ui.success('MCP server is reachable — ready for tool calls');
     output.finish(ExitCode.Success, data);
   }
-  const message = proc
-    ? 'Godot is running but MCP server is not responding yet'
-    : 'Godot is not running and MCP server is not reachable';
-  if (proc) ui.warn(message);
-  else ui.error(message);
-  output.finish(ExitCode.Unreachable, data, [{ code: 'UNREACHABLE', message }]);
+  const { exitCode, error } = describeProbeFailure(result, conn, projectPath);
+  ui.error(error.message);
+  output.finish(exitCode, data, [error]);
 });

@@ -5,6 +5,22 @@ version; a version without a section here has no recorded CLI changes.
 
 ## Unreleased
 
+- **An assembly name that Godot will not find is named** (DEV-963). When `project/assembly_name` in `project.godot` (or, without
+  it, the project's name) differs from the assembly the `.csproj` builds, Godot loads none of the project's C#, the addon included,
+  and says nothing. `install-plugin`, `build`, `open` and an `update` of the addon now warn with both names, the file and the line to change;
+  `check` gives it as the cause of "The Godot-MCP addon did not load" (exit code unchanged), and `exec` / `open --headless` add it
+  when the editor they started does not answer. Nothing is edited for you, and a name the `.csproj` computes (a property, a
+  condition, an import) is not judged.
+- **`open` prints its warnings** (several `.csproj` files at the root, for example); it dropped them before.
+- **`status` says when the server is fine and only the editor is missing** (DEV-964). It printed "MCP server is not reachable"
+  (`HTTP 503`) for a running server with no Godot editor connected. It now tells apart no editor connected, a refused sign-in,
+  another HTTP error and a server that does not answer, each with what to do. In `--format json`, `data.server` has a new
+  `state` (and `httpStatus`), `server.reachable` is true whenever the server answered, and the error code is
+  `NO_EDITOR_CONNECTED`, `NOT_AUTHENTICATED` (exit 6, was 7), `SERVER_ERROR` or `UNREACHABLE`. `wait-for-ready` names the last
+  of these when it times out. A web page that answers 200 is no longer taken for a connected editor, and a token with a line break is
+  a usage error that does not print the token.
+- **`check --strict` lists the warnings that do not fail it** in `warnings` of `--format json` (NuGet's `NU…`, for example); it left them out.
+
 ## 0.48.0 - 2026-12-23
 
 - **`configure --enable-*` / `--disable-*` now change what the editor lists** (DEV-720). They wrote `.godot-mcp/features.json`,
