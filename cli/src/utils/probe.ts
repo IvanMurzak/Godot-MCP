@@ -2,6 +2,7 @@ import { classifyHttpFailure, describeErrorWithCause, networkFailureReason, serv
 import { verbose } from './ui.js';
 import type { EnvelopeError } from './output.js';
 import { ExitCode, type ExitCodeValue } from './exit-codes.js';
+import { renewSignInCommand } from './editor-connection.js';
 import { isLocalhostUrl } from './project-marker.js';
 
 export const PING_ENDPOINT = '/api/system-tools/ping';
@@ -122,15 +123,20 @@ export function probeServerData(url: string, result: ProbeResult): Record<string
   };
 }
 
+export interface ProbeFailureReport {
+  exitCode: ExitCodeValue;
+  error: EnvelopeError;
+}
+
 /**
  * What a failed ping means and what to do about it: the one source of this wording for `status` and `wait-for-ready`.
- * `loginCommand`: the sign-in to renew when the URL is the project's cloud hub (else the server wants its own token).
+ * `cloudProject`: the project whose cloud hub was asked, so its sign-in can be renewed (else the server wants its own token).
  */
-export function describeProbeFailure(failure: ProbeFailure, loginCommand?: string): { exitCode: ExitCodeValue; error: EnvelopeError } {
-  const { baseUrl, state, reason, httpStatus } = failure;
+export function describeProbeFailure(failure: ProbeFailure, cloudProject?: string): ProbeFailureReport {
+  const { baseUrl, state, reason, httpStatus = 0 } = failure;
   const answer = `${reason}${quotedServerText(failure.serverText)}`;
-  const describe = (exitCode: ExitCodeValue, code: EnvelopeError['code'], message: string): { exitCode: ExitCodeValue; error: EnvelopeError } =>
-    ({ exitCode, error: { code, message, ...(httpStatus !== undefined ? { httpStatus } : {}) } });
+  const describe = (exitCode: ExitCodeValue, code: EnvelopeError['code'], message: string): ProbeFailureReport =>
+    ({ exitCode, error: { code, message, ...(httpStatus ? { httpStatus } : {}) } });
 
   switch (state) {
     case 'no-editor':
@@ -140,13 +146,13 @@ export function describeProbeFailure(failure: ProbeFailure, loginCommand?: strin
     case 'sign-in-refused':
       return describe(ExitCode.CommandFailed, 'NOT_AUTHENTICATED',
         `The MCP server at ${baseUrl} is running, but it refused the sign-in (${answer}). `
-        + (loginCommand
-          ? `Run \`${loginCommand}\`. If you set a token yourself (--token, GODOT_MCP_TOKEN or the project's .env), check it.`
+        + (cloudProject !== undefined
+          ? `Run \`${renewSignInCommand(cloudProject)}\`. If you set a token yourself (--token, GODOT_MCP_TOKEN or the project's .env), check it.`
           : 'Pass the token of this server with --token or GODOT_MCP_TOKEN.'));
     case 'server-error':
       return describe(ExitCode.Unreachable, 'SERVER_ERROR',
         `The server at ${baseUrl} answered with an error (${answer}). `
-        + (httpStatus !== undefined && (httpStatus >= 500 || httpStatus === 408 || httpStatus === 429)
+        + (httpStatus >= 500 || httpStatus === 408 || httpStatus === 429
           ? 'It may be busy or restarting: try again in a minute.'
           : 'Check that this is the URL of the MCP server.'));
     case 'unreachable':

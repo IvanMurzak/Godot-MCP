@@ -108,10 +108,14 @@ describe('probe: why the ping failed', () => {
 describe('describeProbeFailure', () => {
   it('names the login command only for the cloud hub', async () => {
     const refused = await failure(401, json('invalid_token'));
-    const cloud = describeProbeFailure(refused, 'godot-cli login --force');
+    const cloud = describeProbeFailure(refused, home);
     expect(cloud).toMatchObject({ exitCode: 6, error: { code: 'NOT_AUTHENTICATED', httpStatus: 401 } });
     expect(cloud.error.message).toContain('HTTP 401: invalid_token');
     expect(cloud.error.message).toContain('`godot-cli login --force`');
+    const signedIn = path.join(home, 'Signed In');
+    fs.mkdirSync(path.join(signedIn, '.godot-mcp'), { recursive: true });
+    fs.writeFileSync(path.join(signedIn, '.godot-mcp', 'credentials.json'), '{}');
+    expect(describeProbeFailure(refused, signedIn).error.message).toContain(`\`godot-cli login --force --project "${signedIn}"\``);
     expect(describeProbeFailure(refused).error.message).toContain('--token');
     expect(describeProbeFailure(refused).error.message).not.toContain('login');
   });

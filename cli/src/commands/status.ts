@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath } from '../utils/connection.js';
-import { connectionForCommand, renewSignInCommand } from '../utils/editor-connection.js';
+import { connectionForCommand } from '../utils/editor-connection.js';
 import { findGodotProcess } from '../utils/godot-process.js';
 import { describeProbeFailure, probe, probeServerData } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
@@ -63,7 +63,8 @@ export const statusCommand = addFormatOption(
   } else if (result.state === 'no-editor') {
     spinner.warning('Running, no Godot editor connected');
   } else {
-    spinner.error(result.state === 'unreachable' ? `Not available (${result.reason})` : `Answered with an error (${result.reason})`);
+    const what = { 'unreachable': 'Not available', 'sign-in-refused': 'Sign-in refused', 'server-error': 'Answered with an error' };
+    spinner.error(`${what[result.state]} (${result.reason})`);
   }
 
   ui.divider();
@@ -77,7 +78,7 @@ export const statusCommand = addFormatOption(
     ui.success('MCP server is reachable — ready for tool calls');
     output.finish(ExitCode.Success, data);
   }
-  const { exitCode, error } = describeProbeFailure(result, conn.cloud ? renewSignInCommand(projectPath) : undefined);
+  const { exitCode, error } = describeProbeFailure(result, conn.cloud ? projectPath : undefined);
   ui.error(error.message);
   output.finish(exitCode, data, [error]);
 });
