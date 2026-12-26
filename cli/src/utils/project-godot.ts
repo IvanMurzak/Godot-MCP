@@ -159,28 +159,19 @@ export interface ProjectSetting {
  * Godot. Follows strings, brackets and `;` comments, so text inside a multi-line value is never read as a setting.
  * Pure.
  */
-export function readProjectSettings(projectGodotText: string): Map<string, ProjectSetting> {
-  const text = projectGodotText;
+export function readProjectSettings(text: string): Map<string, ProjectSetting> {
   const settings = new Map<string, ProjectSetting>();
   let section = '';
   let pos = 0;
-  let line = 1;
-  let countedTo = 0;
-  const lineAt = (offset: number): number => {
-    for (; countedTo < offset; countedTo++) if (text[countedTo] === '\n') line++;
-    return line;
-  };
-  const endOfLine = (from: number): number => {
-    const end = text.indexOf('\n', from);
-    return end === -1 ? text.length : end;
-  };
 
   while (pos < text.length) {
     const c = text[pos];
     if (/[\s\uFEFF]/.test(c)) {
       pos++;
     } else if (c === ';') {
-      pos = endOfLine(pos);
+      const lineEnd = text.indexOf('\n', pos);
+      if (lineEnd === -1) break;
+      pos = lineEnd;
     } else if (c === '[') {
       const close = text.indexOf(']', pos);
       if (close === -1) break;
@@ -190,9 +181,9 @@ export function readProjectSettings(projectGodotText: string): Map<string, Proje
       const equals = text.indexOf('=', pos);
       if (equals === -1) break;
       const key = text.slice(pos, equals).replace(/\s+/g, '');
-      const keyLine = lineAt(pos);
+      const line = text.slice(0, pos).split('\n').length;
       const end = endOfValue(text, equals + 1);
-      settings.set(section === '' ? key : `${section}/${key}`, { raw: text.slice(equals + 1, end).trim(), line: keyLine });
+      settings.set(section === '' ? key : `${section}/${key}`, { raw: text.slice(equals + 1, end).trim(), line });
       pos = end;
     }
   }
