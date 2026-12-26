@@ -56,16 +56,6 @@ export function withoutToken(text: string, token: string | undefined): string {
   return text.split(JSON.stringify(sent).slice(1, -1)).join('***').split(sent).join('***');
 }
 
-/** {@link probe} the server of `conn`. When it refuses a stored sign-in (401), renews that, keeps the new token in `conn` and asks again. */
-export async function probeAndRenew(conn: EditorConnection, timeoutMs: number): Promise<ProbeResult> {
-  const result = await probe(conn.url, probeHeaders(conn.token), timeoutMs);
-  if (result.ok || result.httpStatus !== 401) return result;
-  const token = await conn.renewToken?.();
-  if (!token) return result;
-  conn.token = token;
-  return probe(conn.url, probeHeaders(token), timeoutMs);
-}
-
 /**
  * Probe a Godot-MCP server's ping endpoint (`<base>/api/system-tools/ping`).
  * Returns a structured result. The `ping` tool is registered by the

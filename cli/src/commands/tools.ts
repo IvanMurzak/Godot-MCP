@@ -3,7 +3,7 @@ import { DEFAULT_SESSION_READY_TIMEOUT_MS } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { isGodotProject, resolveAndValidateProjectPath } from '../utils/connection.js';
-import { connectionForCommand } from '../utils/editor-connection.js';
+import { connectionForCommand, sendAndRenew } from '../utils/editor-connection.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
@@ -18,7 +18,7 @@ import {
   type ListToolsResult,
   type ToolInfo,
 } from '../lib/list-tools.js';
-import { callAndRenew, connectionHint, ensureFailureExit } from './run-tool-builder.js';
+import { connectionHint, ensureFailureExit } from './run-tool-builder.js';
 
 interface ToolsCliOptions {
   path?: string;
@@ -65,7 +65,7 @@ export const toolsCommand = addFormatOption(
     const hint = connectionHint(failure, conn, conn.url, projectPath);
     return hint ? `${failure.message} ${hint}` : failure.message;
   };
-  let live = await callAndRenew(conn, (token) => listToolsLive(conn.url, token, 5_000));
+  let live = await sendAndRenew(conn, (token) => listToolsLive(conn.url, token, 5_000));
   if (live.kind === 'failure' && cache && !options.refresh) {
     tools = cache.tools;
     source = 'cache';

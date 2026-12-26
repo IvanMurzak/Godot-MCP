@@ -2,9 +2,9 @@ import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath } from '../utils/connection.js';
-import { connectionForCommand } from '../utils/editor-connection.js';
+import { connectionForCommand, sendAndRenew } from '../utils/editor-connection.js';
 import { findGodotProcess } from '../utils/godot-process.js';
-import { describeProbeFailure, probeAndRenew, probeHeaders, probeServerData, withoutToken } from '../utils/probe.js';
+import { describeProbeFailure, probe, probeHeaders, probeServerData, withoutToken } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 
@@ -53,7 +53,7 @@ export const statusCommand = addFormatOption(
   ui.label('URL', serverUrl);
 
   const spinner = ui.startSpinner(`Probing ${serverUrl}...`);
-  const result = await probeAndRenew(conn, timeoutMs);
+  const result = await sendAndRenew(conn, (token) => probe(serverUrl, probeHeaders(token), timeoutMs));
   if (result.ok) {
     spinner.success('Connected');
     verbose(`Server response: ${withoutToken(JSON.stringify(result.data), conn.token)}`);

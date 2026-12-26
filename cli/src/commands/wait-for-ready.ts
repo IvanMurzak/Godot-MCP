@@ -2,8 +2,8 @@ import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath } from '../utils/connection.js';
-import { connectionForCommand } from '../utils/editor-connection.js';
-import { describeProbeFailure, probeAndRenew, probeHeaders, probeServerData, type ProbeFailure } from '../utils/probe.js';
+import { connectionForCommand, sendAndRenew } from '../utils/editor-connection.js';
+import { describeProbeFailure, probe, probeHeaders, probeServerData, type ProbeFailure } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 
@@ -62,7 +62,7 @@ export const waitForReadyCommand = addFormatOption(
     spinner.text = `Waiting for Godot editor and MCP server... (${remaining}s remaining)`;
 
     const probeTimeout = Math.min(intervalMs, MAX_PROBE_TIMEOUT_MS);
-    const result = await probeAndRenew(conn, probeTimeout);
+    const result = await sendAndRenew(conn, (token) => probe(serverUrl, probeHeaders(token), probeTimeout));
 
     if (result.ok) {
       const elapsedMs = Date.now() - startTime;

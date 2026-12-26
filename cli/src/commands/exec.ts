@@ -6,13 +6,13 @@ import { DEFAULT_SESSION_IDLE_SECONDS, DEFAULT_SESSION_READY_TIMEOUT_MS } from '
 import { resolveAndValidateProjectPath } from '../utils/connection.js';
 import { collect } from '../utils/input.js';
 import { ExitCode } from '../utils/exit-codes.js';
-import { connectionForCommand, resolveSessionConnection } from '../utils/editor-connection.js';
+import { connectionForCommand, sendAndRenew, resolveSessionConnection } from '../utils/editor-connection.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 import { CSHARP_EXEC_TOOL, DEFAULT_EXEC_TIMEOUT_MS, execCode, readToolResponse } from '../lib/exec.js';
 import { classifyToolFailure } from '@baizor/gamedev-cli-core';
 import { runTool } from '../lib/run-tool.js';
-import { buildFailureMessage, callAndRenew, connectionHint, ensureFailureExit } from './run-tool-builder.js';
+import { buildFailureMessage, connectionHint, ensureFailureExit } from './run-tool-builder.js';
 
 interface ExecCliOptions {
   path?: string;
@@ -85,7 +85,7 @@ export const execCommand = addFormatOption(new Command('exec')
       timeoutMs,
       // The cloud, or a non-local --url / GODOT_MCP_HOST: talk to that server and start nothing (a session is local only).
       ...(conn.cloud || !isLocalhostUrl(conn.url)
-        ? { remoteUrl: conn.url, token: conn.token, deps: { invoke: (call) => callAndRenew(conn, (token) => runTool({ ...call, token })) } }
+        ? { remoteUrl: conn.url, token: conn.token, deps: { invoke: (call) => sendAndRenew(conn, (token) => runTool({ ...call, token })) } }
         : resolveSessionConnection(projectPath, options)),
       ...(conn.localFallback ? { url: conn.url } : {}),
       ...(options.editorPath ? { editorPath: options.editorPath } : {}),

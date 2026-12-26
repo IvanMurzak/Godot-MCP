@@ -8,7 +8,7 @@ import {
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { isGodotProject, localProjectUrl, resolveAndValidateProjectPath } from '../utils/connection.js';
-import { connectionForCommand, type EditorConnection } from '../utils/editor-connection.js';
+import { connectionForCommand, sendAndRenew, type EditorConnection } from '../utils/editor-connection.js';
 import { refusedTokenHint } from '../utils/probe.js';
 import { parseInput } from '../utils/input.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
@@ -140,7 +140,7 @@ export async function runToolAction(
   let calledUrl = baseUrl;
   const call = (url: string) => {
     calledUrl = url;
-    return callAndRenew(conn, (token) => {
+    return sendAndRenew(conn, (token) => {
       calledAt = Date.now();
       return cfg.invoke({ toolName, url, ...(token ? { token } : {}), input: body, timeoutMs });
     });
@@ -223,19 +223,6 @@ export async function runToolAction(
     errorNoun: cfg.errorNoun,
     connectionHint: connectionHint(result, conn, calledUrl, projectPath),
   });
-}
-
-/** Runs `send` with the token of `conn`; when the server refuses a stored sign-in (401), once more with the renewed one. */
-export async function callAndRenew<T extends { kind: string; httpStatus?: number }>(
-  conn: EditorConnection,
-  send: (token: string | undefined) => Promise<T>,
-): Promise<T> {
-  const result = await send(conn.token);
-  if (result.kind === 'success' || result.httpStatus !== 401) return result;
-  const token = await conn.renewToken?.();
-  if (!token) return result;
-  conn.token = token;
-  return send(token);
 }
 
 /** What to do when the server refused the token (401), or when a token was left out and nothing answered. */

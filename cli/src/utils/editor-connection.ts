@@ -232,6 +232,19 @@ export interface EditorConnection {
   renewToken?: () => Promise<string | undefined>;
 }
 
+/**
+ * Runs `send` with the token of `conn`. When the server refuses a stored sign-in (401), renews that, keeps the new token in
+ * `conn` and sends once more.
+ */
+export async function sendAndRenew<T extends object>(conn: EditorConnection, send: (token: string | undefined) => Promise<T>): Promise<T> {
+  const result = await send(conn.token);
+  if (!conn.renewToken || (result as { httpStatus?: number }).httpStatus !== 401) return result;
+  const token = await conn.renewToken();
+  if (!token) return result;
+  conn.token = token;
+  return send(token);
+}
+
 export interface EditorConnectionDeps {
   signInState: (projectPath: string) => 'missing' | 'machine' | 'project';
   /** Tests: a usable cloud access token, if any, instead of the stored sign-in ({@link CloudSignIn}). */
