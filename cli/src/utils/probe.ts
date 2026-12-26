@@ -1,4 +1,8 @@
+import { classifyHttpFailure, describeErrorWithCause, networkFailureReason, serverErrorText } from '@baizor/gamedev-cli-core';
 import { verbose } from './ui.js';
+import type { EnvelopeError } from './output.js';
+import { ExitCode, type ExitCodeValue } from './exit-codes.js';
+import { isLocalhostUrl } from './project-marker.js';
 
 export const PING_ENDPOINT = '/api/system-tools/ping';
 
@@ -8,9 +12,23 @@ export interface ProbeSuccess {
   data: unknown;
 }
 
+/**
+ * Why the ping got no `pong`. Every state but `unreachable` means the server answered.
+ * `no-editor`: the server is fine, no Godot editor is connected to it. `sign-in-refused`: 401 / 403.
+ * `server-error`: any other HTTP error (a busy server, a proxy, a wrong URL).
+ */
+export type ProbeFailureState = 'unreachable' | 'no-editor' | 'sign-in-refused' | 'server-error';
+
 export interface ProbeFailure {
   ok: false;
+  baseUrl: string;
+  state: ProbeFailureState;
+  /** Short cause: `HTTP 503`, `connection refused`, `timed out`. */
   reason: string;
+  /** The status of the server's answer (absent when `unreachable`). */
+  httpStatus?: number;
+  /** The server's own error text, when it sent one. */
+  serverText?: string;
 }
 
 export type ProbeResult = ProbeSuccess | ProbeFailure;
@@ -51,29 +69,91 @@ export async function probe(
       return { ok: true, baseUrl, data };
     }
 
-    verbose(`[${baseUrl}] HTTP ${response.status} — not ready yet`);
-    return { ok: false, reason: `HTTP ${response.status}` };
+    const failure = httpFailure(baseUrl, response.status, text);
+    verbose(`[${baseUrl}] ${failure.reason} — ${failure.state}`);
+    return failure;
   } catch (err) {
-    const cause = err instanceof Error && 'cause' in err ? (err.cause as Error & { code?: string }) : null;
-    const code = cause?.code ?? '';
-    const isAbort = err instanceof Error && err.name === 'AbortError';
-
-    let reason: string;
-    if (isAbort) {
-      reason = 'timed out';
-      verbose(`[${baseUrl}] probe timed out`);
-    } else if (code === 'ECONNREFUSED') {
-      reason = 'connection refused';
-      verbose(`[${baseUrl}] connection refused`);
-    } else if (code === 'ECONNRESET') {
-      reason = 'connection reset';
-      verbose(`[${baseUrl}] connection reset`);
-    } else {
-      reason = err instanceof Error ? err.message : String(err);
-      verbose(`[${baseUrl}] probe failed: ${reason}`);
-    }
-    return { ok: false, reason };
+    const reason = transportReason(err);
+    verbose(`[${baseUrl}] probe failed: ${reason}`);
+    return { ok: false, baseUrl, state: 'unreachable', reason };
   } finally {
     clearTimeout(timer);
+  }
+}
+
+function httpFailure(baseUrl: string, httpStatus: number, body: string): ProbeFailure {
+  let data: unknown;
+  try { data = JSON.parse(body); } catch { data = body; }
+  const serverText = serverErrorText(data);
+  // By the server's text, not the status: a proxy or an overloaded server also answers 503. The shared contract knows
+  // the texts of every server version; it calls each 502 UNREACHABLE too, so the text is classified as a 503.
+  const noEditor = httpStatus !== 422 && classifyHttpFailure(503, serverText).code === 'UNREACHABLE';
+  const state = noEditor ? 'no-editor' : httpStatus === 401 || httpStatus === 403 ? 'sign-in-refused' : 'server-error';
+  return { ok: false, baseUrl, state, reason: `HTTP ${httpStatus}`, httpStatus, ...(serverText ? { serverText } : {}) };
+}
+
+const NETWORK_REASON_TEXT = {
+  'connection-refused': 'connection refused',
+  'connection-reset': 'connection reset',
+  'network-error': 'host not found or unreachable',
+} as const;
+
+function transportReason(err: unknown): string {
+  if (err instanceof Error && err.name === 'AbortError') return 'timed out';
+  const known = networkFailureReason(err);
+  return known ? NETWORK_REASON_TEXT[known] : describeErrorWithCause(err);
+}
+
+/** The server's text as part of a one-line message; an HTML error page or a long body is left out. */
+function quotedServerText(text: string | undefined): string {
+  if (!text || text.startsWith('<') || text.length > 300) return '';
+  return `: ${text.replace(/\s+/g, ' ')}`;
+}
+
+/** The `server` object of the `status` / `wait-for-ready` envelope. */
+export function probeServerData(url: string, result: ProbeResult): Record<string, unknown> {
+  if (result.ok) return { url, reachable: true, state: 'ready' };
+  return {
+    url,
+    reachable: result.state !== 'unreachable',
+    state: result.state,
+    reason: result.reason,
+    ...(result.httpStatus !== undefined ? { httpStatus: result.httpStatus } : {}),
+  };
+}
+
+/**
+ * What a failed ping means and what to do about it: the one source of this wording for `status` and `wait-for-ready`.
+ * `loginCommand`: the sign-in to renew when the URL is the project's cloud hub (else the server wants its own token).
+ */
+export function describeProbeFailure(failure: ProbeFailure, loginCommand?: string): { exitCode: ExitCodeValue; error: EnvelopeError } {
+  const { baseUrl, state, reason, httpStatus } = failure;
+  const answer = `${reason}${quotedServerText(failure.serverText)}`;
+  const describe = (exitCode: ExitCodeValue, code: EnvelopeError['code'], message: string): { exitCode: ExitCodeValue; error: EnvelopeError } =>
+    ({ exitCode, error: { code, message, ...(httpStatus !== undefined ? { httpStatus } : {}) } });
+
+  switch (state) {
+    case 'no-editor':
+      return describe(ExitCode.Unreachable, 'NO_EDITOR_CONNECTED',
+        `The MCP server at ${baseUrl} is running, but no Godot editor is connected to it. Open the project in Godot; `
+        + 'if it is already open, check in the AI Game Developer dock that it is connected to this server.');
+    case 'sign-in-refused':
+      return describe(ExitCode.CommandFailed, 'NOT_AUTHENTICATED',
+        `The MCP server at ${baseUrl} is running, but it refused the sign-in (${answer}). `
+        + (loginCommand
+          ? `Run \`${loginCommand}\`. If you set a token yourself (--token, GODOT_MCP_TOKEN or the project's .env), check it.`
+          : 'Pass the token of this server with --token or GODOT_MCP_TOKEN.'));
+    case 'server-error':
+      return describe(ExitCode.Unreachable, 'SERVER_ERROR',
+        `The server at ${baseUrl} answered with an error (${answer}). `
+        + (httpStatus !== undefined && (httpStatus >= 500 || httpStatus === 408 || httpStatus === 429)
+          ? 'It may be busy or restarting: try again in a minute.'
+          : 'Check that this is the URL of the MCP server.'));
+    case 'unreachable':
+      return describe(ExitCode.Unreachable, 'UNREACHABLE',
+        `The MCP server at ${baseUrl} is not reachable (${reason}). `
+        + (isLocalhostUrl(baseUrl)
+          ? 'A local server starts with the editor: open the project in Godot; if it is already open, check the AI Game Developer dock.'
+          : 'Check the URL and your network connection.'));
   }
 }

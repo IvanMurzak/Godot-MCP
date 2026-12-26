@@ -5,6 +5,13 @@ version; a version without a section here has no recorded CLI changes.
 
 ## Unreleased
 
+- **`status` says when the server is fine and only the editor is missing** (DEV-964). It printed "MCP server is not reachable"
+  (`HTTP 503`) for a running server with no Godot editor connected. It now tells apart no editor connected, a refused sign-in,
+  another HTTP error and a server that does not answer, each with what to do. In `--format json`, `data.server` has a new
+  `state` (and `httpStatus`), `server.reachable` is true whenever the server answered, and the error code is
+  `NO_EDITOR_CONNECTED`, `NOT_AUTHENTICATED` (exit 6, was 7), `SERVER_ERROR` or `UNREACHABLE`. `wait-for-ready` names the last
+  of these when it times out.
+
 ## 0.48.0 - 2026-12-23
 
 - **`configure --enable-*` / `--disable-*` now change what the editor lists** (DEV-720). They wrote `.godot-mcp/features.json`,
