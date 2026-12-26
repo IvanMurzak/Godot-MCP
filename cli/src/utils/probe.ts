@@ -154,7 +154,7 @@ export function describeProbeFailure(failure: ProbeFailure, cloudProject?: strin
         `The server at ${baseUrl} answered with an error (${answer}). `
         + (httpStatus >= 500 || httpStatus === 408 || httpStatus === 429
           ? 'It may be busy or restarting: try again in a minute.'
-          : 'Check that this is the URL of the MCP server.'));
+          : 'Check that this is the URL of the MCP server and that the addon is up to date (`godot-cli update`).'));
     case 'unreachable':
       return describe(ExitCode.Unreachable, 'UNREACHABLE',
         `The MCP server at ${baseUrl} is not reachable (${reason}). `
