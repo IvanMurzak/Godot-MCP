@@ -173,7 +173,11 @@ export function readProjectConnection(projectPath: string, givenMode?: GodotConn
   const tokenServer = (): string | undefined => {
     const hub = ensureMcpHubPath(fileCloudUrl ?? DEFAULT_CLOUD_BASE_URL);
     if (statedMode !== undefined) return statedMode === 'Custom' ? remoteHost : hub;
-    if (fileCloudUrl !== undefined) return (loopbackMode(fileHost) ?? savedMode) === 'Custom' ? remoteHost : hub;
+    if (fileCloudUrl !== undefined) {
+      // A remote host that only the addon saved is not what this `.env` is about.
+      const custom = (loopbackMode(fileHost) ?? savedMode) === 'Custom' && (fileHost !== undefined || remoteHost === undefined);
+      return custom ? remoteHost : hub;
+    }
     if (fileHost !== undefined) return remoteHost;
     // It has only the token: as the addon does, by the mode in effect.
     return activeMode === 'Custom' ? remoteHost : hub;
@@ -434,6 +438,10 @@ export const NOT_LOCAL_SERVER_MESSAGE = 'A headless editor runs on a local MCP s
  */
 export function localEditorRefusal(conn: EditorConnection, signedIn: () => boolean): string | undefined {
   if (conn.signInRequired) return conn.signInRequired;
+  if (conn.cloud && conn.otherSignIn) {
+    return `This project is in Cloud mode at ${originOf(conn.url) ?? conn.url}, so the CLI does not start an editor on a local server for it. `
+      + `${conn.otherSignIn} To use a local server anyway, pass its URL with --url.`;
+  }
   if (conn.cloud) return signedIn() ? CLOUD_PROJECT_NO_LOCAL_EDITOR_MESSAGE : undefined;
   return isLocalhostUrl(conn.url) ? undefined : NOT_LOCAL_SERVER_MESSAGE;
 }

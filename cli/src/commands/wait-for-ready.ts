@@ -37,7 +37,8 @@ export const waitForReadyCommand = addFormatOption(
   const projectPath = resolveAndValidateProjectPath(positionalPath, options);
   // The server the project's editor serves: its mode decides (Cloud with the sign-in; never signed in: the local one).
   const conn = await connectionForCommand(output, projectPath, {
-    ...options, storeWait: new StoreWait(() => timeoutMs - (Date.now() - startTime)),
+    // It asks again and again: a short wait, then the server is asked while another command holds the store.
+    ...options, storeWait: new StoreWait(() => Math.min(5_000, timeoutMs - (Date.now() - startTime))),
   });
   const { url: serverUrl } = conn;
 

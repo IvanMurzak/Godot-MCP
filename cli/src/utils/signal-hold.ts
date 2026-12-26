@@ -78,7 +78,8 @@ class SignalHold {
       if (!received) {
         received = { signal, at: Date.now() };
         if (signal !== 'SIGHUP') process.stderr.write('Saving the renewed ai-game.dev sign-in before the exit. Press Ctrl+C again to exit now.\n');
-      } else if (signal !== 'SIGHUP' && Date.now() - received.at >= SAME_SIGNAL_MS) {
+      } else if (signal !== 'SIGHUP' && received.signal !== 'SIGHUP' && Date.now() - received.at >= SAME_SIGNAL_MS) {
+        // After a SIGHUP nobody is there to press again: the end of a session sends SIGTERM by itself.
         received.signal = signal;
         this.release?.();
       }

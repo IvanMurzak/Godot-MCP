@@ -8,13 +8,13 @@ import { collect } from '../utils/input.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { connectionForCommand, sendAndRenew, resolveSessionConnection } from '../utils/editor-connection.js';
 import { StoreWait } from '../utils/cloud-sign-in.js';
-import { probeHeaders } from '../utils/probe.js';
+import { probeHeaders, withoutToken } from '../utils/probe.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 import { CSHARP_EXEC_TOOL, DEFAULT_EXEC_TIMEOUT_MS, execCode, readToolResponse } from '../lib/exec.js';
 import { classifyToolFailure } from '@baizor/gamedev-cli-core';
 import { runTool } from '../lib/run-tool.js';
-import { buildFailureMessage, connectionHint, ensureFailureExit, invokeWithoutToken, withHint } from './run-tool-builder.js';
+import { buildFailureMessage, connectionHint, ensureFailureExit, failureWithoutToken, withHint } from './run-tool-builder.js';
 
 interface ExecCliOptions {
   path?: string;
@@ -78,6 +78,7 @@ export const execCommand = addFormatOption(new Command('exec')
     });
     probeHeaders(conn.token); // An unsendable token fails before anything is printed.
     const remote = conn.cloud || !isLocalhostUrl(conn.url);
+    const session = remote ? undefined : resolveSessionConnection(projectPath, options);
     const spinner = options.raw || output.machine ? null : ui.startSpinner('Connecting...');
     const result = await execCode({
       projectPath,
@@ -90,9 +91,9 @@ export const execCommand = addFormatOption(new Command('exec')
       readyTimeoutMs,
       timeoutMs,
       // The cloud, or a non-local --url / GODOT_MCP_HOST: talk to that server and start nothing (a session is local only).
-      ...(remote ? { remoteUrl: conn.url, token: conn.token } : resolveSessionConnection(projectPath, options)),
+      ...(session ?? { remoteUrl: conn.url, token: conn.token }),
       deps: {
-        invoke: (call) => (remote ? sendAndRenew(conn, (token) => invokeWithoutToken(runTool, { ...call, token })) : invokeWithoutToken(runTool, call)),
+        invoke: (call) => (remote ? sendAndRenew(conn, (token) => runTool({ ...call, token })) : runTool(call)),
       },
       ...(conn.localFallback ? { url: conn.url } : {}),
       ...(options.editorPath ? { editorPath: options.editorPath } : {}),
@@ -107,12 +108,14 @@ export const execCommand = addFormatOption(new Command('exec')
     if (result.kind === 'failure') {
       const mapped = result.toolFailure ? classifyToolFailure(result.toolFailure) : ensureFailureExit({ reason: result.reason as Exclude<typeof result.reason, 'tool-failed'>, sessionReason: result.sessionReason });
       // Timeout, refused, reset: the same hints as run-tool.
-      const failed = result.toolFailure && result.toolFailure.reason !== 'http-error'
-        ? buildFailureMessage(result.toolFailure, { toolName: CSHARP_EXEC_TOOL, endpoint: result.toolFailure.endpoint, raw: false, timeoutMs, errorNoun: 'tool' })
-        : result.message;
-      const message = withHint(failed, result.toolFailure && connectionHint(result.toolFailure, conn, result.baseUrl ?? conn.url, projectPath));
-      if (output.machine) output.finish(mapped.exitCode, result.toolFailure?.data ?? null, [{ code: mapped.code, message, httpStatus: mapped.httpStatus }]);
-      if (options.raw && result.toolFailure?.data !== undefined) process.stdout.write(JSON.stringify(result.toolFailure.data));
+      const token = session ? session.token : conn.token;
+      const toolFailure = result.toolFailure && failureWithoutToken(result.toolFailure, token);
+      const failed = toolFailure && toolFailure.reason !== 'http-error'
+        ? buildFailureMessage(toolFailure, { toolName: CSHARP_EXEC_TOOL, endpoint: toolFailure.endpoint, raw: false, timeoutMs, errorNoun: 'tool' })
+        : withoutToken(result.message, token);
+      const message = withHint(failed, toolFailure && connectionHint(toolFailure, conn, result.baseUrl ?? conn.url, projectPath));
+      if (output.machine) output.finish(mapped.exitCode, toolFailure?.data ?? null, [{ code: mapped.code, message, httpStatus: mapped.httpStatus }]);
+      if (options.raw && toolFailure?.data !== undefined) process.stdout.write(JSON.stringify(toolFailure.data));
       else ui.error(message);
       process.exit(mapped.exitCode);
     }

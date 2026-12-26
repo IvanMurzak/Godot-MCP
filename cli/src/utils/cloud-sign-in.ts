@@ -1,6 +1,8 @@
 // The stored ai-game.dev sign-in of one command: read, renewed ahead of its expiry, and renewed once more when the server
 // refuses it.
 
+import * as fs from 'fs';
+import * as path from 'path';
 import {
   CredentialLockBusyError,
   DEFAULT_CLOUD_BASE_URL,
@@ -21,11 +23,11 @@ import { renewalSignals } from './signal-hold.js';
 import * as ui from './ui.js';
 import { verbose } from './ui.js';
 
-/** How long one command waits in all for a credential store that it cannot lock. */
-const STORE_WAIT_MS = 5_000;
+/** How long one command waits in all for a locked credential store: longer than another process renews the sign-in (at most 15 s a request). */
+const STORE_WAIT_MS = 20_000;
 
 /**
- * The time one command run may wait for locked credential stores: 5 s, or its `--timeout` when that is shorter, for all its
+ * The time one command run may wait for locked credential stores: 20 s, or its `--timeout` when that is shorter, for all its
  * sign-in reads and renewals together. After it gave up once it only tries, without waiting.
  */
 export class StoreWait {
@@ -195,6 +197,16 @@ export class CloudSignIn {
   }
 }
 
+/** cli-core takes a folder that is not writable for a lock that another process holds, and would wait for it in vain. */
+function isWritable(directory: string): boolean {
+  try {
+    fs.accessSync(directory, fs.constants.W_OK);
+    return true;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === 'ENOENT'; // created with the lock
+  }
+}
+
 /** The lock of a credential store, waited for as `wait` allows. Past the `deadline` only a repeat of a `sent` renewal goes on. */
 class TimedLock extends MachineCredentialLock {
   constructor(
@@ -209,6 +221,7 @@ class TimedLock extends MachineCredentialLock {
   override async withLock<T>(fn: () => T | Promise<T>): Promise<T> {
     let lock!: MachineCredentialLock;
     const busy = () => new CredentialLockBusyError(this.lockPath, 0);
+    if (!isWritable(path.dirname(this.lockPath))) throw busy();
     try {
       await this.wait.spend(this.deadline(), (acquireBudgetMs) => {
         lock = new MachineCredentialLock(this.directory, { acquireBudgetMs, onWarning: verbose });

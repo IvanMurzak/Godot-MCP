@@ -48,7 +48,7 @@ export function probeHeaders(token: string | undefined): Record<string, string> 
   return headers;
 }
 
-/** A server may echo the token in its answer: it is never shown. */
+/** A server may echo the token in a refusal: it is not shown. The data of a successful call is never changed. */
 export function withoutToken(text: string, token: string | undefined): string {
   const sent = token?.trim(); // as `fetch` sends it
   if (!sent) return text;
@@ -105,7 +105,9 @@ export async function probe(
       return { ok: false, baseUrl, state: 'server-error', reason: `HTTP ${response.status} without a ping answer`, httpStatus: response.status };
     }
 
-    const failure = httpFailure(baseUrl, response.status, withoutToken(text, headers['Authorization']?.slice('Bearer '.length)));
+    const failure = httpFailure(baseUrl, response.status, text);
+    // After the classification: a short token can be a word of the server's text.
+    if (failure.serverText) failure.serverText = withoutToken(failure.serverText, headers['Authorization']?.slice('Bearer '.length));
     verbose(`[${baseUrl}] ${failure.reason} — ${failure.state}`);
     return failure;
   } catch (err) {

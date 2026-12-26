@@ -10,7 +10,7 @@ import { signInCommands, until } from './helpers/sign-in-commands.js';
 import { FRESH, World } from './helpers/token-servers.js';
 
 let w: World;
-beforeEach(async () => { w = await new World().start(); });
+beforeEach(async () => { w = await World.create(); });
 afterEach(() => w.stop());
 
 const COMMANDS = signInCommands(() => w);
@@ -62,6 +62,18 @@ describe.skipIf(process.platform === 'win32')('a signal while a renewal is unfin
     const { signal, output } = await done;
     expect(signal).toBe('SIGHUP');
     expect(output).not.toContain('Saving');
+    expect([saved(), locked()]).toEqual(['refresh-2', false]);
+  });
+
+  it('after SIGHUP nobody is there to press again: a later SIGTERM waits too', async () => {
+    w.signIn();
+    w.renewDelayMs = 1500;
+    const { child, done } = w.spawn(status());
+    await until(() => w.presented.length > 0);
+    child.kill('SIGHUP');
+    await pause(300);
+    child.kill('SIGTERM');
+    expect((await done).signal).toBe('SIGHUP');
     expect([saved(), locked()]).toEqual(['refresh-2', false]);
   });
 

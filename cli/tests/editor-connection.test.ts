@@ -175,6 +175,13 @@ describe('localEditorRefusal (no headless editor on a local server for a signed-
     expect(localEditorRefusal({ ...base, url: CLOUD_MCP_URL, token: 'tok', cloud: true }, signedIn)).toBe(CLOUD_PROJECT_NO_LOCAL_EDITOR_MESSAGE);
   });
 
+  it('names the hub of the project, not ai-game.dev, when the sign-in is for another server', () => {
+    const message = localEditorRefusal({ ...base, url: 'https://hub.example.net/mcp', cloud: true, otherSignIn: 'The stored sign-in is for X.' }, signedIn);
+    expect(message).toContain('in Cloud mode at https://hub.example.net');
+    expect(message).toContain('The stored sign-in is for X. To use a local server');
+    expect(message).not.toContain('ai-game.dev');
+  });
+
   it('allows a never-signed-in fallback, a token without a sign-in, Custom mode and a localhost --url', () => {
     expect(localEditorRefusal({ url: localProjectUrl(project), token: undefined, cloud: false, localFallback: true }, neverSignedIn)).toBeUndefined();
     expect(localEditorRefusal({ ...base, url: CLOUD_MCP_URL, token: 'env-token', cloud: true }, neverSignedIn)).toBeUndefined();

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ANY, FRESH, GIVEN, LOCAL, PROJECT, REMOTE, STALE, World } from './helpers/token-servers.js';
 
 let w: World;
-beforeEach(async () => { w = await new World().start(); });
+beforeEach(async () => { w = await World.create(); });
 afterEach(() => w.stop());
 
 type Command = (...args: string[]) => Promise<Awaited<ReturnType<World['run']>>>;
@@ -57,8 +57,17 @@ describe('exec', () => {
   it('shows no token the server quotes, in no format', async () => {
     w.envFile({ CONNECTION_MODE: 'Custom', TOKEN: LOCAL });
     w.local.echo = true;
-    w.local.accepts = LOCAL;
-    for (const extra of [[], ['--verbose'], ['--format', 'text', '--verbose'], ['--format', 'text', '--raw']]) expect((await exec(...extra)).output).toContain('***');
+    w.local.accepts = undefined;
+    for (const extra of [[], ['--verbose'], ['--format', 'text', '--verbose'], ['--format', 'text', '--raw']]) await exec(...extra); // `run` checks the output
+    w.remote.echo = true;
+    expect((await exec('--url', REMOTE, '--token', GIVEN)).output).toContain('bad ***');
+  });
+
+  it('a successful answer is printed as it is, also where it has the token', async () => {
+    w.envFile({ CONNECTION_MODE: 'Custom', TOKEN: 'dev' });
+    w.local.echo = true;
+    w.local.accepts = ANY;
+    expect((await exec()).envelope!.data.response.structured).toEqual({ dev: ['dev', 1] });
   });
 
   it('a token with a line break: a usage error that does not quote it', async () => {

@@ -10,7 +10,7 @@ import { signInCommands } from './helpers/sign-in-commands.js';
 import { FRESH, GIVEN, REMOTE, STALE, World } from './helpers/token-servers.js';
 
 let w: World;
-beforeEach(async () => { w = await new World().start(); });
+beforeEach(async () => { w = await World.create(); });
 afterEach(() => w.stop());
 
 const status = (...args: string[]) => ['status', w.dir, '--format', 'json', ...args];
@@ -117,33 +117,38 @@ describe('renewing a refused sign-in', () => {
     }
   });
 
-  // A folder that cannot be written (root can), and a lock a killed process left behind a moment ago.
-  const UNLOCKABLE: [string, () => void][] = [
-    ...(process.platform === 'win32' || process.getuid?.() === 0 ? [] : [['a folder without write access', () => fs.chmodSync(w.store.baseDirectory, 0o555)] as [string, () => void]]),
-    ['a fresh leftover lock', () => fs.writeFileSync(path.join(w.store.baseDirectory, 'credentials.lock'), JSON.stringify({ pid: 1, startedAt: new Date().toISOString(), hostId: os.hostname() }))],
-  ];
-  describe.each(UNLOCKABLE)('%s', (_name, block) => {
-    afterEach(() => { fs.chmodSync(w.store.baseDirectory, 0o755); });
+  const CALLS = COMMANDS.filter(([name]) => name.startsWith('run-') || name === 'exec' || name === 'rql');
 
-    it.each(COMMANDS.filter(([name]) => name.startsWith('run-') || name === 'exec' || name === 'rql'))('%s waits no longer than --timeout', async (_command, args) => {
-      w.signIn();
-      block();
+  // Root can write everywhere.
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0).each(CALLS)('%s does not wait for a folder without write access', async (_command, args) => {
+    w.signIn(30_000); // about to expire: the read tries to renew it, then the refusal does
+    fs.chmodSync(w.store.baseDirectory, 0o555);
+    try {
       const started = Date.now();
-      expect((await w.run([...args(), '--timeout', '1000'])).exitCode).toBe(6);
-      expect(Date.now() - started).toBeGreaterThan(900);
-      expect(Date.now() - started).toBeLessThan(4000);
-      expect(w.got).toEqual({ cloud: [STALE] });
-    });
-
-    it('waits 5 s in all, for the read and the renewal together', async () => {
-      w.signIn(30_000); // about to expire: the read tries to renew it, then the refusal does
-      block();
-      const started = Date.now();
-      expect((await w.run(['run-tool', 'ping', w.dir])).exitCode).toBe(6);
-      expect(Date.now() - started).toBeGreaterThan(4900);
-      expect(Date.now() - started).toBeLessThan(8500);
+      expect((await w.run(args())).exitCode).toBe(6);
+      expect(Date.now() - started).toBeLessThan(5000);
       expect([w.got, w.presented]).toEqual([{ cloud: [STALE] }, []]);
-    });
+    } finally {
+      fs.chmodSync(w.store.baseDirectory, 0o755);
+    }
+  });
+
+  it.each(CALLS)('%s waits for the lock of a killed process once, for the read and the renewal together, no longer than --timeout', async (_command, args) => {
+    w.signIn(30_000);
+    fs.writeFileSync(path.join(w.store.baseDirectory, 'credentials.lock'), JSON.stringify({ pid: 1, startedAt: new Date().toISOString(), hostId: os.hostname() }));
+    const started = Date.now();
+    expect((await w.run([...args(), '--timeout', '2500'])).exitCode).toBe(6);
+    expect(Date.now() - started).toBeGreaterThan(2400);
+    expect(Date.now() - started).toBeLessThan(4900); // twice would be more than 5000
+    expect([w.got, w.presented]).toEqual([{ cloud: [STALE] }, []]);
+  });
+
+  it('parallel commands wait for a slow renewal of one of them', async () => {
+    w.signIn(-60_000);
+    w.renewDelayMs = 7000;
+    const results = await Promise.all([1, 2, 3].map(() => w.run(['run-tool', 'ping', w.dir])));
+    expect(results.map((r) => r.exitCode)).toEqual([0, 0, 0]);
+    expect(w.presented).toEqual(['refresh-1']);
   });
 
   it('wait-for-ready goes on asking after it gave up on the store, warns once, and renews when the lock is gone', async () => {

@@ -144,7 +144,7 @@ export async function runToolAction(
     calledUrl = url;
     return sendAndRenew(conn, (token) => {
       calledAt = Date.now();
-      return invokeWithoutToken(cfg.invoke, { toolName, url, ...(token ? { token } : {}), input: body, timeoutMs });
+      return cfg.invoke({ toolName, url, ...(token ? { token } : {}), input: body, timeoutMs });
     });
   };
   let result = await call(baseUrl);
@@ -217,7 +217,7 @@ export async function runToolAction(
   }
 
   spinner?.stop();
-  handleFailure(result, output, {
+  handleFailure(result, conn.token, output, {
     toolName,
     endpoint,
     raw: options.raw,
@@ -227,11 +227,9 @@ export async function runToolAction(
   });
 }
 
-/** `invoke`, with the token it sends taken out of the answer: a server may echo it, and the answer is printed. */
-export async function invokeWithoutToken(invoke: (opts: RunToolOptions) => Promise<RunToolResult>, opts: RunToolOptions): Promise<RunToolResult> {
-  const result = await invoke(opts);
-  const data = dataWithoutToken(result.data, opts.token);
-  return result.kind === 'success' ? { ...result, data } : { ...result, data, message: withoutToken(result.message, opts.token) };
+/** `failure` as it may be printed, without the token it was sent with. Classify it before: a short token can be a word of the server's text. */
+export function failureWithoutToken(failure: RunToolFailure, token: string | undefined): RunToolFailure {
+  return { ...failure, data: dataWithoutToken(failure.data, token), message: withoutToken(failure.message, token) };
 }
 
 /** What to do when the server refused the token (401), or when a token was left out and nothing answered. */
@@ -264,8 +262,9 @@ function stringifyForRaw(data: unknown): string {
   return JSON.stringify(data);
 }
 
-function handleFailure(failure: RunToolFailure, output: CommandOutput<string>, ctx: FailureContext): never {
-  const mapped = classifyToolFailure(failure);
+function handleFailure(answer: RunToolFailure, token: string | undefined, output: CommandOutput<string>, ctx: FailureContext): never {
+  const mapped = classifyToolFailure(answer);
+  const failure = failureWithoutToken(answer, token);
   if (failure.reason === 'http-error') {
     const text = toolErrorText(failure);
     const rqlHint = rqlErrorHint(ctx.toolName, text);

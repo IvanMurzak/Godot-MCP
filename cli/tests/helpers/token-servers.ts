@@ -98,7 +98,19 @@ export class World {
     return localProjectUrl(this.dir);
   }
 
-  async start(): Promise<this> {
+  /** The project's local port comes from its folder: when another test has it, another folder. */
+  static async create(attempts = 5): Promise<World> {
+    const world = new World();
+    try {
+      return await world.start();
+    } catch (err) {
+      await world.stop();
+      if (attempts <= 1 || (err as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw err;
+      return World.create(attempts - 1);
+    }
+  }
+
+  private async start(): Promise<this> {
     fs.mkdirSync(this.dir);
     fs.writeFileSync(path.join(this.dir, 'project.godot'), 'config_version=5\n\n[application]\n\nconfig/name="Game"\n');
     await Promise.all([this.cloud.listen(), this.remote.listen(), this.local.listen(Number(new URL(this.localUrl).port))]);

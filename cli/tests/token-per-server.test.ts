@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ANY, FRESH, GIVEN, LOCAL, PROJECT, REMOTE, STALE, World } from './helpers/token-servers.js';
 
 let w: World;
-beforeEach(async () => { w = await new World().start(); });
+beforeEach(async () => { w = await World.create(); });
 afterEach(() => w.stop());
 
 type Command = (...args: string[]) => Promise<Awaited<ReturnType<World['run']>>>;
@@ -35,6 +35,7 @@ describe.each(COMMANDS)('%s', (name, command) => {
     ['a local host without a scheme in the .env', () => w.envFile({ CONNECTION_MODE: 'Custom', HOST: w.localUrl.replace('http://', ''), TOKEN: LOCAL }), [], { local: [LOCAL] }],
     ['a cloud token of the .env goes to its hub', () => w.envFile({ CONNECTION_MODE: 'Cloud', HOST: 'http://localhost:1', TOKEN: PROJECT }), [], { cloud: [PROJECT] }],
     ['a token for the hub the .env names, not for the enrolled one', () => { w.envFile({ CLOUD_URL: 'https://ai-game.dev', TOKEN: PROJECT }); w.marker(REMOTE); }, [], { cloud: [PROJECT] }],
+    ['--url: the token is for the hub the .env names, not for the host the addon saved', () => { w.envFile({ CLOUD_URL: 'https://hub.example.net', TOKEN: PROJECT }); w.addonConfig({ connectionMode: 'Custom', host: REMOTE }); }, ['--url', REMOTE], { remote: ['none'] }],
     ['a sign-in is not sent to another hub, which is asked without one', () => { w.signIn(); w.marker(REMOTE); }, [], { remote: ['none'] }],
     ['--url: a remote server', () => { w.signIn(); w.envFile(REMOTE_ENV); }, ['--url', `${REMOTE}/`], { remote: [PROJECT] }],
     ['--url: another server gets no token', () => { w.signIn(); w.envFile(REMOTE_ENV); }, ['--url', 'https://other.example.com'], { remote: ['none'] }],
@@ -126,11 +127,29 @@ describe.each(COMMANDS)('%s', (name, command) => {
   it('shows no token the server quotes, in no format', async () => {
     w.envFile({ CONNECTION_MODE: 'Custom', TOKEN: LOCAL });
     w.local.echo = true;
-    for (const accepts of [LOCAL, undefined]) {
-      w.local.accepts = accepts;
-      for (const extra of [[], ['--verbose'], ['--format', 'text', '--verbose'], ...(name.startsWith('run-') ? [['--format', 'text', '--raw']] : [])]) await command(...extra); // `run` checks the output
-    }
+    w.local.accepts = undefined;
+    for (const extra of [[], ['--verbose'], ['--format', 'text', '--verbose'], ...(name.startsWith('run-') ? [['--format', 'text', '--raw']] : [])]) await command(...extra); // `run` checks the output
   });
+
+  if (name.startsWith('run-')) {
+    it('a successful answer is printed as it is, also where it has the token', async () => {
+      w.envFile({ CONNECTION_MODE: 'Custom', TOKEN: 'dev' });
+      w.local.echo = true;
+      w.local.accepts = ANY;
+      const { envelope, exitCode } = await command();
+      expect(exitCode).toBe(0);
+      expect(envelope!.data).toEqual({ status: 'success', content: [{ type: 'text', text: 'you sent dev' }], structured: { dev: ['dev', 1] } });
+    });
+  }
+
+  if (['status', 'run-tool'].includes(name)) {
+    it('a token that is a word of the refusal does not change its code', async () => {
+      const code = async (token: string) => { w.envFile({ CONNECTION_MODE: 'Custom', TOKEN: token }); return (await command()).envelope!.errors![0]!.code; };
+      w.local.refusal = 503;
+      const expected = await code(LOCAL);
+      for (const token of ['plugin', 'error']) expect(await code(token)).toBe(expected);
+    });
+  }
 
   it('a token with a line break: a usage error that does not quote it', async () => {
     const { exitCode, output } = await command('--url', w.localUrl, '--token', 'half-one\nhalf-two');
