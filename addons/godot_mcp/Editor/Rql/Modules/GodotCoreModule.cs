@@ -44,10 +44,12 @@ namespace com.IvanMurzak.Godot.MCP.Editor.Rql.Modules
                .AddSource("gameLog", RqlEditorApi.GameLog,
                    $"what the game run from the editor (PlayScene / isPlaying) printed, its errors and warnings, oldest first (last {RqlEditorApi.MaxGameLogEntries}): " +
                    "Sequence LogType Message StackTrace (the console source is the editor's own log)")
+               .AddSource("gameProbes", () => Inspection.ProbeDebugger.Current?.Results() ?? new System.Collections.Generic.List<Inspection.ProbeResult>(),
+                   "running game requests, newest first: id session operation status result. Use editor | call InspectGame(), GameViews(), SampleGame(), DriveGame() or CaptureGame().")
                .AddSource("editor", () => RqlEditorApi.Instance,
                    "editor state (isPlaying, playingScene, editedScene, selection, godotVersion, undoHistory, redoHistory) and operations: CreateNode, InstantiateScene " +
                    "(bulk create: range(0, N) | call editor.CreateNode(class, {name, parent, position …})), NewScene, OpenScene, ReloadScene, SaveScene, " +
-                   "SaveAllScenes, PlayScene, StopScene, Undo, Redo, CreateResource, MoveResource, DeleteResource, CreateFolder, DeleteFolder, Reimport, ClearConsole " +
+                   "SaveAllScenes, PlayScene, StopScene, InspectGame, GameViews, SampleGame, DriveGame, CaptureGame, Undo, Redo, CreateResource, MoveResource, DeleteResource, CreateFolder, DeleteFolder, Reimport, ClearConsole " +
                    "(rql-schema \"editor\" for signatures)")
                .AddFunction("godot.find", RqlGodot.FindNode,
                    "godot.find(name): the node with that unique name or path below the scene root (\"Level/Player\"), e.g. call Reparent(godot.find(\"Props\"))")
