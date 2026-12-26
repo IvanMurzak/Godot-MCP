@@ -3,6 +3,7 @@ import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath } from '../utils/connection.js';
 import { connectionForCommand, sendAndRenew } from '../utils/editor-connection.js';
+import { StoreWait } from '../utils/cloud-sign-in.js';
 import { describeProbeFailure, probe, probeHeaders, probeServerData, type ProbeFailure } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
@@ -36,7 +37,7 @@ export const waitForReadyCommand = addFormatOption(
   const projectPath = resolveAndValidateProjectPath(positionalPath, options);
   // The server the project's editor serves: its mode decides (Cloud with the sign-in; never signed in: the local one).
   const conn = await connectionForCommand(output, projectPath, {
-    ...options, signInLimitMs: () => timeoutMs - (Date.now() - startTime),
+    ...options, storeWait: new StoreWait(() => timeoutMs - (Date.now() - startTime)),
   });
   const { url: serverUrl } = conn;
 

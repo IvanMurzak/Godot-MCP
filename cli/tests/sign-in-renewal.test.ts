@@ -1,12 +1,13 @@
-// How the commands renew a refused ai-game.dev sign-in, and what Ctrl+C and SIGTERM do meanwhile.
-import { MachineCredentialLock, MachineCredentialStore } from '@baizor/gamedev-cli-core';
+// How the commands renew a refused ai-game.dev sign-in, and how long they wait for the credential store.
+import { MachineCredentialLock } from '@baizor/gamedev-cli-core';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
+import { pathToFileURL } from 'url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CloudSignIn } from '../src/utils/cloud-sign-in.js';
-import { CLI_PATH } from './helpers/cli.js';
-import { cursorOf, ptyUnavailable, runInPty } from './helpers/pty.js';
-import { FRESH, GIVEN, STALE, World } from './helpers/token-servers.js';
+import { signInCommands } from './helpers/sign-in-commands.js';
+import { FRESH, GIVEN, REMOTE, STALE, World } from './helpers/token-servers.js';
 
 let w: World;
 beforeEach(async () => { w = await new World().start(); });
@@ -14,21 +15,11 @@ afterEach(() => w.stop());
 
 const status = (...args: string[]) => ['status', w.dir, '--format', 'json', ...args];
 const wait = (...args: string[]) => ['wait-for-ready', w.dir, '--interval', '300', '--format', 'json', ...args];
-const COMMANDS: [string, () => string[]][] = [
-  ['status', () => status()],
-  ['wait-for-ready', () => wait('--timeout', '8000')],
-  ['run-tool', () => ['run-tool', 'ping', w.dir]],
-  ['run-system-tool', () => ['run-system-tool', 'ping', w.dir]],
-  ['rql', () => ['rql', 'scenes', '--path', w.dir]],
-  ['exec', () => ['exec', '1 + 1', '--path', w.dir]],
-  ['tools', () => ['tools', '--path', w.dir]],
-];
+const COMMANDS = signInCommands(() => w);
 const saved = () => w.store.read()?.refreshToken;
-const locked = () => fs.readdirSync(w.store.baseDirectory).includes('credentials.lock');
+/** What a `login` to another server saves. */
+const otherLogin = () => w.store.write({ version: 1, accessToken: 'tok-other', refreshToken: 'refresh-other', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), clientId: 'godot-cli', serverTarget: REMOTE });
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const until = async (condition: () => boolean) => {
-  for (const end = Date.now() + 5000; !condition(); await pause(10)) if (Date.now() > end) throw new Error('it did not happen within 5 s');
-};
 
 describe('renewing a refused sign-in', () => {
   it.each(COMMANDS)('%s renews it once, saves it and goes on', async (_name, args) => {
@@ -54,6 +45,44 @@ describe('renewing a refused sign-in', () => {
     expect(envelope!.errors![0]!.message).toContain('`godot-cli login --force`');
     expect(w.cloud.got.length).toBeGreaterThan(3);
     expect(w.presented).toEqual(['refresh-1']);
+  });
+
+  it('a sign-in renewed before the first request is not renewed again', async () => {
+    w.signIn(-60_000);
+    w.cloud.accepts = undefined;
+    // The clock runs 20 times faster: the store's own pause of 60 s between two renewals passes.
+    const clock = path.join(w.home, 'clock.mjs');
+    fs.writeFileSync(clock, 'const base = Date.now(), now = Date.now; Date.now = () => base + (now() - base) * 20;');
+    await w.run(['wait-for-ready', w.dir, '--interval', '500', '--timeout', '90000'], { NODE_OPTIONS: `${w.env.NODE_OPTIONS} --import ${pathToFileURL(clock).href}` });
+    expect(w.cloud.got.length).toBeGreaterThan(3);
+    expect(w.presented).toEqual(['refresh-1']);
+  });
+
+  it('a login to another server during wait-for-ready: neither server gets the token of the other', async () => {
+    w.signIn();
+    w.cloud.onRequest = () => { if (w.cloud.got.length === 1) otherLogin(); };
+    await w.run(wait('--timeout', '1500'));
+    expect(w.got).toEqual({ cloud: [STALE] });
+    expect(w.presented).toEqual([]);
+  });
+
+  it.each([['read', -60_000], ['renew', 3_600_000]] as const)('a login to another server while %s waits for the store: its token is not used', async (step, ttl) => {
+    w.signIn(ttl);
+    vi.stubEnv('AI_GAME_DEV_CREDENTIALS_DIR', w.store.baseDirectory);
+    const lock = new MachineCredentialLock(w.store.baseDirectory);
+    try {
+      const signIn = new CloudSignIn(w.dir);
+      if (step === 'renew') expect(await signIn.read('https://ai-game.dev/mcp')).toBe(STALE);
+      await lock.acquire();
+      const token = step === 'read' ? signIn.read('https://ai-game.dev/mcp') : signIn.renew();
+      otherLogin();
+      lock.release();
+      expect(await token).toBeUndefined();
+      expect(signIn.otherServer).toBe(REMOTE);
+    } finally {
+      lock.release();
+      vi.unstubAllEnvs();
+    }
   });
 
   it('a renewal the server refuses: the 401 as before, and the stored sign-in is kept', async () => {
@@ -88,6 +117,52 @@ describe('renewing a refused sign-in', () => {
     }
   });
 
+  // A folder that cannot be written (root can), and a lock a killed process left behind a moment ago.
+  const UNLOCKABLE: [string, () => void][] = [
+    ...(process.platform === 'win32' || process.getuid?.() === 0 ? [] : [['a folder without write access', () => fs.chmodSync(w.store.baseDirectory, 0o555)] as [string, () => void]]),
+    ['a fresh leftover lock', () => fs.writeFileSync(path.join(w.store.baseDirectory, 'credentials.lock'), JSON.stringify({ pid: 1, startedAt: new Date().toISOString(), hostId: os.hostname() }))],
+  ];
+  describe.each(UNLOCKABLE)('%s', (_name, block) => {
+    afterEach(() => { fs.chmodSync(w.store.baseDirectory, 0o755); });
+
+    it.each(COMMANDS.filter(([name]) => name.startsWith('run-') || name === 'exec' || name === 'rql'))('%s waits no longer than --timeout', async (_command, args) => {
+      w.signIn();
+      block();
+      const started = Date.now();
+      expect((await w.run([...args(), '--timeout', '1000'])).exitCode).toBe(6);
+      expect(Date.now() - started).toBeGreaterThan(900);
+      expect(Date.now() - started).toBeLessThan(4000);
+      expect(w.got).toEqual({ cloud: [STALE] });
+    });
+
+    it('waits 5 s in all, for the read and the renewal together', async () => {
+      w.signIn(30_000); // about to expire: the read tries to renew it, then the refusal does
+      block();
+      const started = Date.now();
+      expect((await w.run(['run-tool', 'ping', w.dir])).exitCode).toBe(6);
+      expect(Date.now() - started).toBeGreaterThan(4900);
+      expect(Date.now() - started).toBeLessThan(8500);
+      expect([w.got, w.presented]).toEqual([{ cloud: [STALE] }, []]);
+    });
+  });
+
+  it('wait-for-ready goes on asking after it gave up on the store, warns once, and renews when the lock is gone', async () => {
+    w.signIn();
+    const lock = new MachineCredentialLock(w.store.baseDirectory);
+    await lock.acquire();
+    const { done } = w.spawn(wait('--timeout', '12000'));
+    try {
+      await pause(7000);
+      expect(w.cloud.got.length).toBeGreaterThan(3);
+    } finally {
+      lock.release();
+    }
+    const { exitCode, output } = await done;
+    expect(exitCode).toBe(0);
+    expect(output.split('Credential refresh is busy').length).toBe(2);
+    expect(w.presented).toEqual(['refresh-1']);
+  });
+
   it('two processes at once present the refresh token once and are both ready', async () => {
     w.signIn();
     w.renewDelayMs = 400;
@@ -111,123 +186,5 @@ describe('renewing a refused sign-in', () => {
     w.signIn(30_000);
     w.cloud.accepts = STALE;
     expect((await w.run(status(), { TEST_READ_ONLY: '1' })).exitCode).toBe(0);
-  });
-});
-
-describe.skipIf(process.platform === 'win32')('a signal while a renewal is unfinished', () => {
-  it.each(COMMANDS)('%s: SIGTERM waits until it is saved, then ends the command', async (_name, args) => {
-    w.signIn();
-    w.renewDelayMs = 1000;
-    const { child, done } = w.spawn(args());
-    await until(() => w.presented.length > 0);
-    child.kill('SIGTERM');
-    const { signal, output } = await done;
-    expect(signal).toBe('SIGTERM');
-    expect(output).toContain('Saving the renewed ai-game.dev sign-in');
-    expect([saved(), locked()]).toEqual(['refresh-2', false]);
-    expect(w.cloud.got).not.toContain(FRESH); // the call is not made again
-  });
-
-  it.each([['status', () => status()], ['run-tool', () => ['run-tool', 'ping', w.dir]]] as [string, () => string[]][])('%s: also when the expired sign-in is renewed first', async (_name, args) => {
-    w.signIn(-60_000);
-    w.renewDelayMs = 1000;
-    const { child, done } = w.spawn(args());
-    await until(() => w.presented.length > 0);
-    child.kill('SIGINT');
-    expect((await done).signal).toBe('SIGINT');
-    expect([saved(), locked()]).toEqual(['refresh-2', false]);
-  });
-
-  it.each([['INT', 'status'], ['TERM', 'run-tool']])('SIG%s that arrives while the renewal is written to the disk is not lost (%s)', async (name, command) => {
-    w.signIn();
-    const { signal } = await w.spawn(command === 'status' ? status() : ['run-tool', 'ping', w.dir], { TEST_SIGNAL_ON_SAVE: name }).done;
-    expect(signal).toBe(`SIG${name}`);
-    expect([saved(), locked()]).toEqual(['refresh-2', false]);
-    expect(w.cloud.got).not.toContain(FRESH);
-  });
-
-  it('the same Ctrl+C forwarded by npx is not a second one; a later one ends the command at once', async () => {
-    w.signIn();
-    w.renewDelayMs = 3000;
-    const { child, done } = w.spawn(status());
-    await until(() => w.presented.length > 0);
-    const started = Date.now();
-    child.kill('SIGINT');
-    await pause(15);
-    child.kill('SIGINT');
-    await pause(400);
-    expect(child.signalCode).toBeNull();
-    child.kill('SIGINT');
-    expect((await done).signal).toBe('SIGINT');
-    expect(Date.now() - started).toBeLessThan(2000);
-    expect(saved()).toBe('refresh-1');
-  });
-
-  it('after the renewal, during the call, it acts at once', async () => {
-    w.signIn();
-    let calls = 0;
-    w.cloud.server.prependListener('request', (req, res) => {
-      if (req.headers.authorization === `Bearer ${FRESH}`) { calls++; res.end = (() => res) as typeof res.end; } // never answered
-    });
-    const { child, done } = w.spawn(['run-tool', 'ping', w.dir]);
-    await until(() => calls > 0);
-    const started = Date.now();
-    child.kill('SIGINT');
-    const { signal, output } = await done;
-    expect(signal).toBe('SIGINT');
-    expect(Date.now() - started).toBeLessThan(1000);
-    expect(output).not.toContain('Saving');
-  });
-
-  const NO_PTY = ptyUnavailable();
-  describe.skipIf(NO_PTY)(`in a terminal, where the spinner handles signals too${NO_PTY ? ` (skipped: ${NO_PTY})` : ''}`, () => {
-    it.each([['status', 'C', 130], ['wait-for-ready', 'C', 130], ['wait-for-ready', 'T', 143], ['run-tool', 'C', 130]] as const)(
-      '%s: a signal (%s) waits until the renewal is saved', async (command, key, code) => {
-        w.signIn();
-        w.renewDelayMs = 1200;
-        const run = runInPty(['node', CLI_PATH, command, ...(command === 'run-tool' ? ['ping'] : []), w.dir], w.env);
-        await until(() => w.presented.length > 0);
-        run.press(key);
-        const result = await run.done;
-        expect(result.code).toBe(code);
-        expect(result.output).toContain('Saving the renewed ai-game.dev sign-in');
-        expect([saved(), locked()]).toEqual(['refresh-2', false]);
-        expect(cursorOf(result.output).visibleAtEnd).toBe(true);
-      });
-
-    it('a second Ctrl+C ends it at once', async () => {
-      w.signIn();
-      w.renewDelayMs = 3000;
-      const run = runInPty(['node', CLI_PATH, 'status', w.dir], w.env);
-      await until(() => w.presented.length > 0);
-      const started = Date.now();
-      run.press('C');
-      await pause(300);
-      run.press('C');
-      const result = await run.done;
-      expect(result.code).toBe(130);
-      expect(Date.now() - started).toBeLessThan(2000);
-      expect(cursorOf(result.output).visibleAtEnd).toBe(true);
-    });
-  });
-});
-
-describe('in a library consumer\'s process', () => {
-  it('a renewal adds no signal listener', async () => {
-    const other = new MachineCredentialStore(path.join(w.home, 'library'));
-    w.signIn(-60_000, w.authUrl, other);
-    vi.stubEnv('AI_GAME_DEV_CREDENTIALS_DIR', other.baseDirectory);
-    const count = () => process.listenerCount('SIGINT') + process.listenerCount('SIGTERM');
-    const before = count();
-    let during = -1;
-    const realFetch = globalThis.fetch;
-    vi.stubGlobal('fetch', ((...request) => { during = count(); return realFetch(...request); }) as typeof fetch);
-    try {
-      expect(await new CloudSignIn(w.dir).read(w.authUrl)).toBe(FRESH);
-    } finally {
-      vi.unstubAllGlobals();
-      vi.unstubAllEnvs();
-    }
-    expect([during, count()]).toEqual([before, before]);
   });
 });

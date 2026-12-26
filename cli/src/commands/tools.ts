@@ -4,6 +4,7 @@ import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { isGodotProject, resolveAndValidateProjectPath } from '../utils/connection.js';
 import { connectionForCommand, sendAndRenew } from '../utils/editor-connection.js';
+import { probeHeaders } from '../utils/probe.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
@@ -53,6 +54,7 @@ export const toolsCommand = addFormatOption(
   const readyTimeoutMs = parseIntFlag(options.readyTimeout, '--ready-timeout');
   const projectPath = resolveAndValidateProjectPath(undefined, options);
   const conn = await connectionForCommand(output, projectPath, options);
+  probeHeaders(conn.token); // An unsendable token fails before anything is printed.
 
   // The project's own cache only: written for this project's local server, never for an explicit --url or the hub.
   const cacheable = !options.url && !conn.cloud && isGodotProject(projectPath);
@@ -64,6 +66,8 @@ export const toolsCommand = addFormatOption(
   const failureText = (failure: Extract<ListToolsResult, { kind: 'failure' }>): string =>
     withHint(failure.message, connectionHint(failure, conn, conn.url, projectPath));
   let live = await sendAndRenew(conn, (token) => listToolsLive(conn.url, token, 5_000));
+  // No sign-in for this hub, and it wants one: an error, as every sign-in that cannot be used.
+  if (live.kind === 'failure' && live.httpStatus === 401 && conn.otherSignIn) return output.fail(ExitCode.CommandFailed, 'NOT_AUTHENTICATED', failureText(live));
   if (live.kind === 'failure' && cache && !options.refresh) {
     tools = cache.tools;
     source = 'cache';

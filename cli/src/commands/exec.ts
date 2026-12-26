@@ -7,12 +7,14 @@ import { resolveAndValidateProjectPath } from '../utils/connection.js';
 import { collect } from '../utils/input.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { connectionForCommand, sendAndRenew, resolveSessionConnection } from '../utils/editor-connection.js';
+import { StoreWait } from '../utils/cloud-sign-in.js';
+import { probeHeaders } from '../utils/probe.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 import { CSHARP_EXEC_TOOL, DEFAULT_EXEC_TIMEOUT_MS, execCode, readToolResponse } from '../lib/exec.js';
 import { classifyToolFailure } from '@baizor/gamedev-cli-core';
 import { runTool } from '../lib/run-tool.js';
-import { buildFailureMessage, connectionHint, ensureFailureExit, withHint } from './run-tool-builder.js';
+import { buildFailureMessage, connectionHint, ensureFailureExit, invokeWithoutToken, withHint } from './run-tool-builder.js';
 
 interface ExecCliOptions {
   path?: string;
@@ -71,7 +73,11 @@ export const execCommand = addFormatOption(new Command('exec')
 
     const projectPath = resolveAndValidateProjectPath(undefined, { path: options.path });
     // Cloud mode: through ai-game.dev with the sign-in (no editor is started); never signed in: the local server.
-    const conn = await connectionForCommand(output, projectPath, { ...(options.url ? { url: options.url } : {}), ...(options.token ? { token: options.token } : {}) });
+    const conn = await connectionForCommand(output, projectPath, {
+      ...(options.url ? { url: options.url } : {}), ...(options.token ? { token: options.token } : {}), storeWait: new StoreWait(() => timeoutMs),
+    });
+    probeHeaders(conn.token); // An unsendable token fails before anything is printed.
+    const remote = conn.cloud || !isLocalhostUrl(conn.url);
     const spinner = options.raw || output.machine ? null : ui.startSpinner('Connecting...');
     const result = await execCode({
       projectPath,
@@ -84,9 +90,10 @@ export const execCommand = addFormatOption(new Command('exec')
       readyTimeoutMs,
       timeoutMs,
       // The cloud, or a non-local --url / GODOT_MCP_HOST: talk to that server and start nothing (a session is local only).
-      ...(conn.cloud || !isLocalhostUrl(conn.url)
-        ? { remoteUrl: conn.url, token: conn.token, deps: { invoke: (call) => sendAndRenew(conn, (token) => runTool({ ...call, token })) } }
-        : resolveSessionConnection(projectPath, options)),
+      ...(remote ? { remoteUrl: conn.url, token: conn.token } : resolveSessionConnection(projectPath, options)),
+      deps: {
+        invoke: (call) => (remote ? sendAndRenew(conn, (token) => invokeWithoutToken(runTool, { ...call, token })) : invokeWithoutToken(runTool, call)),
+      },
       ...(conn.localFallback ? { url: conn.url } : {}),
       ...(options.editorPath ? { editorPath: options.editorPath } : {}),
       onStatus: (message) => {

@@ -22,13 +22,16 @@ export const LOCAL = `${SECRET}local`;
 export const GIVEN = `${SECRET}given`;
 export const PROJECT = `${SECRET}project`;
 
+/** {@link Fake.accepts}: the server needs no token. */
+export const ANY = '*';
+
 /** A server that records the token of every request (`none` without one) and answers for `accepts` only. */
 export class Fake {
   got: string[] = [];
   paths: string[] = [];
   accepts: string | undefined;
   refusal = 401;
-  /** The refusal quotes the token it got. */
+  /** Every answer quotes the token it got, a refusal too. */
   echo = false;
   onRequest: ((url: string) => void) | undefined;
   readonly server = http.createServer((req, res) => {
@@ -38,10 +41,11 @@ export class Fake {
       const token = req.headers.authorization?.replace('Bearer ', '') ?? 'none';
       this.got.push(token);
       this.paths.push(req.url ?? '');
-      const ok = token === this.accepts;
+      const ok = this.accepts === ANY || token === this.accepts;
       res.writeHead(ok ? 200 : this.refusal, { 'Content-Type': 'application/json' });
       if (!ok) res.end(this.refusal === 503 ? '{"error":"No engine plugin is connected to this session."}' : JSON.stringify({ error: this.echo ? `bad ${token}` : 'Unauthorized' }));
       else if (/\/mcp$/.test(req.url ?? '')) res.end(JSON.stringify({ jsonrpc: '2.0', id: (JSON.parse(body || '{}') as { id?: number }).id, result: { tools: [{ name: 'ping', description: 'Ping.' }] } }));
+      else if (this.echo) res.end(JSON.stringify({ status: 'success', content: [{ type: 'text', text: `you sent ${token}` }], structured: { [token]: [token, 1] } }));
       else res.end('{"status":"success","structured":{"result":"pong"}}');
       this.onRequest?.(req.url ?? '');
     });

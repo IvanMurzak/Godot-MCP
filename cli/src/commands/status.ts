@@ -3,6 +3,7 @@ import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath } from '../utils/connection.js';
 import { connectionForCommand, sendAndRenew } from '../utils/editor-connection.js';
+import { StoreWait } from '../utils/cloud-sign-in.js';
 import { findGodotProcess } from '../utils/godot-process.js';
 import { describeProbeFailure, probe, probeHeaders, probeServerData, withoutToken } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
@@ -30,7 +31,7 @@ export const statusCommand = addFormatOption(
   const timeoutMs = parseIntFlag(options.timeout, '--timeout');
   const projectPath = resolveAndValidateProjectPath(positionalPath, options);
   // The server the project's editor serves: its mode decides (Cloud with the sign-in; never signed in: the local one).
-  const conn = await connectionForCommand(output, projectPath, { ...options, signInLimitMs: () => timeoutMs });
+  const conn = await connectionForCommand(output, projectPath, { ...options, storeWait: new StoreWait(() => timeoutMs) });
   const { url: serverUrl } = conn;
 
   probeHeaders(conn.token); // An unsendable token fails before anything is printed.

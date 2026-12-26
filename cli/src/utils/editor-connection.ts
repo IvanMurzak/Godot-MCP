@@ -8,14 +8,13 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { decideLocalFallback, machineCredentialStatus } from '@baizor/gamedev-cli-core';
-import * as ui from './ui.js';
 import { verbose } from './ui.js';
 import { ExitCode } from './exit-codes.js';
 import type { CommandOutput } from './output.js';
 import { openMachineStore, openProjectStore } from './machine-store.js';
 import { getCredentialsPath } from './credentials.js';
-import { isLocalhostUrl, isSameServer, originOf, readProjectMarker } from './project-marker.js';
-import { CloudSignIn } from './cloud-sign-in.js';
+import { isLocalhostUrl, isSameServer, localServerUrl, originOf, readProjectMarker } from './project-marker.js';
+import { CloudSignIn, type StoreWait } from './cloud-sign-in.js';
 import {
   DEFAULT_CLOUD_BASE_URL,
   ENV_CLOUD_URL,
@@ -139,39 +138,54 @@ export interface ProjectConnection {
   envFileTokenServer?: string;
   /** Custom mode with a host that is not on this machine: the editor connects there. */
   remoteHost?: string;
+  /** Cloud mode because something names it or its hub, not only because it is the default (which the addon saves too). */
+  cloudChosen?: true;
 }
 
 /**
  * The connection the project's addon uses, by the addon's own precedence: process env mode, the `.env` (its mode, or
  * a loopback host → Custom), the persisted `user://godot-mcp-config.json`, the enrolled marker, then Cloud.
+ * `givenMode` (`open --mode`) wins over all of them.
  */
-export function readProjectConnection(projectPath: string): ProjectConnection {
+export function readProjectConnection(projectPath: string, givenMode?: GodotConnectionMode): ProjectConnection {
   const envFile = readProjectEnvFile(projectPath);
   const persisted = readPersistedConfig(projectPath);
   const marker = trimmedText(readProjectMarker(projectPath)?.serverTarget);
   const fileHost = envFile[ENV_HOST];
-  const fileMode = pickMode(envFile[ENV_CONNECTION_MODE])
-    ?? (fileHost !== undefined && isLocalhostUrl(fileHost) ? 'Custom' : undefined)
-    ?? pickMode(persisted.connectionMode)
+  const fileCloudUrl = envFile[ENV_CLOUD_URL];
+  const loopbackMode = (host: string | undefined) => (host !== undefined && isLocalhostUrl(host) ? 'Custom' : undefined);
+  const processMode = pickMode(normalizeEnv(process.env[ENV_CONNECTION_MODE]));
+  const statedMode = pickMode(envFile[ENV_CONNECTION_MODE]);
+  const savedMode = pickMode(persisted.connectionMode)
     ?? (marker !== undefined ? (isLocalhostUrl(marker) ? 'Custom' : 'Cloud') : undefined)
     ?? 'Cloud';
-  const mode = pickMode(normalizeEnv(process.env[ENV_CONNECTION_MODE])) ?? fileMode;
-  const cloudBase = envFile[ENV_CLOUD_URL] ?? trimmedText(persisted.cloudBaseUrl) ?? (marker !== undefined && !isLocalhostUrl(marker) ? marker : undefined) ?? DEFAULT_CLOUD_BASE_URL;
-  const customHost = fileHost !== undefined && isLocalhostUrl(fileHost) ? fileHost : marker !== undefined && isLocalhostUrl(marker) ? marker : undefined;
+  const activeMode = processMode ?? statedMode ?? loopbackMode(normalizeEnv(process.env[ENV_HOST]) ?? fileHost) ?? savedMode;
+  const mode = givenMode ?? activeMode;
+
+  const savedCloud = trimmedText(persisted.cloudBaseUrl);
+  const cloudBase = fileCloudUrl ?? savedCloud ?? (marker !== undefined && !isLocalhostUrl(marker) ? marker : undefined) ?? DEFAULT_CLOUD_BASE_URL;
+  const cloudChosen = mode === 'Cloud' && [givenMode, processMode, statedMode, fileCloudUrl, savedCloud, marker].some((v) => v !== undefined);
+  const customHost = (fileHost !== undefined ? localServerUrl(fileHost) : undefined) ?? (marker !== undefined ? localServerUrl(marker) : undefined);
   const configuredHost = fileHost ?? trimmedText(persisted.host);
-  const remoteHost = configuredHost !== undefined && !isLocalhostUrl(configuredHost) ? configuredHost : undefined;
-  // The files' own mode: neither GODOT_MCP_CONNECTION_MODE nor `--mode` changes which server the `.env` token is for.
-  const tokenServer = fileMode === 'Custom'
-    ? remoteHost
-    : envFile[ENV_CLOUD_URL] === undefined && fileHost !== undefined && !isLocalhostUrl(fileHost)
-      ? fileHost
-      : ensureMcpHubPath(envFile[ENV_CLOUD_URL] ?? DEFAULT_CLOUD_BASE_URL);
+  const remoteHost = configuredHost !== undefined && localServerUrl(configuredHost) === undefined ? configuredHost : undefined;
+
+  /** The server the `.env` token is for (undefined: the local one). What the `.env` itself says about it always wins. */
+  const tokenServer = (): string | undefined => {
+    const hub = ensureMcpHubPath(fileCloudUrl ?? DEFAULT_CLOUD_BASE_URL);
+    if (statedMode !== undefined) return statedMode === 'Custom' ? remoteHost : hub;
+    if (fileCloudUrl !== undefined) return (loopbackMode(fileHost) ?? savedMode) === 'Custom' ? remoteHost : hub;
+    if (fileHost !== undefined) return remoteHost;
+    // It has only the token: as the addon does, by the mode in effect.
+    return activeMode === 'Custom' ? remoteHost : hub;
+  };
+  const envFileTokenServer = tokenServer();
   return {
     mode,
     cloudUrl: ensureMcpHubPath(cloudBase),
-    ...(customHost ? { customHost: customHost.replace(/\/+$/, '') } : {}),
-    ...(envFile[ENV_TOKEN] ? { envFileToken: envFile[ENV_TOKEN], ...(tokenServer ? { envFileTokenServer: tokenServer } : {}) } : {}),
+    ...(customHost ? { customHost } : {}),
+    ...(envFile[ENV_TOKEN] ? { envFileToken: envFile[ENV_TOKEN], ...(envFileTokenServer ? { envFileTokenServer } : {}) } : {}),
     ...(mode === 'Custom' && remoteHost ? { remoteHost } : {}),
+    ...(cloudChosen ? { cloudChosen } : {}),
   };
 }
 
@@ -230,6 +244,8 @@ export interface EditorConnection {
   signInRequired?: string;
   /** The project's `.env` holds a token for another server: which one, and what to do. Part of a refusal's message. */
   tokenWithheld?: string;
+  /** Cloud mode with a sign-in for another server, so none was sent: what to do when this server refuses the call. */
+  otherSignIn?: string;
   /** The token is the stored sign-in's: the new one after the server refused it (401); undefined when that failed. */
   renewToken?: () => Promise<string | undefined>;
 }
@@ -266,7 +282,7 @@ export interface EditorConnectionDeps {
  */
 export async function resolveEditorConnection(
   projectPath: string,
-  options: ConnectionOptions & { signInLimitMs?: () => number },
+  options: ConnectionOptions & { storeWait?: StoreWait },
   deps: Partial<EditorConnectionDeps> = {},
 ): Promise<EditorConnection> {
   const d: EditorConnectionDeps = {
@@ -299,7 +315,7 @@ export async function resolveEditorConnection(
   const cloudUrl = envCloud ? ensureMcpHubPath(envCloud) : project.cloudUrl;
   const own = ownToken(cloudUrl);
   if (own.token) return { url: cloudUrl, ...own, cloud: true, localFallback: false };
-  const signIn = new CloudSignIn(projectPath, options.signInLimitMs);
+  const signIn = new CloudSignIn(projectPath, options.storeWait);
   const token = d.readCloudToken ? await d.readCloudToken(projectPath) : await signIn.read(cloudUrl);
   // The shared fallback rule: any sign-in (this machine's or the project's) keeps the project in Cloud mode.
   const state = token ? undefined : d.signInState(projectPath);
@@ -308,9 +324,11 @@ export async function resolveEditorConnection(
     return { url: cloudUrl, ...own, token, cloud: true, localFallback: false, ...(d.readCloudToken ? {} : { renewToken: () => signIn.renew() }) };
   }
   if (decision === 'refuse-signed-in') {
-    const refusal = signIn.otherServer
-      ? otherServerSignInMessage(projectPath, signIn.otherServer, cloudUrl)
-      : unusableSignInMessage(state === 'project' ? 'project' : 'machine', renewSignInCommand(projectPath, cloudUrl, state === 'project'));
+    // Many self-hosted hubs need no token: only a refusal (401) of the hub makes it an error.
+    if (signIn.otherServer) {
+      return { url: cloudUrl, ...own, cloud: true, localFallback: false, otherSignIn: otherServerSignInMessage(projectPath, signIn.otherServer, cloudUrl) };
+    }
+    const refusal = unusableSignInMessage(state === 'project' ? 'project' : 'machine', renewSignInCommand(projectPath, cloudUrl, state === 'project'));
     return {
       url: cloudUrl, ...own, token: undefined, cloud: true, localFallback: false,
       signInRequired: own.tokenWithheld ? `${refusal} ${own.tokenWithheld}` : refusal,
@@ -321,28 +339,29 @@ export async function resolveEditorConnection(
   return { url, ...ownToken(url), cloud: false, localFallback: true };
 }
 
-/** The refusal of a sign-in that is for another server. The new one is the project's own: the machine keeps its sign-in. */
+/** What to do about a sign-in that is for another server. The new one is the project's own: the machine keeps its sign-in. */
 function otherServerSignInMessage(projectPath: string, otherServer: string, hubUrl: string): string {
   return `The stored sign-in is for ${otherServer}, but this project uses ${originOf(hubUrl) ?? hubUrl}, so it was not sent there. `
-    + `Run \`${renewSignInCommand(projectPath, hubUrl, true)}\`, or pass a token of this server with --token.`;
+    + `If this server needs a sign-in, run \`${renewSignInCommand(projectPath, hubUrl, true)}\`, or pass a token of this server with --token.`;
 }
 
 /**
  * The auth token to inject into the environment of the editor `open` launches. `GODOT_MCP_TOKEN` reaches it by inheritance,
  * so this only adds the stored sign-in when Cloud mode is selected without a token, for the hub this open uses, and only
- * when that is the server the sign-in is for. Undefined leaves the environment as it is.
+ * when that is the server the sign-in is for (`onOtherSignIn` gets the message when it is not). Undefined leaves the
+ * environment as it is.
  */
 export async function resolveOpenAuthToken(
   projectPath: string,
-  options: { token?: string; mode?: string; cloudUrl?: string },
+  options: { token?: string; mode?: string; cloudUrl?: string; storeWait?: StoreWait; onOtherSignIn?: (message: string) => void },
 ): Promise<string | undefined> {
   if (options.token !== undefined) return options.token;
   if (normalizeEnv(process.env[ENV_TOKEN]) !== undefined) return undefined;
   if (pickMode(options.mode ?? normalizeEnv(process.env[ENV_CONNECTION_MODE])) !== 'Cloud') return undefined;
   const hubUrl = options.cloudUrl ?? normalizeEnv(process.env[ENV_CLOUD_URL]) ?? readProjectConnection(projectPath).cloudUrl;
-  const signIn = new CloudSignIn(projectPath);
+  const signIn = new CloudSignIn(projectPath, options.storeWait);
   const token = await signIn.read(hubUrl);
-  if (signIn.otherServer) ui.warn(otherServerSignInMessage(projectPath, signIn.otherServer, hubUrl));
+  if (signIn.otherServer) options.onOtherSignIn?.(otherServerSignInMessage(projectPath, signIn.otherServer, hubUrl));
   return token;
 }
 
@@ -367,15 +386,18 @@ function localSession(projectPath: string, explicitUrl: string | undefined, expl
 
 /**
  * Connection of the session `open` asks to quit before it opens a window. The options are those of the new editor, not of
- * that session: their token goes to it only when the new editor uses the local server too.
+ * that session: their token goes to it only when the new editor uses the local server too. A project that is in Cloud mode
+ * only by default, on a machine that never signed in, counts as local: `open --headless --token` ran there.
  */
 export function resolveWindowOpenSession(
   projectPath: string,
   options: { url?: string; token?: string; mode?: string; cloudUrl?: string },
 ): { url?: string; token?: string } {
-  const host = options.url ?? normalizeEnv(process.env[ENV_HOST]) ?? readProjectConnection(projectPath).remoteHost;
-  const elsewhere = (host !== undefined && !isLocalhostUrl(host)) || options.cloudUrl !== undefined
-    || pickMode(options.mode ?? normalizeEnv(process.env[ENV_CONNECTION_MODE])) === 'Cloud';
+  const project = readProjectConnection(projectPath, pickMode(options.mode));
+  const host = options.url ?? normalizeEnv(process.env[ENV_HOST]) ?? project.remoteHost;
+  const cloud = project.mode === 'Cloud' && (project.cloudChosen === true || normalizeEnv(process.env[ENV_CLOUD_URL]) !== undefined
+    || (host === undefined && signInState(projectPath) !== 'missing'));
+  const elsewhere = (host !== undefined && !isLocalhostUrl(host)) || options.cloudUrl !== undefined || cloud;
   return elsewhere ? localSession(projectPath, undefined, undefined) : resolveSessionConnection(projectPath, { token: options.token });
 }
 
@@ -389,7 +411,7 @@ export function localFallbackNote(url: string): string {
  * {@link resolveEditorConnection} for a command: an unusable sign-in fails it (NOT_AUTHENTICATED, exit 6), a local
  * fallback is warned about (stderr / the envelope).
  */
-export async function connectionForCommand(output: CommandOutput<string>, projectPath: string, options: ConnectionOptions & { signInLimitMs?: () => number }): Promise<EditorConnection> {
+export async function connectionForCommand(output: CommandOutput<string>, projectPath: string, options: ConnectionOptions & { storeWait?: StoreWait }): Promise<EditorConnection> {
   const conn = await resolveEditorConnection(projectPath, options);
   if (conn.signInRequired) output.fail(ExitCode.CommandFailed, 'NOT_AUTHENTICATED', conn.signInRequired);
   if (conn.localFallback) output.warn(localFallbackNote(conn.url));

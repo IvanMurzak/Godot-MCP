@@ -140,7 +140,7 @@ export async function listToolsLive(
       return { kind: 'failure', reason: 'dropped', message: `${endpoint} dropped the connection before the tool list arrived.` };
     }
     if (why !== undefined) return { kind: 'failure', reason: 'unreachable', message: `Nothing answers at ${endpoint}.` };
-    return { kind: 'failure', reason: 'protocol', message: e.message, ...(httpStatus !== undefined ? { httpStatus } : {}) };
+    return { kind: 'failure', reason: 'protocol', message: withoutToken(e.message, token), ...(httpStatus !== undefined ? { httpStatus } : {}) };
   } finally {
     clearTimeout(timer);
     if (session) void fetchImpl(endpoint, { method: 'DELETE', headers: headers() }).catch(() => undefined);

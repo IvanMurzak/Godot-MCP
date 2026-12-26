@@ -35,7 +35,7 @@ import { checkForUpdate, isRunningViaNpx, printUpdateNotification } from './util
 const require = createRequire(import.meta.url);
 const pkg = require('../package.json') as { version: string };
 
-// Ctrl+C / SIGTERM waits until a renewed sign-in is saved. Here only: a library must not touch the signals of its host.
+// Ctrl+C, SIGTERM or a closed terminal waits until a renewed sign-in is saved. Here only: a library must not touch the signals of its host.
 renewalSignals.enable();
 
 const program = new Command();

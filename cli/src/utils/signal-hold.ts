@@ -10,14 +10,20 @@ const SIGNAL_ARRIVAL_MS = 1000;
 /** Node hands a signal to its listeners when the event loop polls: surely between two of these. */
 const nextTurn = () => new Promise<void>(resolve => { setImmediate(resolve); });
 
-const SIGNALS: NodeJS.Signals[] = ['SIGINT', 'SIGTERM'];
+/** With their numbers. SIGHUP: the terminal was closed. */
+const SIGNALS = { SIGINT: 2, SIGTERM: 15, SIGHUP: 1 };
+type HeldSignal = keyof typeof SIGNALS;
+
+/** While the terminal is gone a write to it fails, the spinner's too: an unhandled stream error would end the process. */
+const ignoreError = () => undefined;
 
 /**
- * Keeps Ctrl+C and SIGTERM from ending the process between sending a refresh token and saving the new one: the server
+ * Keeps Ctrl+C, SIGTERM and a closed terminal (SIGHUP) from ending the process between sending a refresh token and saving the new one: the server
  * may have rotated it already, so the sign-in would be lost and the lock of the credential store left behind.
  *
  * Signals act as usual until {@link fetch} sends a request in work given to {@link run}. From then on the first signal
- * waits for that work, then it is raised again; a second one acts at once. Off until the CLI's entry point calls
+ * waits for that work, then it is raised again; a second one acts at once, but for SIGHUP: a terminal
+ * that closes can send several. Off until the CLI's entry point calls
  * {@link enable}: a library must not touch the signals of its host. One per process, `renewalSignals`: two would hold back
  * and put back the listeners of each other.
  */
@@ -66,23 +72,26 @@ class SignalHold {
 
   /** Listeners that are there already (the spinner's, which exits the process) are put back when the signal may act. */
   private hold(): void {
-    let received: { signal: NodeJS.Signals; at: number } | undefined;
-    const onSignal = (signal: NodeJS.Signals) => {
+    let received: { signal: HeldSignal; at: number } | undefined;
+    const onSignal = (raw: NodeJS.Signals) => {
+      const signal = raw as HeldSignal;
       if (!received) {
         received = { signal, at: Date.now() };
-        process.stderr.write('Saving the renewed ai-game.dev sign-in before the exit. Press Ctrl+C again to exit now.\n');
-      } else if (Date.now() - received.at >= SAME_SIGNAL_MS) {
+        if (signal !== 'SIGHUP') process.stderr.write('Saving the renewed ai-game.dev sign-in before the exit. Press Ctrl+C again to exit now.\n');
+      } else if (signal !== 'SIGHUP' && Date.now() - received.at >= SAME_SIGNAL_MS) {
         received.signal = signal;
         this.release?.();
       }
     };
     // `rawListeners` keeps the wrapper of a `once` listener, so it is put back as one.
-    const held = SIGNALS.map(signal => {
+    const held = (Object.keys(SIGNALS) as HeldSignal[]).map(signal => {
       const listeners = process.rawListeners(signal) as NodeJS.SignalsListener[];
       process.on(signal, onSignal);
       for (const listener of listeners) process.removeListener(signal, listener);
       return { signal, listeners };
     });
+    const streams = [process.stdout, process.stderr];
+    for (const stream of streams) stream.on('error', ignoreError);
     this.release = () => {
       this.release = undefined;
       for (const { signal, listeners } of held) {
@@ -91,11 +100,14 @@ class SignalHold {
         for (const listener of [...listeners, ...added]) process.on(signal, listener);
         process.removeListener(signal, onSignal);
       }
-      if (!received) return;
+      if (!received) {
+        for (const stream of streams) stream.removeListener('error', ignoreError);
+        return;
+      }
       if (process.platform === 'win32') {
         // `process.kill` would end the process without its listeners there, and with exit code 1.
         process.emit(received.signal, received.signal);
-        process.exit(received.signal === 'SIGINT' ? 130 : 143);
+        process.exit(128 + SIGNALS[received.signal]);
       }
       this.raised = true;
       process.kill(process.pid, received.signal);

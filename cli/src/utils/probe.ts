@@ -36,7 +36,7 @@ export type ProbeResult = ProbeSuccess | ProbeFailure;
 
 const TIMED_OUT = 'timed out';
 
-/** The headers of a ping. A token that HTTP cannot carry is a usage error here: `fetch` would quote it in its message. */
+/** The headers of a request with `token`. One that HTTP cannot carry is a usage error here: `fetch` would quote it in its message. */
 export function probeHeaders(token: string | undefined): Record<string, string> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -54,6 +54,15 @@ export function withoutToken(text: string, token: string | undefined): string {
   if (!sent) return text;
   // In JSON text a quote or a backslash of the token is escaped.
   return text.split(JSON.stringify(sent).slice(1, -1)).join('***').split(sent).join('***');
+}
+
+/** {@link withoutToken} for every text in parsed JSON. */
+export function dataWithoutToken(data: unknown, token: string | undefined): unknown {
+  if (!token?.trim()) return data;
+  if (typeof data === 'string') return withoutToken(data, token);
+  if (Array.isArray(data)) return data.map((item) => dataWithoutToken(item, token));
+  if (typeof data !== 'object' || data === null) return data;
+  return Object.fromEntries(Object.entries(data).map(([key, value]) => [withoutToken(key, token), dataWithoutToken(value, token)]));
 }
 
 /**
@@ -160,7 +169,7 @@ export interface ProbeFailureReport {
  * What a failed ping means and what to do about it: the one source of this wording for `status` and `wait-for-ready`.
  * `conn` is the connection that was asked: it decides how the user signs in or starts the server.
  */
-export function describeProbeFailure(failure: ProbeFailure, conn: Pick<EditorConnection, 'cloud' | 'localFallback' | 'tokenWithheld'>, projectPath: string): ProbeFailureReport {
+export function describeProbeFailure(failure: ProbeFailure, conn: Pick<EditorConnection, 'cloud' | 'localFallback' | 'tokenWithheld' | 'otherSignIn'>, projectPath: string): ProbeFailureReport {
   const { baseUrl, state, reason, httpStatus = 0 } = failure;
   const answer = `${reason}${quotedServerText(failure.serverText)}`;
   const describe = (exitCode: ExitCodeValue, code: EnvelopeError['code'], message: string): ProbeFailureReport =>
@@ -200,7 +209,8 @@ export function describeProbeFailure(failure: ProbeFailure, conn: Pick<EditorCon
 }
 
 /** What to do when the server at `url` refused the token of `conn`, or that none was sent. */
-export function refusedTokenHint(conn: Pick<EditorConnection, 'cloud' | 'tokenWithheld'>, url: string, projectPath: string): string {
+export function refusedTokenHint(conn: Pick<EditorConnection, 'cloud' | 'tokenWithheld' | 'otherSignIn'>, url: string, projectPath: string): string {
+  if (conn.otherSignIn) return conn.tokenWithheld ? `${conn.otherSignIn} ${conn.tokenWithheld}` : conn.otherSignIn;
   if (conn.tokenWithheld && !conn.cloud) return conn.tokenWithheld;
   if (conn.cloud) {
     return `Run \`${renewSignInCommand(projectPath, url)}\`. If you set a token yourself (--token, GODOT_MCP_TOKEN or the project's .env), check it.`;

@@ -14,7 +14,7 @@ import {
 import { resolveWindowOpenSession } from '../utils/editor-connection.js';
 import { emitProgress, pidSuffix } from './progress.js';
 import { buildProject } from './build.js';
-import { createGodotSession } from './session.js';
+import { closeEditorAdvice, createGodotSession } from './session.js';
 import type {
   EditorSpawnImpl,
   OpenEnvInputs,
@@ -131,7 +131,7 @@ export async function openProject(options: OpenProjectOptions): Promise<OpenProj
     // The headless editor godot-cli itself started holds the project's local server: it saves and quits first.
     const prepared = await createGodotSession({ projectPath, ...resolveWindowOpenSession(projectPath, options) }).session.prepareWindowOpen();
     if (prepared.kind === 'still-running') {
-      throw new Error(`The headless editor started by godot-cli (PID ${prepared.pid}) did not quit; run \`godot-cli close --owned-only --force\`.`);
+      throw new Error(`The headless editor started by godot-cli (PID ${prepared.pid}) did not quit. ${closeEditorAdvice(projectPath)}`);
     }
     if (prepared.kind === 'proceed' && prepared.stoppedPid !== undefined) {
       warnings.push(`Closed the headless editor started by godot-cli (PID ${prepared.stoppedPid}).`);

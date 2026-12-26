@@ -2,7 +2,7 @@
 import { MachineCredentialStore } from '@baizor/gamedev-cli-core';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { FRESH, GIVEN, LOCAL, PROJECT, REMOTE, STALE, World } from './helpers/token-servers.js';
+import { ANY, FRESH, GIVEN, LOCAL, PROJECT, REMOTE, STALE, World } from './helpers/token-servers.js';
 
 let w: World;
 beforeEach(async () => { w = await new World().start(); });
@@ -29,18 +29,35 @@ describe.each(COMMANDS)('%s', (name, command) => {
     ['the token of a remote host is not sent to the local server', () => w.envFile(REMOTE_ENV), [], { local: ['none'] }],
     ['a remote host the addon saved', () => { w.envFile({ TOKEN: PROJECT }); w.addonConfig({ connectionMode: 'Custom', host: REMOTE }); }, [], { local: ['none'] }],
     ['a remote host without a mode: not to ai-game.dev, nor to the local fallback', () => w.envFile({ HOST: REMOTE, TOKEN: PROJECT }), [], { local: ['none'] }],
-    ['a remote host in Cloud mode: the sign-in, not that token', () => { w.signIn(); w.envFile({ ...REMOTE_ENV, CONNECTION_MODE: 'Cloud' }); }, [], { cloud: [STALE, FRESH] }],
+    ['an explicit Cloud mode: the token is for ai-game.dev, whatever host is left over', () => w.envFile({ ...REMOTE_ENV, CONNECTION_MODE: 'Cloud' }), [], { cloud: [PROJECT] }],
+    ['127.0.0.2 in the .env is this machine', () => w.envFile({ CONNECTION_MODE: 'Custom', HOST: w.localUrl.replace('localhost', '127.0.0.2'), TOKEN: LOCAL }), ['--url', 'LOCAL'], { local: [LOCAL] }],
+    ['0.0.0.0 in the .env is this machine', () => w.envFile({ CONNECTION_MODE: 'Custom', HOST: w.localUrl.replace('localhost', '0.0.0.0'), TOKEN: LOCAL }), [], { local: [LOCAL] }],
+    ['a local host without a scheme in the .env', () => w.envFile({ CONNECTION_MODE: 'Custom', HOST: w.localUrl.replace('http://', ''), TOKEN: LOCAL }), [], { local: [LOCAL] }],
     ['a cloud token of the .env goes to its hub', () => w.envFile({ CONNECTION_MODE: 'Cloud', HOST: 'http://localhost:1', TOKEN: PROJECT }), [], { cloud: [PROJECT] }],
     ['a token for the hub the .env names, not for the enrolled one', () => { w.envFile({ CLOUD_URL: 'https://ai-game.dev', TOKEN: PROJECT }); w.marker(REMOTE); }, [], { cloud: [PROJECT] }],
-    ['a sign-in is not sent to another hub', () => { w.signIn(); w.marker(REMOTE); }, [], {}],
+    ['a sign-in is not sent to another hub, which is asked without one', () => { w.signIn(); w.marker(REMOTE); }, [], { remote: ['none'] }],
     ['--url: a remote server', () => { w.signIn(); w.envFile(REMOTE_ENV); }, ['--url', `${REMOTE}/`], { remote: [PROJECT] }],
     ['--url: another server gets no token', () => { w.signIn(); w.envFile(REMOTE_ENV); }, ['--url', 'https://other.example.com'], { remote: ['none'] }],
     ['--url and --token: any server', () => w.envFile(REMOTE_ENV), ['--url', 'https://other.example.com', '--token', GIVEN], { remote: [GIVEN] }],
   ];
   it.each(cases)('%s', async (_case, setup, args, got) => {
     setup();
-    await command(...args);
+    await command(...args.map((arg) => (arg === 'LOCAL' ? w.localUrl : arg)));
     expect(w.got).toEqual(got);
+  });
+
+  // The .env has only the token, or says itself which server it is for.
+  it.each([
+    ['only a token, Custom from the environment', { TOKEN: LOCAL }, { GODOT_MCP_CONNECTION_MODE: 'Custom' }, LOCAL],
+    ['only a token, a local GODOT_MCP_HOST', { TOKEN: LOCAL }, { GODOT_MCP_HOST: 'LOCAL' }, LOCAL],
+    ['a Cloud mode in the .env', { TOKEN: PROJECT, CONNECTION_MODE: 'Cloud' }, { GODOT_MCP_CONNECTION_MODE: 'Custom' }, 'none'],
+    ['a hub in the .env', { TOKEN: PROJECT, CLOUD_URL: REMOTE }, { GODOT_MCP_CONNECTION_MODE: 'Custom' }, 'none'],
+    ['a remote host in the .env', { TOKEN: PROJECT, HOST: REMOTE }, { GODOT_MCP_HOST: 'LOCAL' }, 'none'],
+  ] as [string, Record<string, string>, Record<string, string>, string][])('the .env token and the mode in effect: %s', async (_case, envFile, extra, expected) => {
+    w.envFile(envFile);
+    for (const [key, value] of Object.entries(extra)) w.env[key] = value === 'LOCAL' ? w.localUrl : value;
+    await command();
+    expect(w.got).toEqual({ local: [expected] });
   });
 
   it('GODOT_MCP_HOST with GODOT_MCP_TOKEN: that server only', async () => {
@@ -68,18 +85,59 @@ describe.each(COMMANDS)('%s', (name, command) => {
     expect(output).toContain(`--url ${w.localUrl} --token <token>`);
   });
 
-  it('a sign-in for another server: refused, with the login that fits', async () => {
+  it('a sign-in for another server: a hub that needs no token works without one', async () => {
+    w.signIn();
+    w.marker(REMOTE);
+    w.remote.accepts = ANY;
+    const { exitCode, output } = await command();
+    expect(exitCode).toBe(0);
+    expect(w.got).toEqual({ remote: ['none'] });
+    expect(output).not.toContain('The stored sign-in is for');
+  });
+
+  it('a sign-in for another server: when the hub refuses, the login that fits', async () => {
     w.signIn();
     w.marker(REMOTE);
     const { exitCode, output } = await command();
-    expect(exitCode).toBe(6);
+    expect(exitCode).toBe(name === 'wait-for-ready' ? 14 : 6);
     expect(output).toContain('The stored sign-in is for https://ai-game.dev');
     expect(output).toMatch(/godot-cli login --force --base-url https:\/\/mcp\.example\.com --project/);
     // What that login saves.
     w.signIn(3_600_000, REMOTE, new MachineCredentialStore(path.join(w.dir, '.ai-game-dev')));
     w.remote.accepts = STALE;
+    w.remote.got = [];
     expect((await command()).exitCode).toBe(0);
     expect(w.got).toEqual({ remote: [STALE] });
+  });
+
+  it('a sign-in for localhost is one for 127.0.0.1, and the reverse; not for another port', async () => {
+    const hub = w.remote.url; // http://127.0.0.1:<port>
+    const localhost = hub.replace('127.0.0.1', 'localhost');
+    w.remote.accepts = STALE;
+    for (const [issuer, target, sent] of [[localhost, hub, STALE], [hub, localhost, STALE], [w.cloud.url, hub, 'none']] as const) {
+      w.remote.got = [];
+      w.signIn(3_600_000, issuer);
+      w.env.GODOT_MCP_CLOUD_URL = target;
+      await command();
+      expect(w.got).toEqual({ remote: [sent] });
+    }
+  });
+
+  it('shows no token the server quotes, in no format', async () => {
+    w.envFile({ CONNECTION_MODE: 'Custom', TOKEN: LOCAL });
+    w.local.echo = true;
+    for (const accepts of [LOCAL, undefined]) {
+      w.local.accepts = accepts;
+      for (const extra of [[], ['--verbose'], ['--format', 'text', '--verbose'], ...(name.startsWith('run-') ? [['--format', 'text', '--raw']] : [])]) await command(...extra); // `run` checks the output
+    }
+  });
+
+  it('a token with a line break: a usage error that does not quote it', async () => {
+    const { exitCode, output } = await command('--url', w.localUrl, '--token', 'half-one\nhalf-two');
+    expect(exitCode).toBe(2);
+    expect(output).toContain('The token cannot be sent');
+    expect(output).not.toMatch(/half-(one|two)/);
+    expect(w.got).toEqual({});
   });
 
   if (name === 'status') {

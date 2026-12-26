@@ -9,7 +9,8 @@ import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { isGodotProject, localProjectUrl, resolveAndValidateProjectPath } from '../utils/connection.js';
 import { connectionForCommand, sendAndRenew, type EditorConnection } from '../utils/editor-connection.js';
-import { refusedTokenHint } from '../utils/probe.js';
+import { StoreWait } from '../utils/cloud-sign-in.js';
+import { dataWithoutToken, probeHeaders, refusedTokenHint, withoutToken } from '../utils/probe.js';
 import { parseInput } from '../utils/input.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
 import { ExitCode } from '../utils/exit-codes.js';
@@ -123,7 +124,8 @@ export async function runToolAction(
   // reflect the final endpoint before the HTTP call fires.
   const projectPath = resolveAndValidateProjectPath(positionalPath, options);
   // Cloud mode: the hub with the sign-in; never signed in: the local server (warning); unusable sign-in: refuse.
-  const conn = await connectionForCommand(output, projectPath, options);
+  const conn = await connectionForCommand(output, projectPath, { ...options, storeWait: new StoreWait(() => timeoutMs) });
+  probeHeaders(conn.token); // An unsendable token fails before anything is printed.
   const { url: baseUrl } = conn;
   const body = parseInput(options);
   let endpoint = `${baseUrl}${cfg.routePrefix}/${encodeURIComponent(toolName)}`;
@@ -142,7 +144,7 @@ export async function runToolAction(
     calledUrl = url;
     return sendAndRenew(conn, (token) => {
       calledAt = Date.now();
-      return cfg.invoke({ toolName, url, ...(token ? { token } : {}), input: body, timeoutMs });
+      return invokeWithoutToken(cfg.invoke, { toolName, url, ...(token ? { token } : {}), input: body, timeoutMs });
     });
   };
   let result = await call(baseUrl);
@@ -223,6 +225,13 @@ export async function runToolAction(
     errorNoun: cfg.errorNoun,
     connectionHint: connectionHint(result, conn, calledUrl, projectPath),
   });
+}
+
+/** `invoke`, with the token it sends taken out of the answer: a server may echo it, and the answer is printed. */
+export async function invokeWithoutToken(invoke: (opts: RunToolOptions) => Promise<RunToolResult>, opts: RunToolOptions): Promise<RunToolResult> {
+  const result = await invoke(opts);
+  const data = dataWithoutToken(result.data, opts.token);
+  return result.kind === 'success' ? { ...result, data } : { ...result, data, message: withoutToken(result.message, opts.token) };
 }
 
 /** What to do when the server refused the token (401), or when a token was left out and nothing answered. */

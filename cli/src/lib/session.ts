@@ -55,6 +55,13 @@ export function startupLogHint(projectPath: string): string {
 /** The plugin's system tool that saves and quits a CLI-started editor (a windowless one gets no WM_CLOSE). */
 export const SESSION_CLOSE_TOOL = 'session-close';
 
+/** How to stop an editor godot-cli started that did not quit: it may want the token it was started with. */
+export function closeEditorAdvice(projectPath: string): string {
+  const close = `godot-cli close "${projectPath}" --owned-only`;
+  return `If it was started with a token of its own, run \`${close} --token <its token>\`. As a last resort \`${close} --force\` stops it: `
+    + 'unsaved changes may be lost.';
+}
+
 /** How long to wait for a user's own editor whose local server does not answer yet (it may still be loading). */
 const FOREIGN_READY_TIMEOUT_MS = 60_000;
 
@@ -276,7 +283,7 @@ export async function ensureEditor(options: EnsureEditorOptions): Promise<Ensure
         hint = (closed.kind === 'closed' ? ` (stopped the unresponsive editor, PID ${closed.pid})` : '') + startupLogHint(options.projectPath);
       } else {
         // Another call's editor: that call may still be waiting for it, so it is not stopped here.
-        hint = ' (an editor started by another godot-cli call; `godot-cli close --owned-only --force` stops it)';
+        hint = `. Another godot-cli call started this editor. ${closeEditorAdvice(options.projectPath)}`;
       }
     }
     const notReady = sessionError?.reason === 'exited' || sessionError?.reason === 'not-ready';

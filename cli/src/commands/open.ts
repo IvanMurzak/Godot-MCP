@@ -8,9 +8,10 @@ import {
   isGodotProjectDir as libIsGodotProjectDir,
 } from '../lib/open.js';
 import { localEditorRefusal, localFallbackNote, resolveEditorConnection, resolveOpenAuthToken, resolveSessionConnection, resolveWindowOpenSession, signInState } from '../utils/editor-connection.js';
+import { StoreWait } from '../utils/cloud-sign-in.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import type { EditorSession } from '@baizor/gamedev-cli-core';
-import { createGodotSession, ensureEditor } from '../lib/session.js';
+import { closeEditorAdvice, createGodotSession, ensureEditor } from '../lib/session.js';
 import { parseIntFlag } from '../utils/output.js';
 import { DEFAULT_SESSION_IDLE_SECONDS, DEFAULT_SESSION_READY_TIMEOUT_MS } from '@baizor/gamedev-cli-core';
 import type { OpenProjectAuthOption, OpenProjectConnectionMode } from '../lib/types.js';
@@ -135,7 +136,7 @@ export const openCommand = new Command('open')
         process.exit(0);
       }
       if (prepared.kind === 'still-running') {
-        ui.error(`The headless editor started by godot-cli (PID ${prepared.pid}) did not quit; run \`godot-cli close --owned-only --force\`.`);
+        ui.error(`The headless editor started by godot-cli (PID ${prepared.pid}) did not quit. ${closeEditorAdvice(projectPath)}`);
         process.exit(1);
       }
       if (prepared.stoppedPid !== undefined) verbose(`Closed the headless editor (PID ${prepared.stoppedPid})`);
@@ -146,10 +147,13 @@ export const openCommand = new Command('open')
       // project's local server for this editor (in memory: the project stays in Cloud mode); a signed-in one is never
       // switched to a local server.
       let fallbackUrl: string | undefined;
+      const storeWait = new StoreWait();
+      let otherSignIn: string | undefined;
       const nothingChosen = options.connect !== false && options.url === undefined && options.mode === undefined
         && options.token === undefined && options.cloudUrl === undefined && options.auth === undefined;
       if (nothingChosen) {
-        const conn = await resolveEditorConnection(projectPath, {});
+        const conn = await resolveEditorConnection(projectPath, { storeWait });
+        otherSignIn = conn.otherSignIn;
         if (conn.localFallback) {
           fallbackUrl = conn.url;
           process.stderr.write(`WARN: ${localFallbackNote(conn.url)}
@@ -161,7 +165,11 @@ export const openCommand = new Command('open')
         }
       }
 
-      const authToken = await resolveOpenAuthToken(projectPath, { token: options.token, mode: options.mode, cloudUrl: options.cloudUrl });
+      const authToken = await resolveOpenAuthToken(projectPath, {
+        token: options.token, mode: options.mode, cloudUrl: options.cloudUrl, storeWait, onOtherSignIn: (message) => { otherSignIn = message; },
+      });
+      // The editor may have a token of its own for that hub, and many hubs need none.
+      if (otherSignIn) ui.warn(otherSignIn);
       if (authToken !== undefined && options.token === undefined) {
         verbose('Using persisted cloud credential (per-project store, legacy fallback, or machine store)');
       }

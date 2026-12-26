@@ -13,7 +13,7 @@ import {
   type SupportedPlatform,
 } from '../utils/godot-shutdown.js';
 import { resolveSessionConnection } from '../utils/editor-connection.js';
-import { createGodotSession } from '../lib/session.js';
+import { closeEditorAdvice, createGodotSession } from '../lib/session.js';
 import { findEditorServers, stopOrphanedServers } from '../utils/editor-mcp-server.js';
 
 export interface CloseOptions {
@@ -228,7 +228,7 @@ async function closeOwned(projectPath: string, timeoutSeconds: number, options: 
       if (report) ui.success(`No editor started by godot-cli is running for ${projectPath}${result.staleLeaseRemoved ? ' (removed a stale lease)' : ''}`);
       return false;
     case 'still-running':
-      ui.error(`Godot editor (PID ${result.pid}) is still running after ${timeoutSeconds}s` + (options.force ? '' : '; re-run with --force'));
+      ui.error(`Godot editor (PID ${result.pid}) is still running after ${timeoutSeconds}s` + (options.force ? '' : `. ${closeEditorAdvice(projectPath)}`));
       process.exit(1);
   }
 }
