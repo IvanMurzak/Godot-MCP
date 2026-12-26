@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { EventEmitter } from 'events';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -21,7 +21,10 @@ const read = (file: string): string => fs.readFileSync(path.join(dir, file), 'ut
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'godot-csproj-'));
 });
-afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 
 describe('findProjectCsproj', () => {
   /** The file picked, and the number of warnings. */
@@ -97,6 +100,22 @@ describe('findProjectCsproj', () => {
     expect(pick('win32')).toEqual(['MyGame.csproj', 0]);
     expect(pick('darwin')).toEqual(['MyGame.csproj', 0]);
   });
+});
+
+it('update passes on the warning of an unclear choice', async () => {
+  write('project.godot', godot('project/assembly_name="Other"'));
+  write('MyGame.csproj', csproj());
+  write('MyGame.Tests.csproj', csproj());
+  const warning = expect.stringContaining('Multiple .csproj');
+  expect(await updateProject({ godotProjectPath: dir })).toMatchObject({ kind: 'success', warnings: [warning] });
+
+  // An outdated addon whose download fails: installPlugin did not get to the warning.
+  const addon = path.join(dir, 'addons', 'godot_mcp');
+  fs.mkdirSync(addon, { recursive: true });
+  fs.writeFileSync(path.join(addon, 'plugin.cfg'), '[plugin]\nversion="1.0.0"\n');
+  vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+  const failed = await updateProject({ godotProjectPath: dir, version: '2.0.0', findEditor: () => null });
+  expect(failed.warnings.filter((w) => w.includes('Multiple .csproj'))).toHaveLength(1);
 });
 
 it('install-plugin, install-extension, update and build work on the same csproj', async () => {

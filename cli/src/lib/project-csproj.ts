@@ -25,7 +25,7 @@ export function findProjectCsproj(projectPath: string, warnings: string[], platf
   if (matches.length === 1) return matches[0];
   warnings.push(
     `Multiple .csproj files found at the project root (${names.join(', ')}), and it is not clear which one builds the assembly Godot loads; using ${names[0]}. `
-      + "If another one is the game's project, set project/assembly_name in project.godot to the name it builds, or move the others to a subfolder.",
+      + "If another one is the game's project, move the others to a subfolder, or make it the only one that builds the project/assembly_name of project.godot (godot-cli cannot see a name that a property or an import sets).",
   );
   return files[0];
 }

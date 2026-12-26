@@ -135,8 +135,8 @@ export async function updateProject(opts: UpdateProjectOptions): Promise<UpdateP
     const { projectPath } = validated;
 
     const addon = await planAddon(projectPath, opts, warnings);
-    // installPlugin reports its own csproj warnings; these would only repeat them.
-    const csprojPath = findProjectCsproj(projectPath, []);
+    const csprojWarnings: string[] = [];
+    const csprojPath = findProjectCsproj(projectPath, csprojWarnings);
     const extensions = opts.noExtensions || csprojPath === null ? [] : planExtensions(csprojPath);
     // An outdated addon's install does it; the installed one may have come from a godot-cli that did not (local files only, so
     // also when the latest version could not be looked up).
@@ -191,6 +191,8 @@ export async function updateProject(opts: UpdateProjectOptions): Promise<UpdateP
       if (updated.length > 0) nextSteps.push('Rebuild solutions to compile the new versions.');
     }
 
+    // installPlugin, when it ran, has reported them already.
+    warnings.push(...csprojWarnings.filter((w) => !warnings.includes(w)));
     return { kind: 'success', success: true, items, updated, warnings, nextSteps };
   } catch (err: unknown) {
     return { kind: 'failure', success: false, warnings, error: asError(err) };

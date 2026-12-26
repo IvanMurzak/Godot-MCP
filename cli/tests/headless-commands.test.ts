@@ -161,6 +161,18 @@ describe('checkProject', () => {
     expect(passed.diagnostics).toEqual([{ severity: 'warning', source: 'csharp', message: expect.stringContaining(line) }]);
   });
 
+  it('warns when it is not clear which root csproj is the game', async () => {
+    fs.writeFileSync(path.join(project, 'project.godot'), '[dotnet]\n\nproject/assembly_name="Other"\n');
+    for (const name of ['MyGame', 'MyGame.Tests']) fs.writeFileSync(path.join(project, `${name}.csproj`), '<Project/>');
+    const { deps } = fakeDeps((o) => (has(o, '-s') ? { output: BANNER + checkDone() } : {}));
+    const run = () => checkProject({ projectPath: project, timeoutMs: 60_000, deps, build: okBuild, strict: true });
+    const unclear = await run();
+    expect(unclear.kind).toBe('success');
+    expect(unclear.diagnostics?.[0]).toEqual({ severity: 'warning', source: 'csharp', message: expect.stringContaining('Multiple .csproj') });
+    fs.writeFileSync(path.join(project, 'project.godot'), '[dotnet]\n\nproject/assembly_name="MyGame"\n');
+    expect((await run()).diagnostics).toEqual([]);
+  });
+
   it('fails on warnings only with --strict, and passes --strict to the checker', async () => {
     const warnLog = BANNER + '[godot-cli] warnings-pass\nSCRIPT ERROR: Parse Error: unused var (Warning treated as error.)\n   at: GDScript::reload (res://w.gd:3)\n' + checkDone(0, 1);
     const lax = fakeDeps((o) => (has(o, '-s') ? { output: warnLog } : {}));
