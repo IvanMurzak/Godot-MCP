@@ -3,7 +3,7 @@ import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath } from '../utils/connection.js';
 import { connectionForCommand } from '../utils/editor-connection.js';
-import { probe } from '../utils/probe.js';
+import { describeProbeFailure, probe, probeServerData, type ProbeFailure } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 
@@ -28,7 +28,8 @@ export const waitForReadyCommand = addFormatOption(
     .option('--timeout <ms>', 'Maximum time to wait in milliseconds (default: 120000)', '120000')
     .option('--interval <ms>', 'Polling interval in milliseconds (default: 3000)', '3000'),
 ).action(async (positionalPath: string | undefined, options: WaitForReadyOptions) => {
-  const output = new CommandOutput('wait-for-ready', parseFormat(options.format));
+  // Explicitly typed: `finish` returns `never`, which narrows only through a declared type.
+  const output: CommandOutput = new CommandOutput('wait-for-ready', parseFormat(options.format));
   const timeoutMs = parseIntFlag(options.timeout, '--timeout');
   const intervalMs = parseIntFlag(options.interval, '--interval');
   const projectPath = resolveAndValidateProjectPath(positionalPath, options);
@@ -46,13 +47,16 @@ export const waitForReadyCommand = addFormatOption(
 
   const spinner = ui.startSpinner('Waiting for Godot editor and MCP server...');
   const startTime = Date.now();
+  let last: ProbeFailure | undefined;
 
   while (true) {
     const elapsed = Date.now() - startTime;
     if (elapsed >= timeoutMs) {
-      const message = `Timed out after ${(timeoutMs / 1000).toFixed(1)}s waiting for MCP server`;
+      const message = `Timed out after ${(timeoutMs / 1000).toFixed(1)}s waiting for MCP server`
+        + (last ? `. ${describeProbeFailure(last, conn.cloud ? projectPath : undefined).error.message}` : '');
       spinner.error(message);
-      output.finish(ExitCode.Timeout, { url: serverUrl, ready: false, elapsedMs: elapsed }, [{ code: 'TIMEOUT', message }]);
+      const data = { url: serverUrl, ready: false, elapsedMs: elapsed, ...(last ? { server: probeServerData(serverUrl, last) } : {}) };
+      output.finish(ExitCode.Timeout, data, [{ code: 'TIMEOUT', message }]);
     }
 
     const remaining = Math.ceil((timeoutMs - elapsed) / 1000);
@@ -66,6 +70,7 @@ export const waitForReadyCommand = addFormatOption(
       spinner.success(`MCP server is ready at ${result.baseUrl} (connected in ${(elapsedMs / 1000).toFixed(1)}s)`);
       output.finish(ExitCode.Success, { url: result.baseUrl, ready: true, elapsedMs });
     }
+    last = result;
 
     const remainingMs = timeoutMs - (Date.now() - startTime);
     if (remainingMs <= 0) continue;

@@ -178,6 +178,11 @@ export const PROJECT_SIGNED_IN_BUT_UNUSABLE_MESSAGE = 'This project is signed in
   + '(expired, revoked, unreadable, or the credential store is busy). Run `godot-cli login --project <path>` to sign in '
   + 'again, or retry. The project stays in Cloud mode: the CLI does not switch it to a local server.';
 
+/** The command that renews the sign-in a Cloud-mode project uses (`--force`: a saved sign-in is kept otherwise). */
+export function renewSignInCommand(projectPath: string): string {
+  return `godot-cli login --force${signInState(projectPath) === 'project' ? ` --project "${projectPath}"` : ''}`;
+}
+
 export interface EditorConnection {
   url: string;
   token: string | undefined;
