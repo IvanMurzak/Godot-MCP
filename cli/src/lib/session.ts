@@ -55,6 +55,13 @@ export function startupLogHint(projectPath: string): string {
 /** The plugin's system tool that saves and quits a CLI-started editor (a windowless one gets no WM_CLOSE). */
 export const SESSION_CLOSE_TOOL = 'session-close';
 
+/** How to stop an editor godot-cli started that did not quit: it may want the token it was started with. */
+export function closeEditorAdvice(projectPath: string): string {
+  const close = `godot-cli close "${projectPath}" --owned-only`;
+  return `If it was started with a token of its own, run \`${close} --token <its token>\`. As a last resort \`${close} --force\` stops it: `
+    + 'unsaved changes may be lost.';
+}
+
 /** How long to wait for a user's own editor whose local server does not answer yet (it may still be loading). */
 const FOREIGN_READY_TIMEOUT_MS = 60_000;
 
@@ -100,7 +107,7 @@ export function sessionEditorEnv(url: string, token: string | undefined): Record
     [ENV_CONNECTION_MODE]: SESSION_CONNECTION_MODE,
     [ENV_HOST]: url,
     [ENV_START_SERVER]: 'true',
-    // Without a token the session is anonymous: the CLI has no bearer for a server a project .env token would gate.
+    // Without a token the session is anonymous. `None` also when the project's .env has a token for another server.
     ...(token ? { [ENV_TOKEN]: token, [ENV_AUTH_OPTION]: 'Required' } : { [ENV_AUTH_OPTION]: 'None' }),
   };
 }
@@ -118,9 +125,12 @@ export function godotSessionAdapter(url: string, token: string | undefined): Eng
       findRunningEditor: async (projectRoot) => findGodotProcess(projectRoot)?.pid ?? false,
       requestClose: async (_pid, _projectRoot, lease) => {
         if (lease === undefined) return false;
+        const server = lease.serverUrl ?? url;
+        // The lease is a file in the project: the token never follows it to another machine.
+        if (!isLocalhostUrl(server)) return false;
         const result = await runSystemTool({
           toolName: SESSION_CLOSE_TOOL,
-          url: lease.serverUrl ?? url,
+          url: server,
           ...(token ? { token } : {}),
           input: { nonce: lease.nonce },
           timeoutMs: 15_000,
@@ -273,7 +283,7 @@ export async function ensureEditor(options: EnsureEditorOptions): Promise<Ensure
         hint = (closed.kind === 'closed' ? ` (stopped the unresponsive editor, PID ${closed.pid})` : '') + startupLogHint(options.projectPath);
       } else {
         // Another call's editor: that call may still be waiting for it, so it is not stopped here.
-        hint = ' (an editor started by another godot-cli call; `godot-cli close --owned-only --force` stops it)';
+        hint = `. Another godot-cli call started this editor. ${closeEditorAdvice(options.projectPath)}`;
       }
     }
     const notReady = sessionError?.reason === 'exited' || sessionError?.reason === 'not-ready';

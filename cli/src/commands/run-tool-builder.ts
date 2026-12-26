@@ -8,7 +8,9 @@ import {
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { isGodotProject, localProjectUrl, resolveAndValidateProjectPath } from '../utils/connection.js';
-import { connectionForCommand } from '../utils/editor-connection.js';
+import { connectionForCommand, sendAndRenew, type EditorConnection } from '../utils/editor-connection.js';
+import { StoreWait } from '../utils/cloud-sign-in.js';
+import { dataWithoutToken, probeHeaders, refusedTokenHint, withoutToken } from '../utils/probe.js';
 import { parseInput } from '../utils/input.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
 import { ExitCode } from '../utils/exit-codes.js';
@@ -63,6 +65,8 @@ export interface FailureContext {
   raw: boolean | undefined;
   timeoutMs: number;
   errorNoun: string;
+  /** What to do about the token (see {@link connectionHint}). */
+  connectionHint?: string;
 }
 
 /** Exit code and envelope error code when no editor could be obtained (the shared table). */
@@ -120,8 +124,9 @@ export async function runToolAction(
   // reflect the final endpoint before the HTTP call fires.
   const projectPath = resolveAndValidateProjectPath(positionalPath, options);
   // Cloud mode: the hub with the sign-in; never signed in: the local server (warning); unusable sign-in: refuse.
-  const conn = await connectionForCommand(output, projectPath, options);
-  const { url: baseUrl, token } = conn;
+  const conn = await connectionForCommand(output, projectPath, { ...options, storeWait: new StoreWait(() => timeoutMs) });
+  probeHeaders(conn.token); // An unsendable token fails before anything is printed.
+  const { url: baseUrl } = conn;
   const body = parseInput(options);
   let endpoint = `${baseUrl}${cfg.routePrefix}/${encodeURIComponent(toolName)}`;
   const authSource = options.token ? '--token flag' : 'config/env';
@@ -129,16 +134,18 @@ export async function runToolAction(
   verbose(`${cfg.verboseLabel}: ${toolName}`);
   verbose(`Endpoint: ${endpoint}`);
   verbose(`Body: ${body}`);
-  if (token) verbose(`Authorization header set (source: ${authSource})`);
+  if (conn.token) verbose(`Authorization header set (source: ${authSource})`);
 
   // Text mode prints the answer alone (agents re-read every line on each later turn); --verbose adds the endpoint.
   const spinner = human && process.stdout.isTTY ? ui.startSpinner(`Calling ${toolName}...`) : null;
   let calledAt = Date.now();
   let calledUrl = baseUrl;
   const call = (url: string) => {
-    calledAt = Date.now();
     calledUrl = url;
-    return cfg.invoke({ toolName, url, ...(token ? { token } : {}), input: body, timeoutMs });
+    return sendAndRenew(conn, (token) => {
+      calledAt = Date.now();
+      return cfg.invoke({ toolName, url, ...(token ? { token } : {}), input: body, timeoutMs });
+    });
   };
   let result = await call(baseUrl);
   // Status lines: the spinner (a terminal), the progress stream (json/ndjson), else stderr: stdout is the answer alone.
@@ -161,7 +168,7 @@ export async function runToolAction(
     const editor = await ensureEditor({
       projectPath,
       url: baseUrl,
-      ...(token ? { token } : {}),
+      ...(conn.token ? { token: conn.token } : {}),
       ...(options.editorPath ? { editorPath: options.editorPath } : {}),
       readyTimeoutMs,
       build: options.build !== false,
@@ -210,14 +217,30 @@ export async function runToolAction(
   }
 
   spinner?.stop();
-  handleFailure(result, output, {
+  handleFailure(result, conn.token, output, {
     toolName,
     endpoint,
     raw: options.raw,
     timeoutMs,
     errorNoun: cfg.errorNoun,
+    connectionHint: connectionHint(result, conn, calledUrl, projectPath),
   });
+}
 
+/** `failure` as it may be printed, without the token it was sent with. Classify it before: a short token can be a word of the server's text. */
+export function failureWithoutToken(failure: RunToolFailure, token: string | undefined): RunToolFailure {
+  return { ...failure, data: dataWithoutToken(failure.data, token), message: withoutToken(failure.message, token) };
+}
+
+/** What to do when the server refused the token (401), or when a token was left out and nothing answered. */
+export function connectionHint(failure: { reason: string; httpStatus?: number }, conn: EditorConnection, url: string, projectPath: string): string | undefined {
+  if (failure.httpStatus === 401) return refusedTokenHint(conn, url, projectPath);
+  return failure.reason === 'connection-refused' || failure.reason === 'unreachable' ? conn.tokenWithheld : undefined;
+}
+
+/** `message` and what to do about it, as two sentences. */
+export function withHint(message: string, hint: string | undefined): string {
+  return hint ? `${message}${/[.!?]$/.test(message) ? '' : '.'} ${hint}` : message;
 }
 
 function toolErrorMessage(data: unknown, toolName: string): string {
@@ -239,12 +262,13 @@ function stringifyForRaw(data: unknown): string {
   return JSON.stringify(data);
 }
 
-function handleFailure(failure: RunToolFailure, output: CommandOutput<string>, ctx: FailureContext): never {
-  const mapped = classifyToolFailure(failure);
+function handleFailure(answer: RunToolFailure, token: string | undefined, output: CommandOutput<string>, ctx: FailureContext): never {
+  const mapped = classifyToolFailure(answer);
+  const failure = failureWithoutToken(answer, token);
   if (failure.reason === 'http-error') {
     const text = toolErrorText(failure);
     const rqlHint = rqlErrorHint(ctx.toolName, text);
-    const hint = rqlHint ? `hint: ${rqlHint}` : httpFailureHint(failure.httpStatus, ctx.toolName);
+    const hint = rqlHint ? `hint: ${rqlHint}` : ctx.connectionHint ?? httpFailureHint(failure.httpStatus, ctx.toolName);
     const message = `${text}${/^HTTP \d/.test(text) ? '' : ` (HTTP ${failure.httpStatus})`}${hint ? ` ${hint}` : ''}`;
     if (output.machine) return output.finish(mapped.exitCode, failure.data ?? null, [{ code: mapped.code, message, httpStatus: mapped.httpStatus }]);
     if (ctx.raw) {
@@ -257,7 +281,7 @@ function handleFailure(failure: RunToolFailure, output: CommandOutput<string>, c
     process.exit(mapped.exitCode);
   }
 
-  const message = buildFailureMessage(failure, ctx);
+  const message = withHint(buildFailureMessage(failure, ctx), ctx.connectionHint);
   if (output.machine) return output.finish(mapped.exitCode, null, [{ code: mapped.code, message }]);
   if (ctx.raw) process.stderr.write(message + '\n');
   else ui.error(`Failed to call ${ctx.errorNoun}: ${message}`);

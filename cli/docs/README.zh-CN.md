@@ -132,6 +132,8 @@ godot-cli open ./MyGodotProject --mode Custom --auth Required --token <token>
 
 `run-tool`、`run-system-tool` 和 `exec` 会用**项目的连接模式**替代第 6 步，读取方式与插件相同（`GODOT_MCP_CONNECTION_MODE`、项目的 `.env`、持久化的 `user://godot-mcp-config.json`，否则为插件默认的 Cloud）。Custom 模式使用上述本地服务器。Cloud 模式使用云端 hub 和本机的登录状态（不会启动编辑器：只有连接到 ai-game.dev 的编辑器才会响应）。如果本机**从未**登录过 ai-game.dev，则改用项目的本地服务器并给出警告（此时启动的编辑器会为其提供服务；不持久化任何内容）。登录状态存在但无法使用（过期、已吊销、无法读取）时报错（退出码 6，`NOT_AUTHENTICATED`）：已登录的机器绝不会被切换到本地服务器。`open`、`tools` 和 `open --headless` 同样如此：在已登录机器上的 Cloud 项目中，`open --headless` 不启动编辑器并以 6 退出（请使用经由 ai-game.dev 的 `open`、`run-tool` 和 `exec`）。显式的 `--url` / `--token` 按原样使用；非本地的 `--url` / `GODOT_MCP_HOST` 会被 `exec` 直接调用，而被 `open --headless` 拒绝（无界面编辑器是本地的）。
 
+**每个服务器只会收到属于自己的令牌。** ai-game.dev 的登录凭据只发送到 ai-game.dev（或 `login --base-url` 指定的服务器）。项目 `.env` 中的 `GODOT_MCP_TOKEN` 只发送到该 `.env` 对应的服务器：其中的 `GODOT_MCP_HOST` 或 `GODOT_MCP_CLOUD_URL`（协议、主机和端口都相同，且未指定模式时）；若未设置，则按当前生效的模式：Custom 模式下为项目的本地服务器，Cloud 模式下为 ai-game.dev。使用 `--url` 时，仅当它是同一服务器，或两者都在本机时才会发送。`--token` 或环境变量 `GODOT_MCP_TOKEN` 发送到该次调用的服务器；Cloud 模式下不带 `--url` 时就是 ai-game.dev，因此调用本地服务器时请同时传入两者：`--url http://localhost:<port> --token <token>`。如果已保存的登录凭据不属于某个 hub，则调用时不带令牌，因为许多 hub 不需要令牌；仅当它返回 401 时命令才失败（退出码 6），并给出合适的 `login` 命令。如果某个令牌未被发送而服务器拒绝了调用，错误信息会说明是哪个令牌以及应传入什么。
+
 
 <a id="exec"></a>
 ## `exec`
@@ -235,7 +237,7 @@ godot-cli login --yes                # 非交互：确认替换另一个账户�
 - `--tools-only` **只**签发工具凭据——不存储任何智能体范围的凭据，桌面 App 无法采用该登录，运行器在 [ai-game.dev](https://ai-game.dev) 上显示为一个可单独吊销的设备。适用于 CI 和共享的自动化运行器。
 - 如果机器上已有**另一个账户**的凭据，login 会在替换前询问（拒绝会吊销刚签发的凭据，并保持存储不变）。传入 `--yes` 可非交互地确认。
 - `--project <path>`（或位置参数 `[path]`）为按项目区分账户的场景保存项目级凭据（`<path>/.ai-game-dev/credentials.json`，已被 git 忽略）。旧的项目级存储 `<path>/.godot-mcp/credentials.json` **不再写入**——在一个发布版本内仍会读取它（并在首次使用时迁移到本机存储）。
-- 该流程持久化**完整**的凭据集（访问令牌 + 轮换的刷新令牌 + 过期时间）——**从不签发个人访问令牌（PAT）**。任何失败都不会写入任何内容，因此现有凭据在被拒绝 / 过期 / 网络错误时完好无损。命令会自动刷新过期的访问令牌（通过 `@baizor/gamedev-cli-core`），因此已登录的机器无需重新运行 `login` 即可保持登录状态。
+- 该流程持久化**完整**的凭据集（访问令牌 + 轮换的刷新令牌 + 过期时间）——**从不签发个人访问令牌（PAT）**。任何失败都不会写入任何内容，因此现有凭据在被拒绝 / 过期 / 网络错误时完好无损。命令会自动刷新过期的访问令牌（通过 `@baizor/gamedev-cli-core`），因此已登录的机器无需重新运行 `login` 即可保持登录状态。当服务器拒绝已保存的登录凭据（401）时，各命令（包括 `status` 和 `wait-for-ready`）会续期一次并重新请求；您自己传入的令牌绝不会被续期。续期期间按 Ctrl+C 会先保存新的登录凭据再结束命令；再按一次则立即结束。关闭终端时也是如此。已发出的续期总会完成，最多可超出 `--timeout` 约 35 秒。对于无法锁定的凭据存储，一条命令总共最多等待 40 秒（`--timeout` 更短时则更短）。
 
 <a id="setup-skills"></a>
 ## `setup-skills`

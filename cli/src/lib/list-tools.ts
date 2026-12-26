@@ -5,6 +5,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { ensureAiGameDevGitignore, networkFailureReason } from '@baizor/gamedev-cli-core';
+import { withoutToken } from '../utils/probe.js';
 import { SKILL_FAMILIES } from '../utils/skills.js';
 
 const HINT_KEYS = ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'] as const;
@@ -56,7 +57,7 @@ export type ListToolsResult =
    * `unreachable`: nothing answers (refused, DNS): an editor may be started, or the offline list shown; `dropped`: a
    * server took the request and dropped the connection (exit 7 UNREACHABLE, like run-tool).
    */
-  | { kind: 'failure'; reason: 'unreachable' | 'dropped' | 'timeout' | 'protocol'; message: string };
+  | { kind: 'failure'; reason: 'unreachable' | 'dropped' | 'timeout' | 'protocol'; message: string; /** The server's HTTP error status. */ httpStatus?: number };
 
 /** The MCP endpoint of a server base URL (`http://localhost:N` → `/mcp`; a cloud hub URL already ends in `/mcp`). */
 export function mcpEndpoint(baseUrl: string): string {
@@ -94,6 +95,7 @@ export async function listToolsLive(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let session: string | undefined;
+  let httpStatus: number | undefined;
   const headers = (): Record<string, string> => ({
     'Content-Type': 'application/json',
     Accept: 'application/json, text/event-stream',
@@ -109,7 +111,8 @@ export async function listToolsLive(
     });
     session = res.headers.get('mcp-session-id') ?? session;
     const text = await res.text();
-    if (!res.ok) throw new Error(`HTTP ${res.status} from ${endpoint}${text ? `: ${text.slice(0, 200)}` : ''}`);
+    if (!res.ok) httpStatus = res.status;
+    if (!res.ok) throw new Error(`HTTP ${res.status} from ${endpoint}${text ? `: ${withoutToken(text, token).slice(0, 200)}` : ''}`);
     if (id === undefined) return undefined;
     const reply = parseMcpBody(text).find((m) => m.id === id);
     if (!reply) throw new Error(`no reply to ${method} from ${endpoint}`);
@@ -137,7 +140,7 @@ export async function listToolsLive(
       return { kind: 'failure', reason: 'dropped', message: `${endpoint} dropped the connection before the tool list arrived.` };
     }
     if (why !== undefined) return { kind: 'failure', reason: 'unreachable', message: `Nothing answers at ${endpoint}.` };
-    return { kind: 'failure', reason: 'protocol', message: e.message };
+    return { kind: 'failure', reason: 'protocol', message: withoutToken(e.message, token), ...(httpStatus !== undefined ? { httpStatus } : {}) };
   } finally {
     clearTimeout(timer);
     if (session) void fetchImpl(endpoint, { method: 'DELETE', headers: headers() }).catch(() => undefined);

@@ -36,7 +36,7 @@ export type ProbeResult = ProbeSuccess | ProbeFailure;
 
 const TIMED_OUT = 'timed out';
 
-/** The headers of a ping. A token that HTTP cannot carry is a usage error here: `fetch` would quote it in its message. */
+/** The headers of a request with `token`. One that HTTP cannot carry is a usage error here: `fetch` would quote it in its message. */
 export function probeHeaders(token: string | undefined): Record<string, string> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -46,6 +46,23 @@ export function probeHeaders(token: string | undefined): Record<string, string> 
     exitWithError(ExitCode.Usage, 'USAGE', 'The token cannot be sent: it contains a line break or another character that is not allowed in an HTTP header.');
   }
   return headers;
+}
+
+/** A server may echo the token in a refusal: it is not shown. The data of a successful call is never changed. */
+export function withoutToken(text: string, token: string | undefined): string {
+  const sent = token?.trim(); // as `fetch` sends it
+  if (!sent) return text;
+  // In JSON text a quote or a backslash of the token is escaped.
+  return text.split(JSON.stringify(sent).slice(1, -1)).join('***').split(sent).join('***');
+}
+
+/** {@link withoutToken} for every text in parsed JSON. */
+export function dataWithoutToken(data: unknown, token: string | undefined): unknown {
+  if (!token?.trim()) return data;
+  if (typeof data === 'string') return withoutToken(data, token);
+  if (Array.isArray(data)) return data.map((item) => dataWithoutToken(item, token));
+  if (typeof data !== 'object' || data === null) return data;
+  return Object.fromEntries(Object.entries(data).map(([key, value]) => [withoutToken(key, token), dataWithoutToken(value, token)]));
 }
 
 /**
@@ -89,6 +106,8 @@ export async function probe(
     }
 
     const failure = httpFailure(baseUrl, response.status, text);
+    // After the classification: a short token can be a word of the server's text.
+    if (failure.serverText) failure.serverText = withoutToken(failure.serverText, headers['Authorization']?.slice('Bearer '.length));
     verbose(`[${baseUrl}] ${failure.reason} — ${failure.state}`);
     return failure;
   } catch (err) {
@@ -152,7 +171,7 @@ export interface ProbeFailureReport {
  * What a failed ping means and what to do about it: the one source of this wording for `status` and `wait-for-ready`.
  * `conn` is the connection that was asked: it decides how the user signs in or starts the server.
  */
-export function describeProbeFailure(failure: ProbeFailure, conn: Pick<EditorConnection, 'cloud' | 'localFallback'>, projectPath: string): ProbeFailureReport {
+export function describeProbeFailure(failure: ProbeFailure, conn: Pick<EditorConnection, 'cloud' | 'localFallback' | 'tokenWithheld' | 'otherSignIn'>, projectPath: string): ProbeFailureReport {
   const { baseUrl, state, reason, httpStatus = 0 } = failure;
   const answer = `${reason}${quotedServerText(failure.serverText)}`;
   const describe = (exitCode: ExitCodeValue, code: EnvelopeError['code'], message: string): ProbeFailureReport =>
@@ -167,9 +186,7 @@ export function describeProbeFailure(failure: ProbeFailure, conn: Pick<EditorCon
     case 'sign-in-refused':
       return describe(ExitCode.CommandFailed, 'NOT_AUTHENTICATED',
         `The MCP server at ${baseUrl} is running, but it refused the sign-in (${answer}). `
-        + (conn.cloud
-          ? `Run \`${renewSignInCommand(projectPath, baseUrl)}\`. If you set a token yourself (--token, GODOT_MCP_TOKEN or the project's .env), check it.`
-          : 'Pass a valid token of this server with --token or GODOT_MCP_TOKEN (with --url or GODOT_MCP_HOST the `godot-cli login` sign-in is not used).'));
+        + refusedTokenHint(conn, baseUrl, projectPath));
     case 'server-error':
       return describe(ExitCode.Unreachable, 'SERVER_ERROR',
         `The server at ${baseUrl} answered with an error (${answer}). `
@@ -188,6 +205,18 @@ export function describeProbeFailure(failure: ProbeFailure, conn: Pick<EditorCon
           ? 'Run `godot-cli open`: it opens the project and starts this server.'
           : isLocalhostUrl(baseUrl)
             ? 'Open the project in Godot and press Start Server in the AI Game Developer dock, or run `godot-cli open --headless`.'
-            : 'Check the URL and your network connection.'));
+            : 'Check the URL and your network connection.')
+        + (conn.tokenWithheld ? ` ${conn.tokenWithheld}` : ''));
   }
+}
+
+/** What to do when the server at `url` refused the token of `conn`, or that none was sent. */
+export function refusedTokenHint(conn: Pick<EditorConnection, 'cloud' | 'tokenWithheld' | 'otherSignIn'>, url: string, projectPath: string): string {
+  if (conn.otherSignIn) return conn.tokenWithheld ? `${conn.otherSignIn} ${conn.tokenWithheld}` : conn.otherSignIn;
+  if (conn.tokenWithheld && !conn.cloud) return conn.tokenWithheld;
+  if (conn.cloud) {
+    return `Run \`${renewSignInCommand(projectPath, url)}\`. If you set a token yourself (--token, GODOT_MCP_TOKEN or the project's .env), check it.`;
+  }
+  // In Cloud mode `--token` alone goes to the cloud hub, so the URL is part of the advice.
+  return `Pass a valid token of this server: \`--url ${url} --token <token>\` (the \`godot-cli login\` sign-in is not used for it).`;
 }

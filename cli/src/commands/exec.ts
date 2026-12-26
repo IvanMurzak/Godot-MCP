@@ -3,15 +3,18 @@ import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { DEFAULT_SESSION_IDLE_SECONDS, DEFAULT_SESSION_READY_TIMEOUT_MS } from '@baizor/gamedev-cli-core';
-import { resolveAndValidateProjectPath, resolveSessionConnection } from '../utils/connection.js';
+import { resolveAndValidateProjectPath } from '../utils/connection.js';
 import { collect } from '../utils/input.js';
 import { ExitCode } from '../utils/exit-codes.js';
-import { connectionForCommand } from '../utils/editor-connection.js';
+import { connectionForCommand, sendAndRenew, resolveSessionConnection } from '../utils/editor-connection.js';
+import { StoreWait } from '../utils/cloud-sign-in.js';
+import { probeHeaders, withoutToken } from '../utils/probe.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 import { CSHARP_EXEC_TOOL, DEFAULT_EXEC_TIMEOUT_MS, execCode, readToolResponse } from '../lib/exec.js';
 import { classifyToolFailure } from '@baizor/gamedev-cli-core';
-import { buildFailureMessage, ensureFailureExit } from './run-tool-builder.js';
+import { runTool } from '../lib/run-tool.js';
+import { buildFailureMessage, connectionHint, ensureFailureExit, failureWithoutToken, withHint } from './run-tool-builder.js';
 
 interface ExecCliOptions {
   path?: string;
@@ -70,7 +73,12 @@ export const execCommand = addFormatOption(new Command('exec')
 
     const projectPath = resolveAndValidateProjectPath(undefined, { path: options.path });
     // Cloud mode: through ai-game.dev with the sign-in (no editor is started); never signed in: the local server.
-    const conn = await connectionForCommand(output, projectPath, { ...(options.url ? { url: options.url } : {}), ...(options.token ? { token: options.token } : {}) });
+    const conn = await connectionForCommand(output, projectPath, {
+      ...(options.url ? { url: options.url } : {}), ...(options.token ? { token: options.token } : {}), storeWait: new StoreWait(() => timeoutMs),
+    });
+    probeHeaders(conn.token); // An unsendable token fails before anything is printed.
+    const remote = conn.cloud || !isLocalhostUrl(conn.url);
+    const session = remote ? undefined : resolveSessionConnection(projectPath, options);
     const spinner = options.raw || output.machine ? null : ui.startSpinner('Connecting...');
     const result = await execCode({
       projectPath,
@@ -82,9 +90,11 @@ export const execCommand = addFormatOption(new Command('exec')
       idleSeconds,
       readyTimeoutMs,
       timeoutMs,
-      ...resolveSessionConnection(options),
       // The cloud, or a non-local --url / GODOT_MCP_HOST: talk to that server and start nothing (a session is local only).
-      ...(conn.cloud || !isLocalhostUrl(conn.url) ? { remoteUrl: conn.url, token: conn.token } : {}),
+      ...(session ?? { remoteUrl: conn.url, token: conn.token }),
+      deps: {
+        invoke: (call) => (remote ? sendAndRenew(conn, (token) => runTool({ ...call, token })) : runTool(call)),
+      },
       ...(conn.localFallback ? { url: conn.url } : {}),
       ...(options.editorPath ? { editorPath: options.editorPath } : {}),
       onStatus: (message) => {
@@ -98,11 +108,14 @@ export const execCommand = addFormatOption(new Command('exec')
     if (result.kind === 'failure') {
       const mapped = result.toolFailure ? classifyToolFailure(result.toolFailure) : ensureFailureExit({ reason: result.reason as Exclude<typeof result.reason, 'tool-failed'>, sessionReason: result.sessionReason });
       // Timeout, refused, reset: the same hints as run-tool.
-      const message = result.toolFailure && result.toolFailure.reason !== 'http-error'
-        ? buildFailureMessage(result.toolFailure, { toolName: CSHARP_EXEC_TOOL, endpoint: result.toolFailure.endpoint, raw: false, timeoutMs, errorNoun: 'tool' })
-        : result.message;
-      if (output.machine) output.finish(mapped.exitCode, result.toolFailure?.data ?? null, [{ code: mapped.code, message, httpStatus: mapped.httpStatus }]);
-      if (options.raw && result.toolFailure?.data !== undefined) process.stdout.write(JSON.stringify(result.toolFailure.data));
+      const token = session ? session.token : conn.token;
+      const toolFailure = result.toolFailure && failureWithoutToken(result.toolFailure, token);
+      const failed = toolFailure && toolFailure.reason !== 'http-error'
+        ? buildFailureMessage(toolFailure, { toolName: CSHARP_EXEC_TOOL, endpoint: toolFailure.endpoint, raw: false, timeoutMs, errorNoun: 'tool' })
+        : withoutToken(result.message, token);
+      const message = withHint(failed, toolFailure && connectionHint(toolFailure, conn, result.baseUrl ?? conn.url, projectPath));
+      if (output.machine) output.finish(mapped.exitCode, toolFailure?.data ?? null, [{ code: mapped.code, message, httpStatus: mapped.httpStatus }]);
+      if (options.raw && toolFailure?.data !== undefined) process.stdout.write(JSON.stringify(toolFailure.data));
       else ui.error(message);
       process.exit(mapped.exitCode);
     }

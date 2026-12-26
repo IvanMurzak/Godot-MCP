@@ -24,6 +24,8 @@ import {
   writeTomlAgentConfig,
   MCP_SERVER_NAME,
 } from '../utils/agents.js';
+import { createMachineCredentialProvider, resolveMachineStoreDir } from '../utils/machine-store.js';
+import { renewalSignals } from '../utils/signal-hold.js';
 import { derivePinV2 } from '../utils/project-identity.js';
 import { emitProgress } from './progress.js';
 import { requireExistingPath } from './validation.js';
@@ -192,18 +194,21 @@ export async function setupMcp(opts: SetupMcpOptions): Promise<SetupMcpResult> {
     if (cloud && !explicitToken && !opts.oauth) {
       const issuer = toAuthServerRoot(baseClientUrl);
       if (opts.regenerateKey) {
-        const lookup = opts.previousProjectKey ?? ((i: string, p: string) => new ProjectKeyStore().get(i, p)?.key);
+        const lookup = opts.previousProjectKey ?? ((i: string, p: string) => new ProjectKeyStore(resolveMachineStoreDir()).get(i, p)?.key);
         previousKey = lookup(issuer, pin);
       }
-      const resolver = opts.projectKeyResolver ?? createProjectKeyResolver(godotAdapter);
-      const outcome = await resolver({
+      const resolver = opts.projectKeyResolver ?? createProjectKeyResolver(godotAdapter, createMachineCredentialProvider({
+        serverBaseUrl: issuer,
+        fetchImpl: renewalSignals.fetch((...request) => fetch(...request)),
+      }));
+      const outcome = await renewalSignals.run(() => resolver({
         issuer,
         pin,
         engine: 'godot',
         label: projectPath,
         machineName: opts.machineName,
         regenerate: opts.regenerateKey === true,
-      });
+      }));
       if (outcome.kind === 'ok') {
         key = outcome;
         warnings.push(...outcome.warnings);

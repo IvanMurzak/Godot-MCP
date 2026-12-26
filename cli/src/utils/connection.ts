@@ -1,16 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { verbose } from './ui.js';
-import * as ui from './ui.js';
-import { readCredentials, readCloudToken } from './credentials.js';
-import {
-  createMachineCredentialProvider,
-  openMachineStore,
-  openMachineStoreLock,
-  openProjectStore,
-  resolveProjectStoreDir,
-  hasUsableFamily,
-} from './machine-store.js';
+import { CloudSignIn } from './cloud-sign-in.js';
 import { deriveProjectIdentityV2 } from './project-identity.js';
 import { readProjectMarker, isLocalhostUrl } from './project-marker.js';
 import { ExitCode } from './exit-codes.js';
@@ -208,7 +199,7 @@ export function resolveTargetUrl(projectPath: string, options: ConnectionOptions
  *   1. --token flag (explicit override)
  *   2. GODOT_MCP_TOKEN env
  *   3. persisted cloud credential (cloud targets only — env Cloud mode OR an enrolled
- *      hosted marker) — see {@link resolveCloudAccessToken}: the per-project store
+ *      hosted marker) — see {@link CloudSignIn}: the per-project store
  *      `<project>/.ai-game-dev/` (a `--project` login), then the legacy read-fallback
  *      `<project>/.godot-mcp/credentials.json` (migrate-on-touch, never written — 06 D7),
  *      then the shared machine store `~/.ai-game-dev/` (a default `godot-cli login`), so a
@@ -230,143 +221,10 @@ export async function resolveConnection(
   } else if (token) {
     verbose(`Using ${ENV_TOKEN}`);
   } else if (isCloud) {
-    token = await resolveCloudAccessToken(projectPath);
+    token = await new CloudSignIn(projectPath).read(url);
   }
 
   return { url, token };
-}
-
-/**
- * Resolve the persisted cloud access token for a cloud target, working through expiry via the
- * cli-core `MachineCredentialProvider` (unified-machine-auth 02/04 — proactive refresh under the
- * cross-process lock, presenting each family's stored `clientId`):
- *
- *   1. **Per-project store** `<project>/.ai-game-dev/` (a `login --project` credential) — when it
- *      holds a usable credential it WINS and its unusable states are surfaced, never silently
- *      shadowed by the machine account.
- *   2. **Legacy read-fallback** `<project>/.godot-mcp/credentials.json` (transition window, 06
- *      D7): still honored for one release, NEVER written, and **migrated on touch** into the
- *      machine store (under the lock) when the machine store is empty — so the credential
- *      survives the f4 removal of this fallback.
- *   3. **Machine store** `~/.ai-game-dev/` via the provider.
- *
- * Returns undefined when signed out / the store is unusable — the command then proceeds
- * unauthenticated exactly as before (the server answers 401 and the user is pointed at `login`).
- */
-export async function resolveCloudAccessToken(projectPath: string): Promise<string | undefined> {
-  // 1. Per-project store (a `login --project` credential). Its unusable states are surfaced
-  // honestly (04 §1 / F11.4): an UNREADABLE store is never silently shadowed by the machine
-  // account — that would run the command as a different account than the project chose.
-  const projectStore = openProjectStore(projectPath);
-  const projectState = projectStore.readState();
-  if (projectState.status === 'unreadable') {
-    ui.warn(
-      `The per-project credential store (${projectStore.credentialsPath}) is unreadable ` +
-        `(${projectState.reason}). Not falling back to the machine credential — ` +
-        'run `godot-cli login --project <path>` to re-authorize this project.',
-    );
-    return undefined;
-  }
-  if (projectState.status === 'ok' && hasUsableFamily(projectState.credentials)) {
-    const provider = createMachineCredentialProvider({
-      storeDir: resolveProjectStoreDir(projectPath),
-      onWarning: ui.warn,
-    });
-    try {
-      const token = await provider.getAccessToken();
-      verbose('Using persisted cloud token (per-project store)');
-      return token;
-    } catch (err) {
-      verbose(`Per-project credential unusable: ${err instanceof Error ? err.message : String(err)}`);
-      return undefined;
-    }
-  }
-
-  // 2. Legacy project-store read-fallback (+ migrate-on-touch; never written — 06 D7, f4 removes).
-  const legacyToken = readCloudToken(projectPath);
-  if (legacyToken) {
-    await migrateLegacyProjectCredential(projectPath, legacyToken);
-    verbose('Using persisted cloud token (legacy project store read-fallback)');
-    return legacyToken;
-  }
-
-  // 3. Shared machine store via the provider (refreshes through expiry).
-  const provider = createMachineCredentialProvider({ onWarning: ui.warn });
-  try {
-    const token = await provider.getAccessToken();
-    verbose('Using persisted cloud token (machine store)');
-    return token;
-  } catch (err) {
-    verbose(`No usable machine credential: ${err instanceof Error ? err.message : String(err)}`);
-    return undefined;
-  }
-}
-
-/**
- * F11.2 migrate-on-touch: on first use of a legacy `<project>/.godot-mcp/credentials.json`
- * credential, adopt it into the shared machine store — as a `families.legacy` family (mint
- * client unknown by definition), under the 04 §2 cross-process lock, and ONLY when the machine
- * store is empty (a present credential is never overwritten by a migration). The legacy file
- * itself is left untouched: the read-fallback stays for this release and f4 removes it.
- * Best-effort — a busy lock or unreadable store never blocks the command.
- */
-async function migrateLegacyProjectCredential(projectPath: string, legacyToken: string): Promise<void> {
-  try {
-    const store = openMachineStore();
-    if (store.readState().status !== 'missing') return;
-    const serverTarget = safeRead(() => readCredentials(projectPath))?.cloudBaseUrl;
-    const lock = openMachineStoreLock();
-    await lock.withLock(() => {
-      // Double-checked under the lock: a peer may have signed in while we waited.
-      if (store.readState().status !== 'missing') return;
-      store.writeFamily(
-        'legacy',
-        { accessToken: legacyToken },
-        { serverTarget: typeof serverTarget === 'string' ? serverTarget : DEFAULT_CLOUD_BASE_URL },
-      );
-      verbose('Migrated the legacy project credential into the machine store (families.legacy)');
-    });
-  } catch (err) {
-    // Never log token material; the reason is safe.
-    verbose(`Legacy credential migration skipped: ${err instanceof Error ? err.message : String(err)}`);
-  }
-}
-
-/** Run a store read, mapping any throw (malformed/unreadable) to null. */
-function safeRead<T>(read: () => T | null): T | null {
-  try {
-    return read();
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Resolve the auth token to inject into the launched editor's environment for
- * the `open` command. The editor inherits the CLI's environment, so a set
- * `GODOT_MCP_TOKEN` already propagates untouched — this only needs to surface
- * the persisted cloud token (which is NOT in the environment) when Cloud mode is
- * selected and neither `--token` nor `GODOT_MCP_TOKEN` is present.
- *
- * Returns the token to pass as `openProject({ token })`, or undefined to leave
- * `open`'s env exactly as before (explicit env var / no token).
- */
-export async function resolveOpenAuthToken(
-  projectPath: string,
-  options: { token?: string; mode?: string },
-): Promise<string | undefined> {
-  if (options.token !== undefined) {
-    return options.token;
-  }
-  // An env token already reaches the editor via inheritance — don't double-inject.
-  if (normalizeEnv(process.env[ENV_TOKEN]) !== undefined) {
-    return undefined;
-  }
-  const selectedMode = options.mode ?? normalizeEnv(process.env[ENV_CONNECTION_MODE]);
-  if (selectedMode !== undefined && selectedMode.toLowerCase() === 'cloud') {
-    return resolveCloudAccessToken(projectPath);
-  }
-  return undefined;
 }
 
 /**
@@ -377,16 +235,4 @@ export function localProjectUrl(projectPath: string): string {
   const marker = readProjectMarker(projectPath);
   const portOverride = typeof marker?.portOverride === 'number' ? marker.portOverride : null;
   return `http://localhost:${deriveProjectIdentityV2(projectPath, portOverride).port}`;
-}
-
-/**
- * Connection of a CLI editor session (`exec`, `open --headless`, `close --owned-only`): always a LOCAL server.
- * URL: `--url`, else a loopback `GODOT_MCP_HOST`, else undefined (the session uses the project's derived port).
- * Token: `--token`, else `GODOT_MCP_TOKEN`. Cloud credentials are never used here.
- */
-export function resolveSessionConnection(options: { url?: string; token?: string }): { url?: string; token?: string } {
-  const envHost = normalizeEnv(process.env[ENV_HOST]);
-  const url = options.url ?? (envHost !== undefined && isLocalhostUrl(envHost) ? envHost : undefined);
-  const token = options.token ?? normalizeEnv(process.env[ENV_TOKEN]);
-  return { ...(url ? { url } : {}), ...(token ? { token } : {}) };
 }

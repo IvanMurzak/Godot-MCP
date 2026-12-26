@@ -5,6 +5,33 @@ version; a version without a section here has no recorded CLI changes.
 
 ## Unreleased
 
+- **Every server gets its own token only** (DEV-997, DEV-991, DEV-981). The ai-game.dev sign-in goes only to the server that issued
+  it, no longer to any `GODOT_MCP_CLOUD_URL` or enrolled hub. Another hub is called without a token; when it answers 401, the command
+  stops (exit 6, now also `tools`) and names the `login` that fits. A plain `open` warns and starts the editor.
+  A `GODOT_MCP_TOKEN` in the project's `.env` that is for a remote host no longer goes to the project's local server or to
+  ai-game.dev, and now goes with a `--url` of the same server (same scheme, host and port, or both on this machine). When the `.env`
+  has only the token, the mode in effect decides (a `GODOT_MCP_HOST` in the environment does not count). `close` and `open` no longer send the token of a remote server or
+  of the cloud to the headless editor they ask to quit. A `--token`, or `GODOT_MCP_TOKEN` in the environment, still goes to the server of the call.
+  When a token was left out, the error names the server it is for and what to pass.
+- **A refused ai-game.dev sign-in is renewed** (DEV-968). `status`, `wait-for-ready`, `run-tool`, `run-system-tool`, `rql`, `exec` and
+  `tools` renew it once and ask again when the server answers 401; before, they failed until the token's expiry. On a read-only
+  disk a token that is still valid is used, also in its last minute. The advice is now `godot-cli login --force`: `login` alone keeps
+  the saved sign-in.
+- **A locked credential store no longer blocks a command for 75 s**: it waits 40 s in all, or its `--timeout` when that is shorter, and
+  not at all for a folder that is not writable. `wait-for-ready` waits 5 s and goes on
+  asking; `setup-mcp` waits as before.
+- **Ctrl+C or a closed terminal during a renewal no longer signs the machine out** (DEV-982), `setup-mcp` included. The command first
+  saves the new sign-in, then ends by the signal; a second Ctrl+C ends it at once.
+- **`run-tool`, `run-system-tool`, `rql` and `exec` show `***` where a refusal of the server repeats the token**, in every format; the answer of a
+  successful call is printed as it is. A token with a line
+  break is a usage error (exit 2) that does not quote it, in `tools` too.
+- **An editor that needs its own token to quit**: the message of `open` and `close` now names `close --owned-only --token` first, and
+  `--force` as the last resort.
+- **A local host in `.env` may be any `127.x.x.x`, `0.0.0.0` or have no scheme** (`localhost:5000`) for the CLI; the addon needs `http://`. A sign-in for `http://localhost:<port>` is also valid
+  for `http://127.0.0.1:<port>`.
+- **`setup-mcp` uses the sign-in in `AI_GAME_DEV_CREDENTIALS_DIR`** when that is set, as every other command.
+- **`exec`, `open --headless` and `close` use the local token of the project's `.env`**, as `run-tool` did. `exec` was refused by the
+  editor `run-tool` had started. An editor that `exec` or `open --headless` starts in such a project now asks for that token.
 - **An assembly name that Godot will not find is named** (DEV-963). When `project/assembly_name` in `project.godot` (or, without
   it, the project's name) differs from the assembly the `.csproj` builds, Godot loads none of the project's C#, the addon included,
   and says nothing. `install-plugin`, `build`, `open` and an `update` of the addon now warn with both names, the file and the line to change;

@@ -3,7 +3,8 @@ import { DEFAULT_SESSION_READY_TIMEOUT_MS } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { isGodotProject, resolveAndValidateProjectPath } from '../utils/connection.js';
-import { connectionForCommand } from '../utils/editor-connection.js';
+import { connectionForCommand, sendAndRenew } from '../utils/editor-connection.js';
+import { probeHeaders } from '../utils/probe.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
@@ -15,9 +16,10 @@ import {
   offlineTools,
   readToolsCache,
   writeToolsCache,
+  type ListToolsResult,
   type ToolInfo,
 } from '../lib/list-tools.js';
-import { ensureFailureExit } from './run-tool-builder.js';
+import { connectionHint, ensureFailureExit, withHint } from './run-tool-builder.js';
 
 interface ToolsCliOptions {
   path?: string;
@@ -52,6 +54,7 @@ export const toolsCommand = addFormatOption(
   const readyTimeoutMs = parseIntFlag(options.readyTimeout, '--ready-timeout');
   const projectPath = resolveAndValidateProjectPath(undefined, options);
   const conn = await connectionForCommand(output, projectPath, options);
+  probeHeaders(conn.token); // An unsendable token fails before anything is printed.
 
   // The project's own cache only: written for this project's local server, never for an explicit --url or the hub.
   const cacheable = !options.url && !conn.cloud && isGodotProject(projectPath);
@@ -60,7 +63,11 @@ export const toolsCommand = addFormatOption(
   let tools: ToolInfo[] | undefined;
   let source: 'editor' | 'cache' | 'built-in' = 'editor';
   // A running editor is asked first (the list changes when tools are added); the cache serves a closed editor.
-  let live = await listToolsLive(conn.url, conn.token, 5_000);
+  const failureText = (failure: Extract<ListToolsResult, { kind: 'failure' }>): string =>
+    withHint(failure.message, connectionHint(failure, conn, conn.url, projectPath));
+  let live = await sendAndRenew(conn, (token) => listToolsLive(conn.url, token, 5_000));
+  // No sign-in for this hub, and it wants one: an error, as every sign-in that cannot be used.
+  if (live.kind === 'failure' && live.httpStatus === 401 && conn.otherSignIn) return output.fail(ExitCode.CommandFailed, 'NOT_AUTHENTICATED', failureText(live));
   if (live.kind === 'failure' && cache && !options.refresh) {
     tools = cache.tools;
     source = 'cache';
@@ -87,7 +94,7 @@ export const toolsCommand = addFormatOption(
       tools = live.tools;
       if (cacheable) writeToolsCache(projectPath, conn.url, live.tools);
     } else if (cache) {
-      output.warn(`${live.message} Showing the cached list from ${cache.fetchedAt}.`);
+      output.warn(`${failureText(live)} Showing the cached list from ${cache.fetchedAt}.`);
       tools = cache.tools;
       source = 'cache';
     } else if (live.reason === 'dropped') {
@@ -95,7 +102,7 @@ export const toolsCommand = addFormatOption(
       // offline list, which stands in for an editor that is not running.
       return output.fail(ExitCode.Unreachable, 'UNREACHABLE', live.message);
     } else {
-      output.warn(`${live.message} Showing the built-in list (no input schemas); run \`godot-cli tools --refresh\` with an editor running for the full list.`);
+      output.warn(`${failureText(live)} Showing the built-in list (no input schemas); run \`godot-cli tools --refresh\` with an editor running for the full list.`);
       tools = offlineTools();
       source = 'built-in';
     }

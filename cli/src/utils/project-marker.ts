@@ -74,14 +74,42 @@ export function writeProjectMarker(projectPath: string, patch: ProjectMarker): P
   return merged;
 }
 
-/** True when `url`'s host is a loopback address (localhost / 127.0.0.1 / ::1). Never throws. */
+/** True when `url`'s host is a loopback address (localhost / 127.0.0.0/8 / ::1), as the addon decides it. Never throws. */
 export function isLocalhostUrl(url: string): boolean {
   try {
     const host = new URL(url).hostname.toLowerCase();
-    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+    return host === 'localhost' || /^127(\.\d+){3}$/.test(host) || host === '[::1]';
   } catch {
     return false;
   }
+}
+
+/**
+ * The URL to call when a configured host is on this machine; undefined when it is not. More than {@link isLocalhostUrl}:
+ * also a host without a scheme (`localhost:5000`), and `0.0.0.0` ("every address" of a server), called as localhost.
+ */
+export function localServerUrl(host: string): string | undefined {
+  const url = (/^[a-z][a-z0-9+.-]*:\/\//i.test(host) ? host : `http://${host}`).replace(/^(\w+:\/\/)0\.0\.0\.0(?=[:/]|$)/, '$1localhost');
+  return isLocalhostUrl(url) ? url.replace(/\/+$/, '') : undefined;
+}
+
+/** Scheme, host and effective port of an http(s) URL; undefined for anything else (a host without a scheme, for example). */
+export function originOf(url: string): string | undefined {
+  try {
+    const { protocol, origin } = new URL(url);
+    return protocol === 'http:' || protocol === 'https:' ? origin : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Whether two URLs name the same server: a token of the one may go to the other. `localhost` and `127.0.0.1` are one host. */
+export function isSameServer(a: string, b: string): boolean {
+  const [one, other] = [originOf(a), originOf(b)];
+  if (one === undefined || other === undefined) return false;
+  if (one === other) return true;
+  const [x, y] = [new URL(one), new URL(other)];
+  return x.protocol === y.protocol && x.port === y.port && isLocalhostUrl(one) && isLocalhostUrl(other);
 }
 
 /**
