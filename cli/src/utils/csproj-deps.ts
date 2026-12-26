@@ -525,7 +525,8 @@ export function readAssemblyName(csprojText: string, projectName: string): Cspro
         const value = selfClosing ? '' : /^([^<]*)<\//.exec(csprojText.slice(start))?.[1];
         const name = value === undefined ? null : literalPropertyValue(value, projectName);
         if (name === null) return null;
-        result = name === '' ? { name: projectName } : { name, line: csprojText.slice(0, m.index).split('\n').length };
+        // MSBuild reads a whitespace-only value as empty, but keeps the spaces around any other.
+        result = name.trim() === '' ? { name: projectName } : { name, line: csprojText.slice(0, m.index).split('\n').length };
       }
     }
     if (!selfClosing) open.push(element);

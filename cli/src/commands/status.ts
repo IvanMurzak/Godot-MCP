@@ -4,7 +4,7 @@ import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath } from '../utils/connection.js';
 import { connectionForCommand } from '../utils/editor-connection.js';
 import { findGodotProcess } from '../utils/godot-process.js';
-import { describeProbeFailure, probe, probeServerData } from '../utils/probe.js';
+import { describeProbeFailure, probe, probeHeaders, probeServerData } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 
@@ -33,10 +33,7 @@ export const statusCommand = addFormatOption(
   const conn = await connectionForCommand(output, projectPath, options);
   const { url: serverUrl, token } = conn;
 
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
+  const headers = probeHeaders(token);
 
   ui.heading('Godot-MCP Status');
   ui.label('Project', projectPath);
@@ -78,7 +75,7 @@ export const statusCommand = addFormatOption(
     ui.success('MCP server is reachable — ready for tool calls');
     output.finish(ExitCode.Success, data);
   }
-  const { exitCode, error } = describeProbeFailure(result, conn.cloud ? projectPath : undefined);
+  const { exitCode, error } = describeProbeFailure(result, conn, projectPath);
   ui.error(error.message);
   output.finish(exitCode, data, [error]);
 });

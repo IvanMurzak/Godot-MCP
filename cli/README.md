@@ -185,9 +185,9 @@ Exit codes are shared with `unity-mcp-cli` and `unreal-mcp-cli` (`godot-cli comm
 | `state` | Meaning | `reachable` | Exit | `errors[].code` |
 |---|---|---|---|---|
 | `ready` | An editor is connected and answers | `true` | `0` | — |
-| `no-editor` | The server is fine, no Godot editor is connected to it: open the project, or check the AI Game Developer dock | `true` | `7` | `NO_EDITOR_CONNECTED` |
+| `no-editor` | The server is fine, no Godot editor is connected to it: open the project, or check the AI Game Developer dock (no dock: `check` says why the addon does not load) | `true` | `7` | `NO_EDITOR_CONNECTED` |
 | `sign-in-refused` | HTTP 401 / 403: sign in with `login --force`, or check the token | `true` | `6` | `NOT_AUTHENTICATED` |
-| `server-error` | Any other HTTP error: a busy server, a proxy, a URL that is not the MCP server | `true` | `7` | `SERVER_ERROR` |
+| `server-error` | Any other HTTP error: a busy server, a proxy, a URL that is not the MCP server (also when it answers 200 without a `ping` result) | `true` | `7` | `SERVER_ERROR` |
 | `unreachable` | No answer: connection refused, host not found, timed out | `false` | `7` | `UNREACHABLE` |
 
 `wait-for-ready` keeps waiting in all of them; on a timeout (exit `14`, `TIMEOUT`) its message and `data.server` carry the last one.

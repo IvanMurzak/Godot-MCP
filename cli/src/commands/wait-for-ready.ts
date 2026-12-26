@@ -3,7 +3,7 @@ import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath } from '../utils/connection.js';
 import { connectionForCommand } from '../utils/editor-connection.js';
-import { describeProbeFailure, probe, probeServerData, type ProbeFailure } from '../utils/probe.js';
+import { describeProbeFailure, probe, probeHeaders, probeServerData, type ProbeFailure } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 
@@ -37,10 +37,7 @@ export const waitForReadyCommand = addFormatOption(
   const conn = await connectionForCommand(output, projectPath, options);
   const { url: serverUrl, token } = conn;
 
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
+  const headers = probeHeaders(token);
 
   verbose(`Probe target: ${serverUrl}`);
   verbose(`Timeout: ${timeoutMs}ms, Interval: ${intervalMs}ms`);
@@ -53,7 +50,7 @@ export const waitForReadyCommand = addFormatOption(
     const elapsed = Date.now() - startTime;
     if (elapsed >= timeoutMs) {
       const message = `Timed out after ${(timeoutMs / 1000).toFixed(1)}s waiting for MCP server`
-        + (last ? `. ${describeProbeFailure(last, conn.cloud ? projectPath : undefined).error.message}` : '');
+        + (last ? `. ${describeProbeFailure(last, conn, projectPath).error.message}` : '');
       spinner.error(message);
       const data = { url: serverUrl, ready: false, elapsedMs: elapsed, ...(last ? { server: probeServerData(serverUrl, last) } : {}) };
       output.finish(ExitCode.Timeout, data, [{ code: 'TIMEOUT', message }]);

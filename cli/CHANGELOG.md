@@ -17,7 +17,9 @@ version; a version without a section here has no recorded CLI changes.
   another HTTP error and a server that does not answer, each with what to do. In `--format json`, `data.server` has a new
   `state` (and `httpStatus`), `server.reachable` is true whenever the server answered, and the error code is
   `NO_EDITOR_CONNECTED`, `NOT_AUTHENTICATED` (exit 6, was 7), `SERVER_ERROR` or `UNREACHABLE`. `wait-for-ready` names the last
-  of these when it times out.
+  of these when it times out. A web page that answers 200 is no longer taken for a connected editor, and a token with a line break is
+  a usage error that does not print the token.
+- **`check --strict` lists the warnings that do not fail it** in `warnings` of `--format json` (NuGet's `NU…`, for example); it left them out.
 
 ## 0.48.0 - 2026-12-23
 

@@ -9,6 +9,7 @@ import { CLI_PATH } from './helpers/cli.js';
 import { CLI_SPAWN_TIMEOUT_MS } from './helpers/timeouts.js';
 
 const NO_EDITOR = 'No engine plugin is connected to this session, so the request was not sent. Open the project in its engine editor.';
+const EXPLICIT = { cloud: false, localFallback: false };
 const json = (error: string): string => JSON.stringify({ error });
 
 /** What the stub answers next: `[status, body]`. */
@@ -92,6 +93,22 @@ describe('probe: why the ping failed', () => {
     expect((await failure(status, '')).state).toBe('sign-in-refused');
   });
 
+  it.each([['a web page', '<html></html>'], ['an empty body', ''], ['an error status', '{"status":"error"}']])(
+    'HTTP 200 with %s is not a connected editor', async (_name, body) => {
+      expect(await failure(200, body)).toMatchObject({ state: 'server-error', httpStatus: 200 });
+    });
+
+  it('a body that never comes: the server answered', async () => {
+    const stalled = http.createServer((_req, res) => { res.writeHead(503, { 'Content-Length': '10' }); res.write('{'); });
+    const stalledUrl = await listen(stalled);
+    try {
+      expect(await probe(stalledUrl, {}, 500)).toMatchObject({ state: 'server-error', reason: 'HTTP 503, timed out', httpStatus: 503 });
+    } finally {
+      stalled.closeAllConnections();
+      await new Promise((r) => stalled.close(r));
+    }
+  });
+
   it('nothing answers: unreachable', async () => {
     expect(await probe(deadUrl, {}, 5000)).toMatchObject({ state: 'unreachable', reason: 'connection refused' });
     const silent = http.createServer(() => undefined);
@@ -108,26 +125,39 @@ describe('probe: why the ping failed', () => {
 describe('describeProbeFailure', () => {
   it('names the login command only for the cloud hub', async () => {
     const refused = await failure(401, json('invalid_token'));
-    const cloud = describeProbeFailure(refused, home);
+    const cloud = describeProbeFailure(refused, { cloud: true, localFallback: false }, home);
     expect(cloud).toMatchObject({ exitCode: 6, error: { code: 'NOT_AUTHENTICATED', httpStatus: 401 } });
     expect(cloud.error.message).toContain('HTTP 401: invalid_token');
-    expect(cloud.error.message).toContain('`godot-cli login --force`');
+    expect(cloud.error.message).toContain(`\`godot-cli login --force --base-url ${url}\``);
+    expect(describeProbeFailure({ ...refused, baseUrl: 'https://ai-game.dev/mcp' }, { cloud: true, localFallback: false }, home).error.message)
+      .toContain('`godot-cli login --force`');
     const signedIn = path.join(home, 'Signed In');
     fs.mkdirSync(path.join(signedIn, '.godot-mcp'), { recursive: true });
     fs.writeFileSync(path.join(signedIn, '.godot-mcp', 'credentials.json'), '{}');
-    expect(describeProbeFailure(refused, signedIn).error.message).toContain(`\`godot-cli login --force --project "${signedIn}"\``);
-    expect(describeProbeFailure(refused).error.message).toContain('--token');
-    expect(describeProbeFailure(refused).error.message).not.toContain('login');
+    expect(describeProbeFailure(refused, { cloud: true, localFallback: false }, signedIn).error.message).toContain(`\`godot-cli login --force --base-url ${url} --project "${signedIn}"\``);
+    expect(describeProbeFailure(refused, EXPLICIT, home).error.message).toContain('--token');
+    expect(describeProbeFailure(refused, EXPLICIT, home).error.message).not.toContain('login --force');
   });
 
   it('quotes the server text, never an HTML page', async () => {
-    expect(describeProbeFailure(await failure(503, json('Reloading\r\nC#'))).error.message).toContain('(HTTP 503: Reloading C#)');
-    expect(describeProbeFailure(await failure(503, '<html>x</html>')).error.message).toContain('(HTTP 503)');
+    expect(describeProbeFailure(await failure(503, json('Reloading\r\nC#')), EXPLICIT, home).error.message).toContain('(HTTP 503: Reloading C#)');
+    expect(describeProbeFailure(await failure(503, '<html>x</html>'), EXPLICIT, home).error.message).toContain('(HTTP 503)');
   });
 
   it('suggests a retry for a busy server and a URL check otherwise', async () => {
-    expect(describeProbeFailure(await failure(503, '')).error.message).toContain('try again');
-    expect(describeProbeFailure(await failure(404, '')).error.message).toContain('Check that this is the URL');
+    expect(describeProbeFailure(await failure(503, ''), EXPLICIT, home).error.message).toContain('try again');
+    expect(describeProbeFailure(await failure(404, ''), EXPLICIT, home).error.message).toContain('Check that this is the URL');
+  });
+
+  it('says how this server is started when nothing answers', async () => {
+    const dead = await probe(deadUrl, {}, 5000);
+    if (dead.ok) throw new Error('expected a failure');
+    expect(describeProbeFailure(dead, EXPLICIT, home).error.message).toContain('press Start Server');
+    expect(describeProbeFailure(dead, { cloud: false, localFallback: true }, home).error.message).toContain('Run `godot-cli open`');
+    const slow = describeProbeFailure({ ...dead, reason: 'timed out' }, EXPLICIT, home);
+    expect(slow).toMatchObject({ exitCode: 7, error: { code: 'UNREACHABLE' } });
+    expect(slow.error.message).toContain('did not answer in time');
+    expect(slow.error.message).not.toContain('not reachable');
   });
 
   it('server data: reachable is true whenever the server answered', async () => {
@@ -152,6 +182,13 @@ describe('status / wait-for-ready with a server that answers an error', () => {
     expect(envelope.data.server).toMatchObject({ url, reachable: true, state, httpStatus: status });
   });
 
+  it('a token HTTP cannot carry is a usage error that does not print it', async () => {
+    const { stdout, stderr, exitCode } = await runCli(['status', '--url', url, '--token', 'SECRET\nline', '--format', 'json']);
+    expect(exitCode).toBe(2);
+    expect(JSON.parse(stdout).errors[0].code).toBe('USAGE');
+    expect(stdout + stderr).not.toContain('SECRET');
+  });
+
   it('status in text says the server runs and the editor is missing', async () => {
     answer = [503, json(NO_EDITOR)];
     const { stdout, stderr } = await runCli(['status', '--url', url]);
@@ -161,7 +198,7 @@ describe('status / wait-for-ready with a server that answers an error', () => {
 
   it('wait-for-ready names the last reason on timeout', async () => {
     answer = [503, json(NO_EDITOR)];
-    const { stdout, exitCode } = await runCli(['wait-for-ready', '--url', url, '--timeout', '600', '--interval', '300', '--format', 'json']);
+    const { stdout, exitCode } = await runCli(['wait-for-ready', '--url', url, '--timeout', '3000', '--interval', '1000', '--format', 'json']);
     expect(exitCode).toBe(14);
     const envelope = JSON.parse(stdout);
     expect(envelope.errors[0].code).toBe('TIMEOUT');
@@ -177,6 +214,6 @@ describe('status / wait-for-ready with a server that answers an error', () => {
     answer = [401, ''];
     const { stdout, exitCode } = await runCli(['status', project, '--format', 'json']);
     expect(exitCode).toBe(6);
-    expect(JSON.parse(stdout).errors[0].message).toContain('`godot-cli login --force`');
+    expect(JSON.parse(stdout).errors[0].message).toContain(`\`godot-cli login --force --base-url ${url}\``);
   });
 });

@@ -52,10 +52,10 @@ describe('godotAssemblyName', () => {
   });
 
   it('falls back to the cleaned project name when it is missing or empty', () => {
-    expect(godotAssemblyName(godot(''))).toEqual({ name: 'MyGame' });
+    expect(godotAssemblyName(godot(''))).toEqual({ name: 'MyGame', derived: true });
     expect(godotAssemblyName(godot('project/assembly_name=null'))?.name).toBe('MyGame');
-    expect(godotAssemblyName(godot('project/assembly_name=""', 'config/name="  My: Game / 2 "'))).toEqual({ name: 'My- Game - 2', line: 9 });
-    expect(godotAssemblyName('config_version=5\n')).toEqual({ name: 'UnnamedProject' });
+    expect(godotAssemblyName(godot('project/assembly_name=""', 'config/name="  My: Game / 2 "'))).toEqual({ name: 'My- Game - 2', line: 9, derived: true });
+    expect(godotAssemblyName('config_version=5\n')).toEqual({ name: 'UnnamedProject', derived: true });
     expect(godotAssemblyName(godot('project/assembly_name="GodotSharp"'))?.name).toBe('GodotSharp_');
   });
 
@@ -71,6 +71,7 @@ describe('readAssemblyName', () => {
     ['no AssemblyName', csproj(), { name: 'File' }],
     ['an empty one', csproj('<AssemblyName></AssemblyName>'), { name: 'File' }],
     ['a self-closing one', csproj('<AssemblyName />'), { name: 'File' }],
+    ['a whitespace-only one', csproj('<AssemblyName>\n  </AssemblyName>'), { name: 'File' }],
     ['a literal', csproj('<AssemblyName>My Game</AssemblyName>'), { name: 'My Game', line: 4 }],
     ['the last of two', csproj('<AssemblyName>A</AssemblyName>\n<AssemblyName>B</AssemblyName>'), { name: 'B', line: 5 }],
     ['another letter case', csproj('<assemblyname>A</assemblyname>'), { name: 'A', line: 4 }],
@@ -128,13 +129,40 @@ describe('the assembly name warning', () => {
     expect(assemblyNameWarning(dir, file)).toContain(`in ${file}, change line 4 to <AssemblyName>A &amp; B</AssemblyName>`);
   });
 
+  it('makes all three names equal: Godot builds `<assembly name>.csproj`', () => {
+    const file = write('project.godot', godot('project/assembly_name="Baz"'));
+    const project = write('Foo.csproj', csproj('<AssemblyName>Bar</AssemblyName>'));
+    const warning = assemblyNameWarning(dir, project);
+    expect(warning).toContain('Foo.csproj builds "Bar"');
+    expect(warning).toContain(`in ${file}, change line 9 to project/assembly_name="Foo"`);
+    expect(warning).toContain(`in ${project}, change line 4 to <AssemblyName>Foo</AssemblyName>`);
+  });
+
+  it('says an empty setting is not the source of the name, and still names its line', () => {
+    write('project.godot', godot('project/assembly_name=""', 'config/name="My Game"'));
+    const warning = assemblyNameWarning(dir, write('MyGame.csproj', csproj()));
+    expect(warning).toContain('takes "My Game" from the project name');
+    expect(warning).toMatch(/change line \d+ to project\/assembly_name="MyGame"/);
+  });
+
+  it('does not advise a name Godot keeps for itself', () => {
+    write('project.godot', godot('project/assembly_name="GodotSharp"'));
+    expect(assemblyNameWarning(dir, write('GodotSharp.csproj', csproj()))).toContain('rename GodotSharp.csproj');
+  });
+
+  it('is silent when <csproj>.user may name the assembly', () => {
+    write('project.godot', godot('project/assembly_name="X"'));
+    write('MyGame.csproj.user', '<Project><PropertyGroup><AssemblyName>X</AssemblyName></PropertyGroup></Project>');
+    expect(assemblyNameWarning(dir, write('MyGame.csproj', csproj()))).toBeNull();
+  });
+
   it('is silent when another root csproj builds the expected name', () => {
     write('project.godot', godot('project/assembly_name="MyGame"'));
     write('MyGame.csproj', csproj());
     expect(assemblyNameWarning(dir, write('MyGame.Tests.csproj', csproj()))).toBeNull();
     fs.rmSync(path.join(dir, 'MyGame.csproj'));
     write('Tools.csproj', csproj());
-    expect(assemblyNameWarning(dir, path.join(dir, 'MyGame.Tests.csproj'))).toContain('"MyGame.Tests"');
+    expect(assemblyNameWarning(dir, path.join(dir, 'MyGame.Tests.csproj'))).toMatch(/MyGame\.Tests\.csproj builds "MyGame\.Tests", Tools\.csproj builds "Tools".*assembly_name="<name>"/);
   });
 
   it('is silent when Directory.Build.props of a parent folder may name the assembly', () => {

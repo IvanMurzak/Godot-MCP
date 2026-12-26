@@ -43,7 +43,7 @@ export const checkCommand = addFormatOption(
   const diagnostics = result.diagnostics ?? [];
   const failing = failingDiagnostics(diagnostics, options.strict === true);
   for (const m of result.engineMessages ?? []) output.warnings.push(`engine ${m.severity}: ${m.message}`);
-  for (const d of diagnostics.filter((x) => x.severity === 'warning' && !options.strict)) output.warnings.push(`${d.file ?? ''}${d.line ? `:${d.line}` : ''} ${d.message}`.trim());
+  for (const d of diagnostics.filter((x) => x.severity === 'warning' && !failing.includes(x))) output.warnings.push(`${d.file ?? ''}${d.line ? `:${d.line}` : ''} ${d.message}`.trim());
 
   if (!output.machine) {
     ui.heading('Godot Check');
