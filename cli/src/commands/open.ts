@@ -7,8 +7,7 @@ import {
   resolveProjectPath as libResolveProjectPath,
   isGodotProjectDir as libIsGodotProjectDir,
 } from '../lib/open.js';
-import { resolveOpenAuthToken, resolveSessionConnection } from '../utils/connection.js';
-import { localEditorRefusal, localFallbackNote, resolveEditorConnection, signInState } from '../utils/editor-connection.js';
+import { localEditorRefusal, localFallbackNote, resolveEditorConnection, resolveOpenAuthToken, resolveSessionConnection, resolveWindowOpenSession, signInState } from '../utils/editor-connection.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import type { EditorSession } from '@baizor/gamedev-cli-core';
 import { createGodotSession, ensureEditor } from '../lib/session.js';
@@ -126,7 +125,7 @@ export const openCommand = new Command('open')
       // names the server it runs on, so `--url` — this open's connection, possibly remote — is not needed here).
       let prepared: Awaited<ReturnType<EditorSession<string>['prepareWindowOpen']>>;
       try {
-        prepared = await createGodotSession({ projectPath, ...resolveSessionConnection({ token: options.token }) }).session.prepareWindowOpen();
+        prepared = await createGodotSession({ projectPath, ...resolveWindowOpenSession(projectPath, options) }).session.prepareWindowOpen();
       } catch (err) {
         ui.error(err instanceof Error ? err.message : String(err));
         process.exit(1);
@@ -162,7 +161,7 @@ export const openCommand = new Command('open')
         }
       }
 
-      const authToken = await resolveOpenAuthToken(projectPath, { token: options.token, mode: options.mode });
+      const authToken = await resolveOpenAuthToken(projectPath, { token: options.token, mode: options.mode, cloudUrl: options.cloudUrl });
       if (authToken !== undefined && options.token === undefined) {
         verbose('Using persisted cloud credential (per-project store, legacy fallback, or machine store)');
       }
@@ -285,7 +284,7 @@ async function openHeadless(
   const spinner = ui.startSpinner('Connecting...');
   const result = await ensureEditor({
     projectPath,
-    ...resolveSessionConnection(options),
+    ...resolveSessionConnection(projectPath, options),
     ...(options.editorPath ? { editorPath: options.editorPath } : {}),
     build: options.build !== false,
     idleSeconds,

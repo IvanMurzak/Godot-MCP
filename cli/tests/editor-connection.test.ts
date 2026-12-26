@@ -4,8 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { CLOUD_MCP_URL, localProjectUrl } from '../src/utils/connection.js';
 import {
-  PROJECT_SIGNED_IN_BUT_UNUSABLE_MESSAGE,
-  SIGNED_IN_BUT_UNUSABLE_MESSAGE,
+  unusableSignInMessage,
   godotUserDataDir,
   readProjectConnection,
   readProjectEnvFile,
@@ -56,7 +55,7 @@ describe('resolveEditorConnection (owner rule: a signed-in machine is never swit
 
   it.each(['machine', 'project'] as const)('2. Cloud mode + %s sign-in present but unusable: NOT_AUTHENTICATED, never localhost', async (state) => {
     const c = await resolveEditorConnection(project, {}, { projectConnection: cloudProject, readCloudToken: async () => undefined, signInState: () => state });
-    expect(c.signInRequired).toBe(state === 'project' ? PROJECT_SIGNED_IN_BUT_UNUSABLE_MESSAGE : SIGNED_IN_BUT_UNUSABLE_MESSAGE);
+    expect(c.signInRequired).toBe(unusableSignInMessage(state, state === 'project' ? `godot-cli login --force --project "${project}"` : 'godot-cli login --force'));
     expect(c.url).toBe(CLOUD_MCP_URL);
     expect(c.localFallback).toBe(false);
   });
@@ -171,8 +170,8 @@ describe('localEditorRefusal (no headless editor on a local server for a signed-
   const signedIn = () => true;
   const neverSignedIn = () => false;
   it('refuses an unusable sign-in and a working one', () => {
-    expect(localEditorRefusal({ ...base, url: CLOUD_MCP_URL, cloud: true, signInRequired: SIGNED_IN_BUT_UNUSABLE_MESSAGE }, signedIn))
-      .toBe(SIGNED_IN_BUT_UNUSABLE_MESSAGE);
+    expect(localEditorRefusal({ ...base, url: CLOUD_MCP_URL, cloud: true, signInRequired: 'refused' }, signedIn))
+      .toBe('refused');
     expect(localEditorRefusal({ ...base, url: CLOUD_MCP_URL, token: 'tok', cloud: true }, signedIn)).toBe(CLOUD_PROJECT_NO_LOCAL_EDITOR_MESSAGE);
   });
 

@@ -3,7 +3,7 @@ import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath } from '../utils/connection.js';
 import { connectionForCommand } from '../utils/editor-connection.js';
-import { describeProbeFailure, probe, probeHeaders, probeServerData, type ProbeFailure } from '../utils/probe.js';
+import { describeProbeFailure, probeAndRenew, probeHeaders, probeServerData, type ProbeFailure } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 
@@ -32,18 +32,20 @@ export const waitForReadyCommand = addFormatOption(
   const output: CommandOutput = new CommandOutput('wait-for-ready', parseFormat(options.format));
   const timeoutMs = parseIntFlag(options.timeout, '--timeout');
   const intervalMs = parseIntFlag(options.interval, '--interval');
+  const startTime = Date.now();
   const projectPath = resolveAndValidateProjectPath(positionalPath, options);
   // The server the project's editor serves: its mode decides (Cloud with the sign-in; never signed in: the local one).
-  const conn = await connectionForCommand(output, projectPath, options);
-  const { url: serverUrl, token } = conn;
+  const conn = await connectionForCommand(output, projectPath, {
+    ...options, signInLimitMs: () => timeoutMs - (Date.now() - startTime),
+  });
+  const { url: serverUrl } = conn;
 
-  const headers = probeHeaders(token);
+  probeHeaders(conn.token); // An unsendable token fails before anything is printed.
 
   verbose(`Probe target: ${serverUrl}`);
   verbose(`Timeout: ${timeoutMs}ms, Interval: ${intervalMs}ms`);
 
   const spinner = ui.startSpinner('Waiting for Godot editor and MCP server...');
-  const startTime = Date.now();
   let last: ProbeFailure | undefined;
 
   while (true) {
@@ -60,7 +62,7 @@ export const waitForReadyCommand = addFormatOption(
     spinner.text = `Waiting for Godot editor and MCP server... (${remaining}s remaining)`;
 
     const probeTimeout = Math.min(intervalMs, MAX_PROBE_TIMEOUT_MS);
-    const result = await probe(serverUrl, headers, probeTimeout);
+    const result = await probeAndRenew(conn, probeTimeout);
 
     if (result.ok) {
       const elapsedMs = Date.now() - startTime;

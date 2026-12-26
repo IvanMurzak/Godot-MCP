@@ -3,15 +3,16 @@ import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { DEFAULT_SESSION_IDLE_SECONDS, DEFAULT_SESSION_READY_TIMEOUT_MS } from '@baizor/gamedev-cli-core';
-import { resolveAndValidateProjectPath, resolveSessionConnection } from '../utils/connection.js';
+import { resolveAndValidateProjectPath } from '../utils/connection.js';
 import { collect } from '../utils/input.js';
 import { ExitCode } from '../utils/exit-codes.js';
-import { connectionForCommand } from '../utils/editor-connection.js';
+import { connectionForCommand, resolveSessionConnection } from '../utils/editor-connection.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 import { CSHARP_EXEC_TOOL, DEFAULT_EXEC_TIMEOUT_MS, execCode, readToolResponse } from '../lib/exec.js';
 import { classifyToolFailure } from '@baizor/gamedev-cli-core';
-import { buildFailureMessage, ensureFailureExit } from './run-tool-builder.js';
+import { runTool } from '../lib/run-tool.js';
+import { buildFailureMessage, callAndRenew, connectionHint, ensureFailureExit } from './run-tool-builder.js';
 
 interface ExecCliOptions {
   path?: string;
@@ -82,9 +83,10 @@ export const execCommand = addFormatOption(new Command('exec')
       idleSeconds,
       readyTimeoutMs,
       timeoutMs,
-      ...resolveSessionConnection(options),
       // The cloud, or a non-local --url / GODOT_MCP_HOST: talk to that server and start nothing (a session is local only).
-      ...(conn.cloud || !isLocalhostUrl(conn.url) ? { remoteUrl: conn.url, token: conn.token } : {}),
+      ...(conn.cloud || !isLocalhostUrl(conn.url)
+        ? { remoteUrl: conn.url, token: conn.token, deps: { invoke: (call) => callAndRenew(conn, (token) => runTool({ ...call, token })) } }
+        : resolveSessionConnection(projectPath, options)),
       ...(conn.localFallback ? { url: conn.url } : {}),
       ...(options.editorPath ? { editorPath: options.editorPath } : {}),
       onStatus: (message) => {
@@ -98,9 +100,11 @@ export const execCommand = addFormatOption(new Command('exec')
     if (result.kind === 'failure') {
       const mapped = result.toolFailure ? classifyToolFailure(result.toolFailure) : ensureFailureExit({ reason: result.reason as Exclude<typeof result.reason, 'tool-failed'>, sessionReason: result.sessionReason });
       // Timeout, refused, reset: the same hints as run-tool.
-      const message = result.toolFailure && result.toolFailure.reason !== 'http-error'
+      const failed = result.toolFailure && result.toolFailure.reason !== 'http-error'
         ? buildFailureMessage(result.toolFailure, { toolName: CSHARP_EXEC_TOOL, endpoint: result.toolFailure.endpoint, raw: false, timeoutMs, errorNoun: 'tool' })
         : result.message;
+      const hint = result.toolFailure && connectionHint(result.toolFailure, conn, result.baseUrl ?? conn.url, projectPath);
+      const message = hint ? `${failed} ${hint}` : failed;
       if (output.machine) output.finish(mapped.exitCode, result.toolFailure?.data ?? null, [{ code: mapped.code, message, httpStatus: mapped.httpStatus }]);
       if (options.raw && result.toolFailure?.data !== undefined) process.stdout.write(JSON.stringify(result.toolFailure.data));
       else ui.error(message);

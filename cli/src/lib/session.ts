@@ -100,7 +100,7 @@ export function sessionEditorEnv(url: string, token: string | undefined): Record
     [ENV_CONNECTION_MODE]: SESSION_CONNECTION_MODE,
     [ENV_HOST]: url,
     [ENV_START_SERVER]: 'true',
-    // Without a token the session is anonymous: the CLI has no bearer for a server a project .env token would gate.
+    // Without a token the session is anonymous. `None` also when the project's .env has a token for another server.
     ...(token ? { [ENV_TOKEN]: token, [ENV_AUTH_OPTION]: 'Required' } : { [ENV_AUTH_OPTION]: 'None' }),
   };
 }
@@ -118,9 +118,12 @@ export function godotSessionAdapter(url: string, token: string | undefined): Eng
       findRunningEditor: async (projectRoot) => findGodotProcess(projectRoot)?.pid ?? false,
       requestClose: async (_pid, _projectRoot, lease) => {
         if (lease === undefined) return false;
+        const server = lease.serverUrl ?? url;
+        // The lease is a file in the project: the token never follows it to another machine.
+        if (!isLocalhostUrl(server)) return false;
         const result = await runSystemTool({
           toolName: SESSION_CLOSE_TOOL,
-          url: lease.serverUrl ?? url,
+          url: server,
           ...(token ? { token } : {}),
           input: { nonce: lease.nonce },
           timeoutMs: 15_000,

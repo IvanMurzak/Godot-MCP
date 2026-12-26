@@ -29,10 +29,14 @@ import { toolsCommand } from './commands/tools.js';
 import { ExitCode } from './utils/exit-codes.js';
 import { CommandExit, failActive } from './utils/output.js';
 import { configureStyledHelp, error as uiError, setVerbose } from './utils/ui.js';
+import { renewalSignals } from './utils/signal-hold.js';
 import { checkForUpdate, isRunningViaNpx, printUpdateNotification } from './utils/update-check.js';
 
 const require = createRequire(import.meta.url);
 const pkg = require('../package.json') as { version: string };
+
+// Ctrl+C / SIGTERM waits until a renewed sign-in is saved. Here only: a library must not touch the signals of its host.
+renewalSignals.enable();
 
 const program = new Command();
 

@@ -5,6 +5,20 @@ version; a version without a section here has no recorded CLI changes.
 
 ## Unreleased
 
+- **Every server gets its own token only** (DEV-997, DEV-991, DEV-981). The ai-game.dev sign-in goes only to the server that issued
+  it, no longer to any `GODOT_MCP_CLOUD_URL` or enrolled hub. A `GODOT_MCP_TOKEN` in the project's `.env` that is for a remote host
+  no longer goes to the project's local server or to ai-game.dev, and now goes with a `--url` of the same server (same scheme, host
+  and port, or both on this machine). `close` and `open` no longer send the token of a remote server or of the cloud to the headless
+  editor they ask to quit. A `--token`, or `GODOT_MCP_TOKEN` in the environment, still goes to the server of the call. When a token was
+  left out, the error names the server it is for and what to pass.
+- **A refused ai-game.dev sign-in is renewed** (DEV-968). `status`, `wait-for-ready`, `run-tool`, `run-system-tool`, `rql`, `exec` and
+  `tools` renew it once and ask again when the server answers 401; before, they failed until the token's expiry. `status` and
+  `wait-for-ready` wait for a locked credential store no longer than `--timeout`. On a read-only disk a token that is still valid is
+  used, also in its last minute. The advice is now `godot-cli login --force`: `login` alone keeps the saved sign-in.
+- **Ctrl+C during a renewal no longer signs the machine out** (DEV-982). The command first saves the new sign-in, then ends by the
+  signal; a second Ctrl+C ends it at once.
+- **`exec`, `open --headless` and `close` use the local token of the project's `.env`**, as `run-tool` did. `exec` was refused by the
+  editor `run-tool` had started. An editor that `exec` or `open --headless` starts in such a project now asks for that token.
 - **An assembly name that Godot will not find is named** (DEV-963). When `project/assembly_name` in `project.godot` (or, without
   it, the project's name) differs from the assembly the `.csproj` builds, Godot loads none of the project's C#, the addon included,
   and says nothing. `install-plugin`, `build`, `open` and an `update` of the addon now warn with both names, the file and the line to change;

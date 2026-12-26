@@ -15,9 +15,10 @@ import {
   offlineTools,
   readToolsCache,
   writeToolsCache,
+  type ListToolsResult,
   type ToolInfo,
 } from '../lib/list-tools.js';
-import { ensureFailureExit } from './run-tool-builder.js';
+import { callAndRenew, connectionHint, ensureFailureExit } from './run-tool-builder.js';
 
 interface ToolsCliOptions {
   path?: string;
@@ -60,7 +61,11 @@ export const toolsCommand = addFormatOption(
   let tools: ToolInfo[] | undefined;
   let source: 'editor' | 'cache' | 'built-in' = 'editor';
   // A running editor is asked first (the list changes when tools are added); the cache serves a closed editor.
-  let live = await listToolsLive(conn.url, conn.token, 5_000);
+  const failureText = (failure: Extract<ListToolsResult, { kind: 'failure' }>): string => {
+    const hint = connectionHint(failure, conn, conn.url, projectPath);
+    return hint ? `${failure.message} ${hint}` : failure.message;
+  };
+  let live = await callAndRenew(conn, (token) => listToolsLive(conn.url, token, 5_000));
   if (live.kind === 'failure' && cache && !options.refresh) {
     tools = cache.tools;
     source = 'cache';
@@ -87,7 +92,7 @@ export const toolsCommand = addFormatOption(
       tools = live.tools;
       if (cacheable) writeToolsCache(projectPath, conn.url, live.tools);
     } else if (cache) {
-      output.warn(`${live.message} Showing the cached list from ${cache.fetchedAt}.`);
+      output.warn(`${failureText(live)} Showing the cached list from ${cache.fetchedAt}.`);
       tools = cache.tools;
       source = 'cache';
     } else if (live.reason === 'dropped') {
@@ -95,7 +100,7 @@ export const toolsCommand = addFormatOption(
       // offline list, which stands in for an editor that is not running.
       return output.fail(ExitCode.Unreachable, 'UNREACHABLE', live.message);
     } else {
-      output.warn(`${live.message} Showing the built-in list (no input schemas); run \`godot-cli tools --refresh\` with an editor running for the full list.`);
+      output.warn(`${failureText(live)} Showing the built-in list (no input schemas); run \`godot-cli tools --refresh\` with an editor running for the full list.`);
       tools = offlineTools();
       source = 'built-in';
     }

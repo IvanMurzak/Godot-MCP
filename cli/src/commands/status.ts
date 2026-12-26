@@ -4,7 +4,7 @@ import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath } from '../utils/connection.js';
 import { connectionForCommand } from '../utils/editor-connection.js';
 import { findGodotProcess } from '../utils/godot-process.js';
-import { describeProbeFailure, probe, probeHeaders, probeServerData } from '../utils/probe.js';
+import { describeProbeFailure, probeAndRenew, probeHeaders, probeServerData, withoutToken } from '../utils/probe.js';
 import { ExitCode } from '../utils/exit-codes.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 
@@ -30,10 +30,10 @@ export const statusCommand = addFormatOption(
   const timeoutMs = parseIntFlag(options.timeout, '--timeout');
   const projectPath = resolveAndValidateProjectPath(positionalPath, options);
   // The server the project's editor serves: its mode decides (Cloud with the sign-in; never signed in: the local one).
-  const conn = await connectionForCommand(output, projectPath, options);
-  const { url: serverUrl, token } = conn;
+  const conn = await connectionForCommand(output, projectPath, { ...options, signInLimitMs: () => timeoutMs });
+  const { url: serverUrl } = conn;
 
-  const headers = probeHeaders(token);
+  probeHeaders(conn.token); // An unsendable token fails before anything is printed.
 
   ui.heading('Godot-MCP Status');
   ui.label('Project', projectPath);
@@ -53,10 +53,10 @@ export const statusCommand = addFormatOption(
   ui.label('URL', serverUrl);
 
   const spinner = ui.startSpinner(`Probing ${serverUrl}...`);
-  const result = await probe(serverUrl, headers, timeoutMs);
+  const result = await probeAndRenew(conn, timeoutMs);
   if (result.ok) {
     spinner.success('Connected');
-    verbose(`Server response: ${JSON.stringify(result.data)}`);
+    verbose(`Server response: ${withoutToken(JSON.stringify(result.data), conn.token)}`);
   } else if (result.state === 'no-editor') {
     spinner.warning('Running, no Godot editor connected');
   } else {

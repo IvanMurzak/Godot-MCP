@@ -5,7 +5,6 @@ import * as os from 'os';
 import * as http from 'http';
 import {
   resolveConnection,
-  resolveOpenAuthToken,
   CLOUD_MCP_URL,
   DEFAULT_CLOUD_BASE_URL,
   ENV_HOST,
@@ -13,6 +12,7 @@ import {
   ENV_TOKEN,
   ENV_CONNECTION_MODE,
 } from '../src/utils/connection.js';
+import { resolveOpenAuthToken } from '../src/utils/editor-connection.js';
 import { getCredentialsPath } from '../src/utils/credentials.js';
 import { MACHINE_STORE_DIR_ENV } from '../src/utils/machine-store.js';
 import { derivePortV2 } from '../src/utils/project-identity.js';
@@ -494,7 +494,7 @@ describe('resolveConnection — works THROUGH expiry via the cli-core provider (
       },
       accessToken: 'expired-tok',
     });
-    process.env[ENV_CONNECTION_MODE] = 'Cloud';
+    process.env[ENV_CLOUD_URL] = asBaseUrl;
 
     const { token } = await resolveConnection(projectDir, {});
 
@@ -539,7 +539,7 @@ describe('resolveConnection — works THROUGH expiry via the cli-core provider (
       },
       accessToken: 'valid-tok',
     });
-    process.env[ENV_CONNECTION_MODE] = 'Cloud';
+    process.env[ENV_CLOUD_URL] = asBaseUrl;
 
     const { token } = await resolveConnection(projectDir, {});
     expect(token).toBe('valid-tok');

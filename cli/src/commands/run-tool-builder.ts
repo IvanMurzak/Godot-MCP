@@ -8,7 +8,8 @@ import {
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { isGodotProject, localProjectUrl, resolveAndValidateProjectPath } from '../utils/connection.js';
-import { connectionForCommand } from '../utils/editor-connection.js';
+import { connectionForCommand, type EditorConnection } from '../utils/editor-connection.js';
+import { refusedTokenHint } from '../utils/probe.js';
 import { parseInput } from '../utils/input.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
 import { ExitCode } from '../utils/exit-codes.js';
@@ -63,6 +64,8 @@ export interface FailureContext {
   raw: boolean | undefined;
   timeoutMs: number;
   errorNoun: string;
+  /** What to do about the token (see {@link connectionHint}). */
+  connectionHint?: string;
 }
 
 /** Exit code and envelope error code when no editor could be obtained (the shared table). */
@@ -121,7 +124,7 @@ export async function runToolAction(
   const projectPath = resolveAndValidateProjectPath(positionalPath, options);
   // Cloud mode: the hub with the sign-in; never signed in: the local server (warning); unusable sign-in: refuse.
   const conn = await connectionForCommand(output, projectPath, options);
-  const { url: baseUrl, token } = conn;
+  const { url: baseUrl } = conn;
   const body = parseInput(options);
   let endpoint = `${baseUrl}${cfg.routePrefix}/${encodeURIComponent(toolName)}`;
   const authSource = options.token ? '--token flag' : 'config/env';
@@ -129,16 +132,18 @@ export async function runToolAction(
   verbose(`${cfg.verboseLabel}: ${toolName}`);
   verbose(`Endpoint: ${endpoint}`);
   verbose(`Body: ${body}`);
-  if (token) verbose(`Authorization header set (source: ${authSource})`);
+  if (conn.token) verbose(`Authorization header set (source: ${authSource})`);
 
   // Text mode prints the answer alone (agents re-read every line on each later turn); --verbose adds the endpoint.
   const spinner = human && process.stdout.isTTY ? ui.startSpinner(`Calling ${toolName}...`) : null;
   let calledAt = Date.now();
   let calledUrl = baseUrl;
   const call = (url: string) => {
-    calledAt = Date.now();
     calledUrl = url;
-    return cfg.invoke({ toolName, url, ...(token ? { token } : {}), input: body, timeoutMs });
+    return callAndRenew(conn, (token) => {
+      calledAt = Date.now();
+      return cfg.invoke({ toolName, url, ...(token ? { token } : {}), input: body, timeoutMs });
+    });
   };
   let result = await call(baseUrl);
   // Status lines: the spinner (a terminal), the progress stream (json/ndjson), else stderr: stdout is the answer alone.
@@ -161,7 +166,7 @@ export async function runToolAction(
     const editor = await ensureEditor({
       projectPath,
       url: baseUrl,
-      ...(token ? { token } : {}),
+      ...(conn.token ? { token: conn.token } : {}),
       ...(options.editorPath ? { editorPath: options.editorPath } : {}),
       readyTimeoutMs,
       build: options.build !== false,
@@ -216,8 +221,27 @@ export async function runToolAction(
     raw: options.raw,
     timeoutMs,
     errorNoun: cfg.errorNoun,
+    connectionHint: connectionHint(result, conn, calledUrl, projectPath),
   });
+}
 
+/** Runs `send` with the token of `conn`; when the server refuses a stored sign-in (401), once more with the renewed one. */
+export async function callAndRenew<T extends { kind: string; httpStatus?: number }>(
+  conn: EditorConnection,
+  send: (token: string | undefined) => Promise<T>,
+): Promise<T> {
+  const result = await send(conn.token);
+  if (result.kind === 'success' || result.httpStatus !== 401) return result;
+  const token = await conn.renewToken?.();
+  if (!token) return result;
+  conn.token = token;
+  return send(token);
+}
+
+/** What to do when the server refused the token (401), or when a token was left out and nothing answered. */
+export function connectionHint(failure: { reason: string; httpStatus?: number }, conn: EditorConnection, url: string, projectPath: string): string | undefined {
+  if (failure.httpStatus === 401) return refusedTokenHint(conn, url, projectPath);
+  return failure.reason === 'connection-refused' || failure.reason === 'unreachable' ? conn.tokenWithheld : undefined;
 }
 
 function toolErrorMessage(data: unknown, toolName: string): string {
@@ -244,7 +268,7 @@ function handleFailure(failure: RunToolFailure, output: CommandOutput<string>, c
   if (failure.reason === 'http-error') {
     const text = toolErrorText(failure);
     const rqlHint = rqlErrorHint(ctx.toolName, text);
-    const hint = rqlHint ? `hint: ${rqlHint}` : httpFailureHint(failure.httpStatus, ctx.toolName);
+    const hint = rqlHint ? `hint: ${rqlHint}` : ctx.connectionHint ?? httpFailureHint(failure.httpStatus, ctx.toolName);
     const message = `${text}${/^HTTP \d/.test(text) ? '' : ` (HTTP ${failure.httpStatus})`}${hint ? ` ${hint}` : ''}`;
     if (output.machine) return output.finish(mapped.exitCode, failure.data ?? null, [{ code: mapped.code, message, httpStatus: mapped.httpStatus }]);
     if (ctx.raw) {
@@ -257,7 +281,7 @@ function handleFailure(failure: RunToolFailure, output: CommandOutput<string>, c
     process.exit(mapped.exitCode);
   }
 
-  const message = buildFailureMessage(failure, ctx);
+  const message = `${buildFailureMessage(failure, ctx)}${ctx.connectionHint ? ` ${ctx.connectionHint}` : ''}`;
   if (output.machine) return output.finish(mapped.exitCode, null, [{ code: mapped.code, message }]);
   if (ctx.raw) process.stderr.write(message + '\n');
   else ui.error(`Failed to call ${ctx.errorNoun}: ${message}`);

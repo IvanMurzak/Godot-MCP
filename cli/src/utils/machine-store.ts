@@ -91,6 +91,8 @@ export interface CreateProviderOptions {
   serverBaseUrl?: string;
   /** Injectable `fetch` for the refresher (tests / fake AS). */
   fetchImpl?: typeof fetch;
+  /** The lock guarding the store. Default: cli-core's, which waits up to 75 s. */
+  lock?: MachineCredentialLock;
   /** Structured warning sink (never receives token material). */
   onWarning?: (message: string) => void;
 }
@@ -113,6 +115,7 @@ export function createMachineCredentialProvider(
   });
   return new MachineCredentialProvider(store, refresher, {
     defaultClientId: godotAdapter.clientId, // 'godot-cli'
+    ...(options.lock ? { lock: options.lock } : {}),
     ...(options.onWarning ? { onWarning: options.onWarning } : {}),
   });
 }

@@ -84,6 +84,22 @@ export function isLocalhostUrl(url: string): boolean {
   }
 }
 
+/** Scheme, host and effective port of an http(s) URL; undefined for anything else (a host without a scheme, for example). */
+export function originOf(url: string): string | undefined {
+  try {
+    const { protocol, origin } = new URL(url);
+    return protocol === 'http:' || protocol === 'https:' ? origin : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Whether two URLs name the same server: a token of the one may go to the other. */
+export function isSameServer(a: string, b: string): boolean {
+  const origin = originOf(a);
+  return origin !== undefined && origin === originOf(b);
+}
+
 /**
  * Append (or replace) the `/p/<pin>` routing segment on an MCP-server URL —
  * the D14 project pin the plugin routes on. A URL already ending in `/p/<hex>`
