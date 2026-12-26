@@ -3,40 +3,10 @@ import * as path from 'path';
 import { spawn } from 'child_process';
 import { resolveProjectPath, isGodotProjectDir } from './open.js';
 import { assemblyNameWarning } from './assembly-name.js';
+import { findProjectCsproj } from './project-csproj.js';
 import { emitProgress } from './progress.js';
 import { killProcessTree } from '@baizor/gamedev-cli-core';
 import type { BuildProjectOptions, BuildProjectResult } from './types.js';
-
-/**
- * Locate the single consumer `.csproj` directly at the Godot project root — the
- * `.csproj` Godot compiles every project `.cs` (addon included) into. A
- * `--dotnet` scaffold writes `<AssemblyName>.csproj` there. Returns `null` when
- * the project has no root csproj (a GDScript-only project — nothing to build).
- *
- * When more than one csproj sits at the root, the first alphabetically is
- * returned and the ambiguity is pushed onto `warnings` (all root csprojs compile
- * into the same Godot assembly, so building one builds the dependency graph the
- * editor will load). Pure / read-only `fs`. Exported for unit tests.
- */
-export function findProjectCsproj(
-  projectPath: string,
-  warnings: string[],
-): string | null {
-  let names: string[];
-  try {
-    names = fs.readdirSync(projectPath).filter((n) => n.toLowerCase().endsWith('.csproj'));
-  } catch {
-    return null;
-  }
-  if (names.length === 0) return null;
-  names.sort();
-  if (names.length > 1) {
-    warnings.push(
-      `Multiple .csproj files found at the project root (${names.join(', ')}); built ${names[0]}.`,
-    );
-  }
-  return path.join(projectPath, names[0]);
-}
 
 /** Default MSBuild configuration the build step compiles. */
 const DEFAULT_CONFIGURATION = 'Debug';

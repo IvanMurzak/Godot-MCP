@@ -9,7 +9,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { assemblyNameWarning } from './assembly-name.js';
-import { buildProject, findProjectCsproj } from './build.js';
+import { buildProject } from './build.js';
+import { findProjectCsproj } from './project-csproj.js';
 import { GODOT_MCP_PLUGIN_PATH, parseEnabledPlugins, projectGodotPath } from '../utils/project-godot.js';
 import {
   ADDON_LOADED_MARKER,

@@ -1,0 +1,31 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import { csprojsBuildingGodotAssembly } from './assembly-name.js';
+
+/**
+ * The root `.csproj` every godot-cli command works with: the one Godot compiles the project's C# (the addon included)
+ * into. Null when the root has none (a GDScript-only project).
+ *
+ * Of several, it is the only one that builds the assembly Godot loads (`MyGame.csproj`, not `MyGame.Tests.csproj`). When
+ * none or more than one surely does, it is the first by name, with a warning. Reads only; never throws.
+ */
+export function findProjectCsproj(projectPath: string, warnings: string[], platform: NodeJS.Platform = process.platform): string | null {
+  let names: string[];
+  try {
+    names = fs.readdirSync(projectPath).filter((n) => n.toLowerCase().endsWith('.csproj'));
+  } catch {
+    return null;
+  }
+  if (names.length === 0) return null;
+  names.sort();
+  const files = names.map((name) => path.join(projectPath, name));
+  if (files.length === 1) return files[0];
+
+  const matches = csprojsBuildingGodotAssembly(projectPath, files, platform);
+  if (matches.length === 1) return matches[0];
+  warnings.push(
+    `Multiple .csproj files found at the project root (${names.join(', ')}), and it is not clear which one builds the assembly Godot loads; using ${names[0]}. `
+      + "If another one is the game's project, set project/assembly_name in project.godot to the name it builds, or move the others to a subfolder.",
+  );
+  return files[0];
+}

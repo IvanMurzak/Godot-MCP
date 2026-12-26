@@ -22,6 +22,7 @@ import {
 } from '../utils/addon-source.js';
 import { parseZip, type ZipEntry } from '../utils/unzip.js';
 import { assemblyNameWarning } from './assembly-name.js';
+import { findProjectCsproj } from './project-csproj.js';
 import { emitProgress } from './progress.js';
 import { requireGodotProject } from './validation.js';
 import type {
@@ -80,7 +81,7 @@ export async function installPlugin(opts: InstallPluginOptions): Promise<Install
     });
 
     // A csproj that cannot be written must not leave the new addon beside the old packages.
-    const csprojToPatch = findConsumerCsproj(projectPath, []);
+    const csprojToPatch = findProjectCsproj(projectPath, []);
     if (csprojToPatch !== null) fs.accessSync(csprojToPatch, fs.constants.W_OK);
 
     // 1. Materialize the addon files (download / local copy / skip).
@@ -311,7 +312,7 @@ function extractAddonEntries(entries: ZipEntry[], projectPath: string, addonDir:
  * the addon's NuGet PackageReferences AND the EmbeddedResource(s) it needs,
  * idempotently; the package versions are those of the installed addon
  * (`resolveAddonNugetDeps`). The csproj is
- * the single `*.csproj` at the project root (the `--dotnet` scaffold writes
+ * the one `findProjectCsproj` picks at the project root (the `--dotnet` scaffold writes
  * `<AssemblyName>.csproj` there). When there is no csproj (a GDScript-only
  * project), the patch is skipped with a warning — the addon's C# cannot compile
  * without one, but that is the consumer's project shape to fix.
@@ -329,7 +330,7 @@ function patchConsumerCsproj(
   const deps = resolveAddonNugetDeps(materialize.addonDir, materialize.sourceDir);
   warnings.push(...deps.warnings);
 
-  const csprojPath = findConsumerCsproj(projectPath, warnings);
+  const csprojPath = findProjectCsproj(projectPath, warnings);
   if (csprojPath === null) {
     warnings.push(
       'No .csproj found at the project root — the godot_mcp addon is C# and needs a Godot.NET.Sdk project. ' +
@@ -402,7 +403,7 @@ function pinnedExtensionWarnings(csprojText: string, refs: readonly { id: string
  * packages go, and what the addon needs comes. Nothing for an addon that does not say what it needs.
  */
 export function removeRetiredPackages(projectPath: string, dryRun: boolean): { changes: CsprojPatchChange[]; warnings: string[] } {
-  const csprojPath = findConsumerCsproj(projectPath, []);
+  const csprojPath = findProjectCsproj(projectPath, []);
   const deps = resolveAddonNugetDeps(path.join(projectPath, ADDON_REL_DIR));
   if (csprojPath === null || deps.origin !== 'addon-manifest') return { changes: [], warnings: [] };
   const before = fs.readFileSync(csprojPath, 'utf-8');
@@ -423,29 +424,6 @@ function pinnedExtensions(csprojText: string): string[] {
     const version = references.get(packageId.toLowerCase());
     return !version || version.includes(FLOAT_VERSION) ? [] : [`${packageId} ${version}`];
   });
-}
-
-/** The single `*.csproj` directly at the project root, or null when none/ambiguous. */
-export function findConsumerCsproj(projectPath: string, warnings: string[]): string | null {
-  let names: string[];
-  try {
-    names = fs.readdirSync(projectPath).filter((n) => n.toLowerCase().endsWith('.csproj'));
-  } catch {
-    return null;
-  }
-  if (names.length === 0) return null;
-  // A scaffolded Godot project has exactly one root csproj. If there are several,
-  // pick deterministically (first alphabetically) — better than failing the whole
-  // install; all root csprojs compile into the same Godot assembly and would each
-  // need the pins, but warn so the heuristic's choice is observable.
-  names.sort();
-  if (names.length > 1) {
-    warnings.push(
-      `Multiple .csproj files found at the project root (${names.join(', ')}); patched ${names[0]}. ` +
-        'If a different one is the Godot project, add the addon PackageReferences to it as well.',
-    );
-  }
-  return path.join(projectPath, names[0]);
 }
 
 /**

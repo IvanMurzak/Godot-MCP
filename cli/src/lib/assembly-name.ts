@@ -74,6 +74,26 @@ function builtAssemblyName(csprojPath: string): CsprojAssemblyName | null {
   return readAssemblyName(fs.readFileSync(csprojPath, 'utf-8'), path.basename(csprojPath).replace(/\.csproj$/i, ''));
 }
 
+/**
+ * Those of `csprojPaths` (root csprojs) that surely build the assembly Godot looks for. One that cannot be read, or whose
+ * name the text does not tell, is left out; so are all when Godot's name cannot be told. Reads only; never throws.
+ */
+export function csprojsBuildingGodotAssembly(projectPath: string, csprojPaths: readonly string[], platform: NodeJS.Platform): string[] {
+  const orNull = <T>(read: () => T): T | null => {
+    try {
+      return read();
+    } catch {
+      return null;
+    }
+  };
+  const wanted = orNull(() => godotAssemblyName(fs.readFileSync(projectGodotPath(projectPath), 'utf-8')));
+  if (wanted === null) return [];
+  return csprojPaths.filter((csproj) => orNull(() => {
+    const built = builtAssemblyName(csproj);
+    return built !== null && sameAssembly(wanted.name, built.name, platform) && !implicitImportMayName(projectPath, csproj);
+  }) === true);
+}
+
 const xmlText = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**

@@ -11,6 +11,12 @@ version; a version without a section here has no recorded CLI changes.
   `check` gives it as the cause of "The Godot-MCP addon did not load" (exit code unchanged), and `exec` / `open --headless` add it
   when the editor they started does not answer. Nothing is edited for you, and a name the `.csproj` computes (a property, a
   condition, an import) is not judged.
+- **With several `.csproj` files at the root, godot-cli works on the game's own** (DEV-967): the one that builds the assembly Godot
+  loads (`project/assembly_name`, or without it the project's name). `install-plugin`, `install-extension`, `update`, `build`, `open`, `exec` and
+  `check` took the first by name, so `MyGame.Tests.csproj` won over `MyGame.csproj`. They all make the same choice now, without a
+  warning. When none or more than one matches, or a name cannot be told from the files, it is still the first by name, with a warning that
+  says how to choose. If an earlier version patched the wrong file, run `install-plugin` again (and `install-extension` for each
+  extension); it does not remove the packages it added to the other file.
 - **`open` prints its warnings** (several `.csproj` files at the root, for example); it dropped them before.
 - **`status` says when the server is fine and only the editor is missing** (DEV-964). It printed "MCP server is not reachable"
   (`HTTP 503`) for a running server with no Godot editor connected. It now tells apart no editor connected, a refused sign-in,

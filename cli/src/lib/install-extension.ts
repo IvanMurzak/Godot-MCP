@@ -11,6 +11,7 @@ import {
   CsprojParseError,
   type ExtensionInstallPlan,
 } from '../utils/extension-install.js';
+import { findProjectCsproj } from './project-csproj.js';
 import { emitProgress } from './progress.js';
 import { requireGodotProject } from './validation.js';
 import type {
@@ -73,7 +74,7 @@ export async function installExtension(
       message: `Installing extension ${descriptor.packageId}${hasVersion(descriptor) ? ` ${descriptor.version}` : ''} into ${projectPath}`,
     });
 
-    const csprojPath = findConsumerCsproj(projectPath, warnings);
+    const csprojPath = findProjectCsproj(projectPath, warnings);
     if (csprojPath === null) {
       const message =
         'No project .csproj found at the project root — open this addon inside a Godot C# project to install extensions. ' +
@@ -196,28 +197,4 @@ function unknownExtensionMessage(
   }
   const available = catalog.map((d) => d.packageId).join(', ');
   return `Unknown extension "${id}". Available extensions: ${available}.`;
-}
-
-/**
- * Find the consumer's `.csproj` (the one Godot compiles every `.cs` into) — the single
- * `*.csproj` at the project root. When several exist, pick the first alphabetically and
- * warn (they all compile into the same Godot assembly). Returns null when none exist
- * (a GDScript-only project). Mirrors `install-plugin`'s `findConsumerCsproj`.
- */
-function findConsumerCsproj(projectPath: string, warnings: string[]): string | null {
-  let names: string[];
-  try {
-    names = fs.readdirSync(projectPath).filter((n) => n.toLowerCase().endsWith('.csproj'));
-  } catch {
-    return null;
-  }
-  if (names.length === 0) return null;
-  names.sort();
-  if (names.length > 1) {
-    warnings.push(
-      `Multiple .csproj files found at the project root (${names.join(', ')}); patched ${names[0]}. ` +
-        'If a different one is the Godot project, add the extension PackageReference to it as well.',
-    );
-  }
-  return path.join(projectPath, names[0]);
 }

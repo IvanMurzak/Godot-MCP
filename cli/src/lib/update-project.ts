@@ -7,7 +7,8 @@ import { isNewerVersion } from '@baizor/gamedev-cli-core';
 import { findGodotProcess, projectInUseMessage, type GodotProcess } from '../utils/godot-process.js';
 import { fetchLatestVersion } from '../utils/update-check.js';
 import { runDotnet } from './build.js';
-import { ADDON_REL_DIR, findConsumerCsproj, installPlugin, removeRetiredPackages } from './install-plugin.js';
+import { ADDON_REL_DIR, installPlugin, removeRetiredPackages } from './install-plugin.js';
+import { findProjectCsproj } from './project-csproj.js';
 import { emitProgress } from './progress.js';
 import { requireGodotProject } from './validation.js';
 import type { ProgressCallback } from './types.js';
@@ -135,7 +136,7 @@ export async function updateProject(opts: UpdateProjectOptions): Promise<UpdateP
 
     const addon = await planAddon(projectPath, opts, warnings);
     // installPlugin reports its own csproj warnings; these would only repeat them.
-    const csprojPath = findConsumerCsproj(projectPath, []);
+    const csprojPath = findProjectCsproj(projectPath, []);
     const extensions = opts.noExtensions || csprojPath === null ? [] : planExtensions(csprojPath);
     // An outdated addon's install does it; the installed one may have come from a godot-cli that did not (local files only, so
     // also when the latest version could not be looked up).
