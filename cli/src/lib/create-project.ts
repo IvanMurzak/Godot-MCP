@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { resolveProjectPath } from './open.js';
+import { escapeGodotConfigString } from '../utils/project-godot.js';
 import { emitProgress } from './progress.js';
 import type { CreateProjectOptions, CreateProjectResult } from './types.js';
 
@@ -63,17 +64,6 @@ export function toRootNamespace(projectName: string): string {
   const cleaned = projectName.replace(/[^A-Za-z0-9_]/g, '');
   if (cleaned.length === 0) return 'GodotProject';
   return /^[0-9]/.test(cleaned) ? `_${cleaned}` : cleaned;
-}
-
-/**
- * Escape a string for embedding inside a double-quoted Godot `ConfigFile`
- * value (the `project.godot` format): backslash -> `\\` and double-quote ->
- * `\"`. Without this, a name containing `"` or `\` produces a `project.godot`
- * Godot cannot parse — or, worse, lets a crafted name inject arbitrary config
- * keys. Pure. Exported for unit tests.
- */
-export function escapeGodotConfigString(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
 
 /**

@@ -485,3 +485,66 @@ export function ensureEnableDynamicLoading(csprojText: string): CsprojPropertyRe
   const block = `${eol}  <PropertyGroup>${eol}    ${element}${eol}  </PropertyGroup>`;
   return { text: `${csprojText.slice(0, insertAt)}${block}${csprojText.slice(insertAt)}`, changed: true };
 }
+
+/** The assembly name a csproj builds; `line` (1-based) is set when a non-empty `<AssemblyName>` gives it. */
+export interface CsprojAssemblyName {
+  name: string;
+  line?: number;
+}
+
+/**
+ * The name of the assembly a csproj builds: its `<AssemblyName>`, else `projectName` (the file name without `.csproj`),
+ * as MSBuild defaults it. Null when the text alone does not tell: a condition, an MSBuild expression or escape, a
+ * `<TargetName>`, or an `<Import>` that could set it. Pure.
+ */
+export function readAssemblyName(csprojText: string, projectName: string): CsprojAssemblyName | null {
+  const token = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<(\/?)([\w.:-]+)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
+  const open: { name: string; conditional: boolean }[] = [];
+  let result: CsprojAssemblyName | null = null;
+  for (let m = token.exec(csprojText); m !== null; m = token.exec(csprojText)) {
+    const [, slash, tag, attributes] = m;
+    if (tag === undefined) continue; // comment, CDATA, processing instruction
+    if (slash === '/') {
+      open.pop();
+      continue;
+    }
+    const selfClosing = attributes.trimEnd().endsWith('/');
+    const element = { name: tag, conditional: /\bCondition\s*=/i.test(attributes) };
+    if (open.length === 0) {
+      if (tag !== 'Project') return null;
+      result = { name: projectName };
+    }
+    if (tag === 'Import') return null;
+    if (open.at(-1)?.name === 'PropertyGroup') {
+      const property = tag.toLowerCase(); // MSBuild property names ignore case
+      if (property === 'targetname') return null;
+      if (property === 'assemblyname') {
+        // Only `Project > PropertyGroup` without a condition is certain (not a <Choose> or a <Target>).
+        if (element.conditional || open.length !== 2 || open.some((o) => o.conditional)) return null;
+        const start = m.index + m[0].length;
+        const value = selfClosing ? '' : /^([^<]*)<\//.exec(csprojText.slice(start))?.[1];
+        const name = value === undefined ? null : literalPropertyValue(value, projectName);
+        if (name === null) return null;
+        result = name === '' ? { name: projectName } : { name, line: csprojText.slice(0, m.index).split('\n').length };
+      }
+    }
+    if (!selfClosing) open.push(element);
+  }
+  return result;
+}
+
+/** An MSBuild property value without expressions, its XML entities decoded; null when MSBuild would change it. */
+function literalPropertyValue(value: string, projectName: string): string | null {
+  const parts = value.split(/\$\(MSBuildProjectName\)/i);
+  if (parts.some((part) => /[$@%]/.test(part))) return null;
+  const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+  let known = true;
+  const decoded = parts.map((part) => part.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi, (whole, dec?: string, hex?: string, entity?: string) => {
+    const code = entity === undefined ? (dec !== undefined ? parseInt(dec, 10) : parseInt(hex!, 16)) : undefined;
+    if (code !== undefined && code <= 0x10ffff) return String.fromCodePoint(code);
+    if (entity !== undefined && entity in named) return named[entity];
+    known = false;
+    return whole;
+  }));
+  return known ? decoded.join(projectName) : null;
+}

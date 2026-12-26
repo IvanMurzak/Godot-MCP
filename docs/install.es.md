@@ -70,6 +70,8 @@ Un proyecto creado con un addon anterior: [Desde ReflectorNet](migration-reflect
 [Godot-MCP] plugin loaded
 ```
 
+¿No aparecen ni esa línea ni el dock? Comprueba que `project/assembly_name`, en la sección `[dotnet]` de `project.godot`, sea el nombre del ensamblado que compila tu `.csproj`: su `<AssemblyName>` o, si no lo tiene, el nombre del archivo sin `.csproj`. Si no coinciden, Godot no carga nada del C# del proyecto y no muestra ningún mensaje; `godot-cli check` indica la diferencia y la línea que hay que cambiar.
+
 <a id="4-connect-an-ai-agent"></a>
 ## 4. Conectar un agente de IA
 

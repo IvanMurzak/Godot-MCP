@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { spawn } from 'child_process';
 import { resolveProjectPath, isGodotProjectDir } from './open.js';
+import { assemblyNameWarning } from './assembly-name.js';
 import { emitProgress } from './progress.js';
 import { killProcessTree } from '@baizor/gamedev-cli-core';
 import type { BuildProjectOptions, BuildProjectResult } from './types.js';
@@ -123,6 +124,9 @@ export async function buildProject(options: BuildProjectOptions): Promise<BuildP
           (detail.length > 0 ? `\n${detail}` : ''),
       );
     }
+
+    const mismatch = assemblyNameWarning(projectPath, csprojPath);
+    if (mismatch !== null) warnings.push(mismatch);
 
     emitProgress(options.onProgress, {
       phase: 'done',

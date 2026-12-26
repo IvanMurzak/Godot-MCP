@@ -209,6 +209,12 @@ describe('ensureEditor / execCode', () => {
     expect(result).toMatchObject({ kind: 'failure', reason: 'not-ready', message: expect.stringContaining('stopped the unresponsive editor, PID 40001') });
   });
 
+  it('adds what the build warned about when the editor it started never answers', async () => {
+    const build = async (p: string) => ({ ...builtOk(p), warnings: ['the names differ'] });
+    const result = await ensureEditor({ projectPath: tempProject(), url: DEAD_URL, editorPath: process.execPath, readyTimeoutMs: 50, processOps: fakeProcessOps().ops, deps: { build } });
+    expect(result).toMatchObject({ kind: 'failure', reason: 'not-ready', message: expect.stringMatching(/\nthe names differ$/) });
+  });
+
   it('records the server and connection mode in the lease and gitignores the session files', async () => {
     const project = tempProject();
     await ensureEditor({ projectPath: project, url: DEAD_URL, editorPath: process.execPath, build: false, readyTimeoutMs: 50, processOps: fakeProcessOps().ops, deps: { ensure: ensureKeepingEditor } });

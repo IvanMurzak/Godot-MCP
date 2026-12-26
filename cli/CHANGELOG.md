@@ -5,6 +5,14 @@ version; a version without a section here has no recorded CLI changes.
 
 ## Unreleased
 
+- **An assembly name that Godot will not find is named** (DEV-963). When `project/assembly_name` in `project.godot` (or, without
+  it, the project's name) differs from the assembly the `.csproj` builds, Godot loads none of the project's C#, the addon included,
+  and says nothing. `install-plugin`, `build`, `open` and `update` now warn with both names, the file and the line to change;
+  `check` gives it as the cause of "The Godot-MCP addon did not load" (exit code unchanged), and `exec` / `open --headless` add it
+  when the editor they started does not answer. Nothing is edited for you, and a name the `.csproj` computes (a property, a
+  condition, an import) is not judged.
+- **`open` prints its warnings** (several `.csproj` files at the root, for example); it dropped them before.
+
 ## 0.48.0 - 2026-12-23
 
 - **`configure --enable-*` / `--disable-*` now change what the editor lists** (DEV-720). They wrote `.godot-mcp/features.json`,

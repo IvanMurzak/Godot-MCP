@@ -66,6 +66,8 @@ A project made with an older addon: [From ReflectorNet](migration-reflectornet.m
 [Godot-MCP] plugin loaded
 ```
 
+No such line and no dock? Check that `project/assembly_name` under `[dotnet]` in `project.godot` is the name of the assembly your `.csproj` builds: its `<AssemblyName>`, or else its file name without `.csproj`. When they differ, Godot loads none of the project's C# and shows no message; `godot-cli check` names the mismatch and the line to change.
+
 ## 4. Connect an AI agent
 
 Install any MCP client (Claude Code, Claude Desktop, Cursor, VS Code with Copilot, Codex, Gemini, …), then write its config:

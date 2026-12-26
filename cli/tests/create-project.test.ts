@@ -6,13 +6,13 @@ import {
   createProject,
   deriveProjectName,
   detectExistingProjectMarker,
-  escapeGodotConfigString,
   renderCsproj,
   renderProjectGodot,
   toAssemblyName,
   toRootNamespace,
   validateProjectName,
 } from '../src/lib/create-project.js';
+import { escapeGodotConfigString } from '../src/utils/project-godot.js';
 
 describe('deriveProjectName', () => {
   it('uses the explicit name when provided', () => {

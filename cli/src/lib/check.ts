@@ -8,6 +8,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { assemblyNameWarning } from './assembly-name.js';
 import { buildProject, findProjectCsproj } from './build.js';
 import { GODOT_MCP_PLUGIN_PATH, parseEnabledPlugins, projectGodotPath } from '../utils/project-godot.js';
 import {
@@ -156,7 +157,8 @@ export async function checkProject(options: CheckOptions): Promise<CheckResult> 
 
   // 2. C# build.
   let compileFailed = false;
-  if (findProjectCsproj(ctx.projectPath, []) !== null) {
+  const csprojPath = findProjectCsproj(ctx.projectPath, []);
+  if (csprojPath !== null) {
     progress('Building C# (dotnet build)...');
     const started = Date.now();
     const built = await (options.build ?? ((p: string, timeoutMs: number) => buildProject({ projectPath: p, timeoutMs })))(ctx.projectPath, remainingMs(ctx));
@@ -182,12 +184,15 @@ export async function checkProject(options: CheckOptions): Promise<CheckResult> 
     if (editorStopped) return fail(editorStopped);
     if (!engineRan(editor)) return fail(headlessFailure('script-errors', `The editor did not start (exit ${editor.exitCode}).`));
     collect(parseGodotLog(editor.output));
+    // The cause when the addon did not load; a warning otherwise (the project's other C# does not load either).
+    const mismatch = csprojPath !== null ? assemblyNameWarning(ctx.projectPath, csprojPath) : null;
     if (addon.enabled) {
       addon.loaded = editor.output.includes(ADDON_LOADED_MARKER);
       if (!addon.loaded) {
-        diagnostics.push({ severity: 'error', source: 'gdscript', file: GODOT_MCP_PLUGIN_PATH, message: `The Godot-MCP addon did not load (no "${ADDON_LOADED_MARKER}" line in the editor log).` });
+        diagnostics.push({ severity: 'error', source: 'gdscript', file: GODOT_MCP_PLUGIN_PATH, message: `The Godot-MCP addon did not load (no "${ADDON_LOADED_MARKER}" line in the editor log).${mismatch !== null ? ` Cause: ${mismatch}` : ''}` });
       }
     }
+    if (mismatch !== null && addon.loaded !== false) diagnostics.push({ severity: 'warning', source: 'csharp', message: mismatch });
   }
 
   // 4. GDScript load check.

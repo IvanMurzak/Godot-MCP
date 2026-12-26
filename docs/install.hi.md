@@ -70,6 +70,8 @@ Godot प्रोजेक्ट की हर `.cs` file को एक assembl
 [Godot-MCP] plugin loaded
 ```
 
+न यह line दिखती है, न dock? जाँचें कि `project.godot` में `[dotnet]` के नीचे `project/assembly_name` उसी assembly का नाम है जो आपका `.csproj` build करता है: उसका `<AssemblyName>`, या वह न हो तो `.csproj` के बिना फ़ाइल का नाम। दोनों अलग हों तो Godot प्रोजेक्ट का कोई भी C# load नहीं करता और कोई message नहीं दिखाता; `godot-cli check` यह अंतर और बदलने वाली line बताता है।
+
 <a id="4-connect-an-ai-agent"></a>
 ## 4. AI एजेंट connect करें
 
