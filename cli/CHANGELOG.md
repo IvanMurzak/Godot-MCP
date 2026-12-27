@@ -5,6 +5,8 @@ version; a version without a section here has no recorded CLI changes.
 
 ## Unreleased
 
+## 0.49.0 - 2026-12-27
+
 - **A tool call may take longer than 5 minutes** (DEV-1074). `run-tool`, `run-system-tool`, `rql` and `exec` failed with "fetch
   failed" after 300 seconds, whatever `--timeout` said (the library functions too, with `timeoutMs`): Node's `fetch` has a limit of
   its own. Now only the call's timeout ends it.
