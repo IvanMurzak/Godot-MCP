@@ -6,6 +6,7 @@
 //   never thrown past the public boundary.
 
 import { networkFailureReason } from '@baizor/gamedev-cli-core';
+import { CALLER_DEADLINE_ONLY } from '../utils/long-call.js';
 import type {
   RunToolFailure,
   RunToolFailureReason,
@@ -73,6 +74,7 @@ async function invokeTool(routePrefix: string, opts: RunToolOptions): Promise<Ru
       headers,
       body: body.json,
       signal: controller.signal,
+      ...CALLER_DEADLINE_ONLY,
     });
 
     // A connection dropped mid-body throws here and is classified as such, never read as an empty answer.
