@@ -5,6 +5,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { ensureAiGameDevGitignore, networkFailureReason } from '@baizor/gamedev-cli-core';
+import { CALLER_DEADLINE_ONLY } from '../utils/long-call.js';
 import { withoutToken } from '../utils/probe.js';
 import { SKILL_FAMILIES } from '../utils/skills.js';
 
@@ -108,6 +109,7 @@ export async function listToolsLive(
       headers: headers(),
       body: JSON.stringify({ jsonrpc: '2.0', ...(id !== undefined ? { id } : {}), method, ...(params !== undefined ? { params } : {}) }),
       signal: controller.signal,
+      ...CALLER_DEADLINE_ONLY,
     });
     session = res.headers.get('mcp-session-id') ?? session;
     const text = await res.text();
@@ -133,9 +135,9 @@ export async function listToolsLive(
     return { kind: 'success', tools: tools.sort((a, b) => a.name.localeCompare(b.name)) };
   } catch (err) {
     const e = err as Error;
+    if (e.name === 'AbortError') return { kind: 'failure', reason: 'timeout', message: `No answer from ${endpoint} within ${timeoutMs} ms.` };
     // The shared transport classification, as in run-tool: a dropped connection is not "nothing answers".
-    const why: string | undefined = networkFailureReason(err);
-    if (e.name === 'AbortError' || why === 'timeout') return { kind: 'failure', reason: 'timeout', message: `No answer from ${endpoint} within ${timeoutMs} ms.` };
+    const why = networkFailureReason(err);
     if (why === 'connection-reset') {
       return { kind: 'failure', reason: 'dropped', message: `${endpoint} dropped the connection before the tool list arrived.` };
     }
