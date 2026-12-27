@@ -5,6 +5,9 @@ version; a version without a section here has no recorded CLI changes.
 
 ## Unreleased
 
+- **A tool call may take longer than 5 minutes** (DEV-1074). `run-tool`, `run-system-tool`, `rql` and `exec` failed with "fetch
+  failed" after 300 seconds, whatever `--timeout` said (the library functions too, with `timeoutMs`): Node's `fetch` has a limit of
+  its own. Now only the call's timeout ends it.
 - **Every server gets its own token only** (DEV-997, DEV-991, DEV-981). The ai-game.dev sign-in goes only to the server that issued
   it, no longer to any `GODOT_MCP_CLOUD_URL` or enrolled hub. Another hub is called without a token; when it answers 401, the command
   stops (exit 6, now also `tools`) and names the `login` that fits. A plain `open` warns and starts the editor.

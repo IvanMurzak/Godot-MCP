@@ -133,9 +133,9 @@ export async function listToolsLive(
     return { kind: 'success', tools: tools.sort((a, b) => a.name.localeCompare(b.name)) };
   } catch (err) {
     const e = err as Error;
-    if (e.name === 'AbortError') return { kind: 'failure', reason: 'timeout', message: `No answer from ${endpoint} within ${timeoutMs} ms.` };
     // The shared transport classification, as in run-tool: a dropped connection is not "nothing answers".
-    const why = networkFailureReason(err);
+    const why: string | undefined = networkFailureReason(err);
+    if (e.name === 'AbortError' || why === 'timeout') return { kind: 'failure', reason: 'timeout', message: `No answer from ${endpoint} within ${timeoutMs} ms.` };
     if (why === 'connection-reset') {
       return { kind: 'failure', reason: 'dropped', message: `${endpoint} dropped the connection before the tool list arrived.` };
     }
