@@ -33,6 +33,7 @@ export class Fake {
   refusal = 401;
   /** Every answer quotes the token it got, a refusal too. */
   echo = false;
+  /** Runs before the answer: the CLI is another process and may act on the answer at once. */
   onRequest: ((url: string) => void) | undefined;
   readonly server = http.createServer((req, res) => {
     let body = '';
@@ -41,13 +42,13 @@ export class Fake {
       const token = req.headers.authorization?.replace('Bearer ', '') ?? 'none';
       this.got.push(token);
       this.paths.push(req.url ?? '');
+      this.onRequest?.(req.url ?? '');
       const ok = this.accepts === ANY || token === this.accepts;
       res.writeHead(ok ? 200 : this.refusal, { 'Content-Type': 'application/json' });
       if (!ok) res.end(this.refusal === 503 ? '{"error":"No engine plugin is connected to this session."}' : JSON.stringify({ error: this.echo ? `bad ${token}` : 'Unauthorized' }));
       else if (/\/mcp$/.test(req.url ?? '')) res.end(JSON.stringify({ jsonrpc: '2.0', id: (JSON.parse(body || '{}') as { id?: number }).id, result: { tools: [{ name: 'ping', description: 'Ping.' }] } }));
       else if (this.echo) res.end(JSON.stringify({ status: 'success', content: [{ type: 'text', text: `you sent ${token}` }], structured: { [token]: [token, 1] } }));
       else res.end('{"status":"success","structured":{"result":"pong"}}');
-      this.onRequest?.(req.url ?? '');
     });
   });
   url = '';
