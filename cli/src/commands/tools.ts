@@ -7,6 +7,7 @@ import { connectionForCommand, sendAndRenew } from '../utils/editor-connection.j
 import { probeHeaders } from '../utils/probe.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
 import { ExitCode } from '../utils/exit-codes.js';
+import { LEGAL_REFUSAL } from '../utils/legal-refusal.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 import { ensureEditor } from '../lib/session.js';
 import {
@@ -65,7 +66,14 @@ export const toolsCommand = addFormatOption(
   // A running editor is asked first (the list changes when tools are added); the cache serves a closed editor.
   const failureText = (failure: Extract<ListToolsResult, { kind: 'failure' }>): string =>
     withHint(failure.message, connectionHint(failure, conn, conn.url, projectPath));
+  // Not the saved or the built-in list: every call would be refused too.
+  const stopOnLegalRefusal = (answer: ListToolsResult): void => {
+    if (answer.kind !== 'failure' || answer.reason !== 'legal-refusal') return;
+    if (!output.machine) ui.error(answer.message);
+    output.finish(LEGAL_REFUSAL.exitCode, null, [{ code: LEGAL_REFUSAL.code, message: answer.message, httpStatus: answer.httpStatus }]);
+  };
   let live = await sendAndRenew(conn, (token) => listToolsLive(conn.url, token, 5_000));
+  stopOnLegalRefusal(live);
   // No sign-in for this hub, and it wants one: an error, as every sign-in that cannot be used.
   if (live.kind === 'failure' && live.httpStatus === 401 && conn.otherSignIn) return output.fail(ExitCode.CommandFailed, 'NOT_AUTHENTICATED', failureText(live));
   if (live.kind === 'failure' && cache && !options.refresh) {
@@ -89,6 +97,7 @@ export const toolsCommand = addFormatOption(
         return output.fail(mapped.exitCode, mapped.code, `Could not start an editor: ${editor.message}`);
       }
       live = await listToolsLive(editor.ensured.ready, conn.token);
+      stopOnLegalRefusal(live);
     }
     if (live.kind === 'success') {
       tools = live.tools;

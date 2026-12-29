@@ -166,6 +166,7 @@ godot-cli exec 'Helper.Twice(21)' --include helpers       # <project>/.ai-game-d
 | 0 | 成功 |
 | 1 | 通用或未分类的错误；也包括被 Ctrl+C / SIGTERM 中断的运行（Godot 进程树会被终止） |
 | 2 | 用法错误：未知命令或选项、错误的参数值或参数、未知工具（`NOT_FOUND`）（`--help` / `--version` 以 0 退出） |
+| 4 | 帐户必须先接受新条款（HTTP 451）；未执行任何操作，消息中有链接 |
 | 6 | 命令已运行但失败：工具返回错误、脚本或编译错误、没有测试结论、凭据被拒绝 |
 | 7 | 无法访问编辑器或 MCP 服务器（也包括 HTTP 502） |
 | 8 | 测试已运行且至少一个失败（套件级 setup/teardown 失败也计入） |
@@ -182,6 +183,7 @@ godot-cli exec 'Helper.Twice(21)' --include helpers       # <project>/.ai-game-d
 | 参数错误：错误的参数、被 CLI 或服务器拒绝的工具参数（此处未列出的任何 4xx） | 400（422 `[invalid_params]`） | `2` | `USAGE` |
 | 没有该名称的工具（用 `tools` 列出），或该路径下没有项目 | 404 | `2` | `NOT_FOUND` |
 | 没有可用凭据，或服务器拒绝了凭据：用 `login` 登录 | 401, 403 | `6` | `NOT_AUTHENTICATED` |
+| 帐户必须先接受新条款：请打开消息中的链接 | 451 | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | 工具已运行并报告错误（`status: "error"`，此处未列出的任何 5xx） | 409, 422, 500 | `6` | `TOOL_FAILED` |
 | 项目代码未能构建，因此没有启动编辑器 | — | `6` | `COMPILATION_FAILED` |
 | 连接被拒绝或重置、没有引擎插件连接到服务器、调用发出后插件丢失 | 502 | `7` | `UNREACHABLE` |
@@ -197,7 +199,7 @@ godot-cli exec 'Helper.Twice(21)' --include helpers       # <project>/.ai-game-d
   "warnings": [] }
 ```
 
-`ndjson` 在 stderr 上输出事件，每行一个 JSON 对象（`{"type":"progress","command":…,"message":…}`，其余每行为 `{"type":"log","command":…,"level":"info|error","message":…}`），并在 stdout 上以一行输出信封。两种格式下，日志、加载动画和标题都输出到 stderr 且不带颜色。错误码：`USAGE`、`TOOL_FAILED`、`UNREACHABLE`、`TIMEOUT`、`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`COMPILATION_FAILED`、`SCRIPT_ERRORS`、`IMPORT_FAILED`、`PROJECT_OPEN`、`NOT_FOUND`、`EXPORT_FAILED`、`NOT_AUTHENTICATED`、`CLOUD_PROJECT`、`ERROR`。`--raw` 的行为保持不变。
+`ndjson` 在 stderr 上输出事件，每行一个 JSON 对象（`{"type":"progress","command":…,"message":…}`，其余每行为 `{"type":"log","command":…,"level":"info|error","message":…}`），并在 stdout 上以一行输出信封。两种格式下，日志、加载动画和标题都输出到 stderr 且不带颜色。错误码：`USAGE`、`TOOL_FAILED`、`UNREACHABLE`、`TIMEOUT`、`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`COMPILATION_FAILED`、`SCRIPT_ERRORS`、`IMPORT_FAILED`、`PROJECT_OPEN`、`NOT_FOUND`、`EXPORT_FAILED`、`NOT_AUTHENTICATED`、`LEGAL_ACCEPTANCE_REQUIRED`、`CLOUD_PROJECT`、`ERROR`。`--raw` 的行为保持不变。
 
 <a id="headless-commands-check-import-test-export-run-script"></a>
 ## 无界面命令（`check`、`import`、`test`、`export`、`run-script`）

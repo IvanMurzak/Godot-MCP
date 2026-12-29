@@ -166,6 +166,7 @@ Exit codes `unity-mcp-cli` और `unreal-mcp-cli` के साथ साझा
 | 0 | सफल |
 | 1 | सामान्य या unclassified error; Ctrl+C / SIGTERM से रुका run भी (Godot process tree kill हो जाता है) |
 | 2 | Usage error: अनजान command या option, गलत flag value या argument, अनजान tool (`NOT_FOUND`) (`--help` / `--version` exit 0) |
+| 4 | अकाउंट को पहले नई शर्तें स्वीकार करनी होंगी (HTTP 451); कुछ नहीं चला, लिंक संदेश में है |
 | 6 | Command चला और fail हुआ: tool ने error लौटाया, script या compilation errors, कोई test verdict नहीं, credentials नामंज़ूर |
 | 7 | Editor या MCP server तक पहुँच नहीं (HTTP 502 भी) |
 | 8 | Tests चले और कम से कम एक fail हुआ (suite-level setup/teardown failure भी गिना जाता है) |
@@ -182,6 +183,7 @@ Exit codes `unity-mcp-cli` और `unreal-mcp-cli` के साथ साझा
 | गलत arguments: गलत flag, tool arguments जिन्हें CLI या server ने नामंज़ूर किया (यहाँ न दिया कोई भी 4xx) | 400 (एक 422 `[invalid_params]`) | `2` | `USAGE` |
 | उस नाम का कोई tool नहीं (`tools` से सूची देखें), या path पर कोई प्रोजेक्ट नहीं | 404 | `2` | `NOT_FOUND` |
 | इस्तेमाल लायक credentials नहीं, या server ने उन्हें नामंज़ूर किया: `login` से sign in करें | 401, 403 | `6` | `NOT_AUTHENTICATED` |
+| अकाउंट को पहले नई शर्तें स्वीकार करनी होंगी: संदेश में दिया लिंक खोलें | 451 | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | Tool चला और error रिपोर्ट किया (`status: "error"`, यहाँ न दिया कोई भी 5xx) | 409, 422, 500 | `6` | `TOOL_FAILED` |
 | प्रोजेक्ट का code build नहीं हुआ, इसलिए कोई editor शुरू नहीं हुआ | — | `6` | `COMPILATION_FAILED` |
 | Connection refused या reset, server से कोई engine plugin जुड़ा नहीं, call भेजने के बाद plugin खो गया | 502 | `7` | `UNREACHABLE` |
@@ -197,7 +199,7 @@ Exit codes `unity-mcp-cli` और `unreal-mcp-cli` के साथ साझा
   "warnings": [] }
 ```
 
-`ndjson` stderr पर events print करता है, हर line में एक JSON object (`{"type":"progress","command":…,"message":…}`, और बाकी हर line `{"type":"log","command":…,"level":"info|error","message":…}` के रूप में), और envelope को stdout पर एक line के रूप में। दोनों में logs, spinners और headings बिना रंग के stderr पर जाते हैं। Error codes: `USAGE`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`, `BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `COMPILATION_FAILED`, `SCRIPT_ERRORS`, `IMPORT_FAILED`, `PROJECT_OPEN`, `NOT_FOUND`, `EXPORT_FAILED`, `NOT_AUTHENTICATED`, `CLOUD_PROJECT`, `ERROR`। `--raw` पहले की तरह काम करता रहता है।
+`ndjson` stderr पर events print करता है, हर line में एक JSON object (`{"type":"progress","command":…,"message":…}`, और बाकी हर line `{"type":"log","command":…,"level":"info|error","message":…}` के रूप में), और envelope को stdout पर एक line के रूप में। दोनों में logs, spinners और headings बिना रंग के stderr पर जाते हैं। Error codes: `USAGE`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`, `BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `COMPILATION_FAILED`, `SCRIPT_ERRORS`, `IMPORT_FAILED`, `PROJECT_OPEN`, `NOT_FOUND`, `EXPORT_FAILED`, `NOT_AUTHENTICATED`, `LEGAL_ACCEPTANCE_REQUIRED`, `CLOUD_PROJECT`, `ERROR`। `--raw` पहले की तरह काम करता रहता है।
 
 <a id="headless-commands-check-import-test-export-run-script"></a>
 ## Headless commands (`check`, `import`, `test`, `export`, `run-script`)

@@ -61,7 +61,7 @@ export const statusCommand = addFormatOption(
   } else if (result.state === 'no-editor') {
     spinner.warning('Running, no Godot editor connected');
   } else {
-    const what = { 'unreachable': 'Not available', 'sign-in-refused': 'Sign-in refused', 'server-error': 'Answered with an error' };
+    const what = { 'unreachable': 'Not available', 'sign-in-refused': 'Sign-in refused', 'legal-acceptance-required': 'New Terms to accept', 'server-error': 'Answered with an error' };
     spinner.error(`${what[result.state]} (${result.reason})`);
   }
 
