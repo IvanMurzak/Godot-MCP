@@ -9,6 +9,7 @@ import { CALLER_DEADLINE_ONLY } from '../utils/long-call.js';
 import { isLegalRefusal } from '../utils/legal-refusal.js';
 import { withoutToken } from '../utils/probe.js';
 import { SKILL_FAMILIES } from '../utils/skills.js';
+import { parseJsonOrText } from './run-tool.js';
 
 const HINT_KEYS = ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'] as const;
 
@@ -87,10 +88,6 @@ export function parseMcpBody(text: string): Array<{ id?: unknown; result?: unkno
   return out;
 }
 
-function jsonOrText(text: string): unknown {
-  try { return JSON.parse(text); } catch { return text; }
-}
-
 /** `initialize` → `notifications/initialized` → `tools/list` (all pages) → session DELETE. */
 export async function listToolsLive(
   baseUrl: string,
@@ -122,7 +119,7 @@ export async function listToolsLive(
     const text = await res.text();
     if (!res.ok) {
       httpStatus = res.status;
-      const refusal = serverErrorText(jsonOrText(text));
+      const refusal = serverErrorText(parseJsonOrText(text));
       if (isLegalRefusal(res.status, refusal)) legalRefusal = refusal;
     }
     if (!res.ok) throw new Error(`HTTP ${res.status} from ${endpoint}${text ? `: ${withoutToken(text, token).slice(0, 200)}` : ''}`);
