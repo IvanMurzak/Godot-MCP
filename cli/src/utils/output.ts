@@ -42,6 +42,7 @@ export type ErrorCode =
   | 'NOT_FOUND'
   | 'EXPORT_FAILED'
   | 'NOT_AUTHENTICATED'
+  | 'LEGAL_ACCEPTANCE_REQUIRED'
   | 'ERROR';
 
 /** One envelope error (`{code, message, httpStatus?}`): the shared contract's, with this CLI's codes. */

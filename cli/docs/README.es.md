@@ -166,6 +166,7 @@ Los códigos de salida se comparten con `unity-mcp-cli` y `unreal-mcp-cli` (`god
 | 0 | Éxito |
 | 1 | Error genérico o sin clasificar; también una ejecución interrumpida con Ctrl+C / SIGTERM (se mata el árbol de procesos de Godot) |
 | 2 | Error de uso: comando u opción desconocidos, valor de flag o argumento incorrecto, una herramienta desconocida (`NOT_FOUND`) (`--help` / `--version` salen con 0) |
+| 4 | La cuenta debe aceptar antes los nuevos Términos (HTTP 451); no se ejecutó nada, el mensaje contiene el enlace |
 | 6 | El comando se ejecutó y falló: la herramienta devolvió un error, errores de script o de compilación, sin veredicto de pruebas, credenciales rechazadas |
 | 7 | El editor o el servidor MCP no es accesible (también HTTP 502) |
 | 8 | Las pruebas se ejecutaron y al menos una falló (cuenta un fallo de setup/teardown a nivel de suite) |
@@ -182,6 +183,7 @@ Los códigos de salida se comparten con `unity-mcp-cli` y `unreal-mcp-cli` (`god
 | Argumentos incorrectos: un flag erróneo, argumentos de herramienta que la CLI o el servidor rechazaron (cualquier 4xx no listado aquí) | 400 (un 422 `[invalid_params]`) | `2` | `USAGE` |
 | No hay ninguna herramienta con ese nombre (lístalas con `tools`), o no hay proyecto en la ruta | 404 | `2` | `NOT_FOUND` |
 | No hay credenciales utilizables, o el servidor las rechazó: inicia sesión con `login` | 401, 403 | `6` | `NOT_AUTHENTICATED` |
+| La cuenta debe aceptar antes los nuevos Términos: abre el enlace del mensaje | 451 | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | La herramienta se ejecutó e informó de un error (`status: "error"`, cualquier 5xx no listado aquí) | 409, 422, 500 | `6` | `TOOL_FAILED` |
 | El código del proyecto no compiló, así que no se inició ningún editor | — | `6` | `COMPILATION_FAILED` |
 | Conexión rechazada o reiniciada, ningún plugin de motor conectado al servidor, plugin perdido tras enviar la llamada | 502 | `7` | `UNREACHABLE` |
@@ -197,7 +199,7 @@ Los códigos de salida se comparten con `unity-mcp-cli` y `unreal-mcp-cli` (`god
   "warnings": [] }
 ```
 
-`ndjson` imprime eventos en stderr, un objeto JSON por línea (`{"type":"progress","command":…,"message":…}`, y cada otra línea como `{"type":"log","command":…,"level":"info|error","message":…}`), y el sobre como una línea en stdout. En ambos, los logs, spinners y encabezados van a stderr sin color. Códigos de error: `USAGE`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`, `BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `COMPILATION_FAILED`, `SCRIPT_ERRORS`, `IMPORT_FAILED`, `PROJECT_OPEN`, `NOT_FOUND`, `EXPORT_FAILED`, `NOT_AUTHENTICATED`, `CLOUD_PROJECT`, `ERROR`. `--raw` sigue funcionando como antes.
+`ndjson` imprime eventos en stderr, un objeto JSON por línea (`{"type":"progress","command":…,"message":…}`, y cada otra línea como `{"type":"log","command":…,"level":"info|error","message":…}`), y el sobre como una línea en stdout. En ambos, los logs, spinners y encabezados van a stderr sin color. Códigos de error: `USAGE`, `TOOL_FAILED`, `UNREACHABLE`, `TIMEOUT`, `BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `COMPILATION_FAILED`, `SCRIPT_ERRORS`, `IMPORT_FAILED`, `PROJECT_OPEN`, `NOT_FOUND`, `EXPORT_FAILED`, `NOT_AUTHENTICATED`, `LEGAL_ACCEPTANCE_REQUIRED`, `CLOUD_PROJECT`, `ERROR`. `--raw` sigue funcionando como antes.
 
 <a id="headless-commands-check-import-test-export-run-script"></a>
 ## Comandos headless (`check`, `import`, `test`, `export`, `run-script`)

@@ -188,6 +188,7 @@ godot-cli exec 'Helper.Twice(21)' --include helpers       # .cs files/folders un
 | 0 | نجاح |
 | 1 | خطأ عام أو غير مصنّف؛ وكذلك تشغيل قُطع بـ Ctrl+C / SIGTERM (تُنهى شجرة عمليات Godot) |
 | 2 | خطأ استخدام: أمر أو خيار غير معروف، قيمة خيار أو وسيط غير صالحة، أداة غير معروفة (`NOT_FOUND`) (`--help` / `--version` يخرجان بـ 0) |
+| 4 | يجب أن يقبل الحساب الشروط الجديدة أولًا (HTTP 451)؛ لم يُشغَّل شيء، والرابط في الرسالة |
 | 6 | الأمر نُفّذ وفشل: أعادت الأداة خطأً، أخطاء سكربت أو ترجمة، لا حكم للاختبارات، بيانات اعتماد مرفوضة |
 | 7 | تعذّر الوصول إلى المحرر أو خادم MCP (وكذلك HTTP 502) |
 | 8 | نُفّذت الاختبارات وفشل واحد منها على الأقل (يُحتسب فشل setup/teardown على مستوى المجموعة) |
@@ -204,6 +205,7 @@ godot-cli exec 'Helper.Twice(21)' --include helpers       # .cs files/folders un
 | وسائط غير صالحة: خيار غير صالح، أو وسائط أداة رفضها CLI أو الخادم (أي 4xx غير مدرجة هنا) | 400 (و422 `[invalid_params]`) | `2` | `USAGE` |
 | لا أداة بهذا الاسم (اسردها بـ `tools`)، أو لا مشروع في المسار | 404 | `2` | `NOT_FOUND` |
 | لا بيانات اعتماد صالحة للاستخدام، أو رفضها الخادم: سجّل الدخول بـ `login` | 401, 403 | `6` | `NOT_AUTHENTICATED` |
+| يجب أن يقبل الحساب الشروط الجديدة أولًا: افتح الرابط الموجود في الرسالة | 451 | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | نُفّذت الأداة وأبلغت عن خطأ (`status: "error"`، أي 5xx غير مدرجة هنا) | 409, 422, 500 | `6` | `TOOL_FAILED` |
 | لم يُبنَ كود المشروع، فلم يُبدأ أي محرر | — | `6` | `COMPILATION_FAILED` |
 | الاتصال مرفوض أو أُعيد ضبطه، لا مكوّن إضافي لمحرك متصل بالخادم، فُقد المكوّن الإضافي بعد إرسال الاستدعاء | 502 | `7` | `UNREACHABLE` |
@@ -223,7 +225,7 @@ godot-cli exec 'Helper.Twice(21)' --include helpers       # .cs files/folders un
 
 <div dir="rtl">
 
-تطبع `ndjson` الأحداث على stderr، كائن JSON واحد في كل سطر (`{"type":"progress","command":…,"message":…}`، وكل سطر آخر بصيغة `{"type":"log","command":…,"level":"info|error","message":…}`)، والغلاف سطرًا واحدًا على stdout. وفي كلتيهما تذهب السجلات ومؤشرات الانتظار والعناوين إلى stderr دون ألوان. رموز الأخطاء: `USAGE`، `TOOL_FAILED`، `UNREACHABLE`، `TIMEOUT`، `BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `NO_TESTS_RAN`، `TEST_RUN_ERROR`، `COMPILATION_FAILED`، `SCRIPT_ERRORS`، `IMPORT_FAILED`، `PROJECT_OPEN`، `NOT_FOUND`، `EXPORT_FAILED`، `NOT_AUTHENTICATED`، `CLOUD_PROJECT`، `ERROR`. ويظل `--raw` يعمل كما من قبل.
+تطبع `ndjson` الأحداث على stderr، كائن JSON واحد في كل سطر (`{"type":"progress","command":…,"message":…}`، وكل سطر آخر بصيغة `{"type":"log","command":…,"level":"info|error","message":…}`)، والغلاف سطرًا واحدًا على stdout. وفي كلتيهما تذهب السجلات ومؤشرات الانتظار والعناوين إلى stderr دون ألوان. رموز الأخطاء: `USAGE`، `TOOL_FAILED`، `UNREACHABLE`، `TIMEOUT`، `BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `NO_TESTS_RAN`، `TEST_RUN_ERROR`، `COMPILATION_FAILED`، `SCRIPT_ERRORS`، `IMPORT_FAILED`، `PROJECT_OPEN`، `NOT_FOUND`، `EXPORT_FAILED`، `NOT_AUTHENTICATED`، `LEGAL_ACCEPTANCE_REQUIRED`، `CLOUD_PROJECT`، `ERROR`. ويظل `--raw` يعمل كما من قبل.
 
 <a id="headless-commands-check-import-test-export-run-script"></a>
 ## الأوامر بلا واجهة (`check`، `import`، `test`، `export`، `run-script`)

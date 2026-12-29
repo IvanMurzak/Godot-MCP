@@ -6,13 +6,13 @@ import { DEFAULT_SESSION_IDLE_SECONDS, DEFAULT_SESSION_READY_TIMEOUT_MS } from '
 import { resolveAndValidateProjectPath } from '../utils/connection.js';
 import { collect } from '../utils/input.js';
 import { ExitCode } from '../utils/exit-codes.js';
+import { classifyToolFailure } from '../utils/legal-refusal.js';
 import { connectionForCommand, sendAndRenew, resolveSessionConnection } from '../utils/editor-connection.js';
 import { StoreWait } from '../utils/cloud-sign-in.js';
 import { probeHeaders, withoutToken } from '../utils/probe.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 import { CSHARP_EXEC_TOOL, DEFAULT_EXEC_TIMEOUT_MS, execCode, readToolResponse } from '../lib/exec.js';
-import { classifyToolFailure } from '@baizor/gamedev-cli-core';
 import { runTool } from '../lib/run-tool.js';
 import { buildFailureMessage, connectionHint, ensureFailureExit, failureWithoutToken, withHint } from './run-tool-builder.js';
 

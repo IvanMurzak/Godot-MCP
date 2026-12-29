@@ -9,6 +9,7 @@ import { runCliAsync } from './helpers/cli.js';
 import { setupSkills } from '../src/lib/setup-skills.js';
 import { EXIT_CODES } from '@baizor/gamedev-cli-core';
 import { buildGuideFiles, EXIT_CODE_ACTIONS } from '../src/utils/skill-guides.js';
+import { LEGAL_REFUSAL } from '../src/utils/legal-refusal.js';
 import { RQL_LANGUAGE, RQL_RECIPES } from '../src/lib/cli-guide.js';
 import { getAgentById, agentRegistry } from '../src/utils/agents.js';
 
@@ -82,7 +83,7 @@ describe('skill content', () => {
   });
 
   it('advises only on exit codes of the shared contract', () => {
-    const contract = new Set(EXIT_CODES.map((e) => e.code));
+    const contract = new Set([...EXIT_CODES.map((e) => e.code), LEGAL_REFUSAL.exitCode]);
     for (const code of Object.keys(EXIT_CODE_ACTIONS).map(Number)) {
       expect(contract.has(code as never)).toBe(true);
       expect(skillMd().split('\n').find((l) => l.startsWith('Exit codes: '))).toContain(` ${code} `);

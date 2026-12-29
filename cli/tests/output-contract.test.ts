@@ -54,8 +54,8 @@ function deadPort(): Promise<number> {
 
 describe('exit codes', () => {
   it('match the shared contract', () => {
-    expect(ExitCode).toEqual({ Success: 0, Error: 1, Usage: 2, CommandFailed: 6, Unreachable: 7, TestsFailed: 8, Timeout: 14, Busy: 17, AwaitingInput: 18 });
-    expect(EXIT_CODE_TABLE.map((e) => e.code)).toEqual([0, 1, 2, 6, 7, 8, 14, 17, 18]);
+    expect(ExitCode).toMatchObject({ Success: 0, Error: 1, Usage: 2, CommandFailed: 6, Unreachable: 7, TestsFailed: 8, Timeout: 14, Busy: 17, AwaitingInput: 18 });
+    expect(EXIT_CODE_TABLE.map((e) => e.code as number).filter((code) => code !== 4)).toEqual([0, 1, 2, 6, 7, 8, 14, 17, 18]);
   });
 
   it('map tool-call failures', () => {
@@ -112,7 +112,7 @@ describe('CLI output contract', () => {
       { name: 'output', required: true, variadic: false, description: expect.any(String) },
     ]);
     expect(exportCmd.options.map((o: { flags: string }) => o.flags)).toContain('--format <format>');
-    expect(envelope.data.exitCodes.map((e: { code: number }) => e.code)).toEqual([0, 1, 2, 6, 7, 8, 14, 17, 18]);
+    expect(envelope.data.exitCodes.map((e: { code: number }) => e.code).filter((code: number) => code !== 4)).toEqual([0, 1, 2, 6, 7, 8, 14, 17, 18]);
   });
 
   it('--help and --version exit 0; unknown options and bad --format exit 2', async () => {

@@ -71,6 +71,11 @@ export const waitForReadyCommand = addFormatOption(
       spinner.success(`MCP server is ready at ${result.baseUrl} (connected in ${(elapsedMs / 1000).toFixed(1)}s)`);
       output.finish(ExitCode.Success, { url: result.baseUrl, ready: true, elapsedMs });
     }
+    if (result.state === 'legal-acceptance-required') { // Waiting does not lift it.
+      const { exitCode, error } = describeProbeFailure(result, conn, projectPath);
+      spinner.error(error.message);
+      output.finish(exitCode, { url: serverUrl, ready: false, elapsedMs: Date.now() - startTime, server: probeServerData(serverUrl, result) }, [error]);
+    }
     last = result;
 
     const remainingMs = timeoutMs - (Date.now() - startTime);

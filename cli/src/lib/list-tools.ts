@@ -4,8 +4,9 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { ensureAiGameDevGitignore, networkFailureReason } from '@baizor/gamedev-cli-core';
+import { ensureAiGameDevGitignore, networkFailureReason, serverErrorText } from '@baizor/gamedev-cli-core';
 import { CALLER_DEADLINE_ONLY } from '../utils/long-call.js';
+import { isLegalRefusal } from '../utils/legal-refusal.js';
 import { withoutToken } from '../utils/probe.js';
 import { SKILL_FAMILIES } from '../utils/skills.js';
 
@@ -56,9 +57,10 @@ export type ListToolsResult =
   | { kind: 'success'; tools: ToolInfo[] }
   /**
    * `unreachable`: nothing answers (refused, DNS): an editor may be started, or the offline list shown; `dropped`: a
-   * server took the request and dropped the connection (exit 7 UNREACHABLE, like run-tool).
+   * server took the request and dropped the connection (exit 7 UNREACHABLE, like run-tool); `legal-refusal`: the account
+   * must accept the new Terms first, `message` is the server's whole text.
    */
-  | { kind: 'failure'; reason: 'unreachable' | 'dropped' | 'timeout' | 'protocol'; message: string; /** The server's HTTP error status. */ httpStatus?: number };
+  | { kind: 'failure'; reason: 'unreachable' | 'dropped' | 'timeout' | 'legal-refusal' | 'protocol'; message: string; /** The server's HTTP error status. */ httpStatus?: number };
 
 /** The MCP endpoint of a server base URL (`http://localhost:N` → `/mcp`; a cloud hub URL already ends in `/mcp`). */
 export function mcpEndpoint(baseUrl: string): string {
@@ -85,6 +87,10 @@ export function parseMcpBody(text: string): Array<{ id?: unknown; result?: unkno
   return out;
 }
 
+function jsonOrText(text: string): unknown {
+  try { return JSON.parse(text); } catch { return text; }
+}
+
 /** `initialize` → `notifications/initialized` → `tools/list` (all pages) → session DELETE. */
 export async function listToolsLive(
   baseUrl: string,
@@ -97,6 +103,7 @@ export async function listToolsLive(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let session: string | undefined;
   let httpStatus: number | undefined;
+  let legalRefusal: string | undefined;
   const headers = (): Record<string, string> => ({
     'Content-Type': 'application/json',
     Accept: 'application/json, text/event-stream',
@@ -113,7 +120,11 @@ export async function listToolsLive(
     });
     session = res.headers.get('mcp-session-id') ?? session;
     const text = await res.text();
-    if (!res.ok) httpStatus = res.status;
+    if (!res.ok) {
+      httpStatus = res.status;
+      const refusal = serverErrorText(jsonOrText(text));
+      if (isLegalRefusal(res.status, refusal)) legalRefusal = refusal;
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status} from ${endpoint}${text ? `: ${withoutToken(text, token).slice(0, 200)}` : ''}`);
     if (id === undefined) return undefined;
     const reply = parseMcpBody(text).find((m) => m.id === id);
@@ -135,6 +146,7 @@ export async function listToolsLive(
     return { kind: 'success', tools: tools.sort((a, b) => a.name.localeCompare(b.name)) };
   } catch (err) {
     const e = err as Error;
+    if (legalRefusal !== undefined) return { kind: 'failure', reason: 'legal-refusal', message: withoutToken(legalRefusal, token), httpStatus };
     if (e.name === 'AbortError') return { kind: 'failure', reason: 'timeout', message: `No answer from ${endpoint} within ${timeoutMs} ms.` };
     // The shared transport classification, as in run-tool: a dropped connection is not "nothing answers".
     const why = networkFailureReason(err);

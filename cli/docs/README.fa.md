@@ -188,6 +188,7 @@ godot-cli exec 'Helper.Twice(21)' --include helpers       # .cs files/folders un
 | 0 | موفقیت |
 | 1 | خطای عمومی یا دسته‌بندی‌نشده؛ همچنین اجرایی که با Ctrl+C / SIGTERM قطع شده (درخت پروسه‌ی Godot kill می‌شود) |
 | 2 | خطای استفاده: دستور یا گزینه‌ی ناشناخته، مقدار فلگ یا آرگومان نادرست، ابزار ناشناخته (`NOT_FOUND`) (‏`--help` / `--version` با 0 خارج می‌شوند) |
+| 4 | حساب باید ابتدا شرایط جدید را بپذیرد (HTTP 451)؛ هیچ چیز اجرا نشد، پیوند در پیام است |
 | 6 | دستور اجرا شد و شکست خورد: ابزار خطا برگرداند، خطاهای اسکریپت یا کامپایل، بدون نتیجه‌ی تست، اعتبارنامه‌ی ردشده |
 | 7 | ویرایشگر یا سرور MCP در دسترس نیست (همچنین HTTP 502) |
 | 8 | تست‌ها اجرا شدند و حداقل یکی شکست خورد (شکست setup/teardown در سطح suite هم حساب می‌شود) |
@@ -204,6 +205,7 @@ godot-cli exec 'Helper.Twice(21)' --include helpers       # .cs files/folders un
 | آرگومان‌های نادرست: یک فلگ نادرست، آرگومان‌های ابزار که CLI یا سرور رد کرده (هر 4xx که اینجا فهرست نشده) | 400 (یک 422 `[invalid_params]`) | `2` | `USAGE` |
 | ابزاری با آن نام وجود ندارد (با `tools` فهرستشان کنید)، یا پروژه‌ای در آن مسیر نیست | 404 | `2` | `NOT_FOUND` |
 | اعتبارنامه‌ی قابل استفاده‌ای نیست، یا سرور آن را رد کرد: با `login` وارد شوید | 401, 403 | `6` | `NOT_AUTHENTICATED` |
+| حساب باید ابتدا شرایط جدید را بپذیرد: پیوند داخل پیام را باز کنید | 451 | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | ابزار اجرا شد و خطا گزارش کرد (`status: "error"`، هر 5xx که اینجا فهرست نشده) | 409, 422, 500 | `6` | `TOOL_FAILED` |
 | کد پروژه بیلد نشد، پس هیچ ویرایشگری اجرا نشد | — | `6` | `COMPILATION_FAILED` |
 | اتصال رد یا reset شد، هیچ پلاگین موتوری به سرور وصل نیست، پلاگین پس از ارسال فراخوانی از دست رفت | 502 | `7` | `UNREACHABLE` |
@@ -223,7 +225,7 @@ godot-cli exec 'Helper.Twice(21)' --include helpers       # .cs files/folders un
 
 <div dir="rtl">
 
-‏`ndjson` رویدادها را روی stderr چاپ می‌کند، هر خط یک شیء JSON (`{"type":"progress","command":…,"message":…}`، و هر خط دیگر به صورت `{"type":"log","command":…,"level":"info|error","message":…}`)، و envelope را به صورت یک خط روی stdout. در هر دو، لاگ‌ها، spinnerها و عنوان‌ها بدون رنگ به stderr می‌روند. کدهای خطا: `USAGE`، `TOOL_FAILED`، `UNREACHABLE`، `TIMEOUT`، `BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `NO_TESTS_RAN`، `TEST_RUN_ERROR`، `COMPILATION_FAILED`، `SCRIPT_ERRORS`، `IMPORT_FAILED`، `PROJECT_OPEN`، `NOT_FOUND`، `EXPORT_FAILED`، `NOT_AUTHENTICATED`، `CLOUD_PROJECT`، `ERROR`. `--raw` مثل قبل کار می‌کند.
+‏`ndjson` رویدادها را روی stderr چاپ می‌کند، هر خط یک شیء JSON (`{"type":"progress","command":…,"message":…}`، و هر خط دیگر به صورت `{"type":"log","command":…,"level":"info|error","message":…}`)، و envelope را به صورت یک خط روی stdout. در هر دو، لاگ‌ها، spinnerها و عنوان‌ها بدون رنگ به stderr می‌روند. کدهای خطا: `USAGE`، `TOOL_FAILED`، `UNREACHABLE`، `TIMEOUT`، `BUSY`، `AWAITING_INPUT`، `TESTS_FAILED`، `NO_TESTS_RAN`، `TEST_RUN_ERROR`، `COMPILATION_FAILED`، `SCRIPT_ERRORS`، `IMPORT_FAILED`، `PROJECT_OPEN`، `NOT_FOUND`، `EXPORT_FAILED`، `NOT_AUTHENTICATED`، `LEGAL_ACCEPTANCE_REQUIRED`، `CLOUD_PROJECT`، `ERROR`. `--raw` مثل قبل کار می‌کند.
 
 <a id="headless-commands-check-import-test-export-run-script"></a>
 ## دستورهای headless (`check`، `import`، `test`، `export`، `run-script`)

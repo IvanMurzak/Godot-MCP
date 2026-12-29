@@ -159,6 +159,7 @@ Exit codes are shared with `unity-mcp-cli` and `unreal-mcp-cli` (`godot-cli comm
 | 0 | Success |
 | 1 | Generic or unclassified error; also a run interrupted by Ctrl+C / SIGTERM (the Godot process tree is killed) |
 | 2 | Usage error: unknown command or option, bad flag value or argument, an unknown tool (`NOT_FOUND`) (`--help` / `--version` exit 0) |
+| 4 | The account must accept the new Terms first (HTTP 451); nothing ran, the message has the link |
 | 6 | The command ran and failed: the tool returned an error, script or compilation errors, no test verdict, refused credentials |
 | 7 | The editor or MCP server is unreachable (also HTTP 502; for `status` also a server that answers with another error) |
 | 8 | Tests ran and at least one failed (a suite-level setup/teardown failure counts) |
@@ -175,6 +176,7 @@ Exit codes are shared with `unity-mcp-cli` and `unreal-mcp-cli` (`godot-cli comm
 | Bad arguments: a bad flag, tool arguments the CLI or the server rejected (any 4xx not listed here) | 400 (a 422 `[invalid_params]`) | `2` | `USAGE` |
 | No tool by that name (list them with `tools`), or no project at the path | 404 | `2` | `NOT_FOUND` |
 | No usable credentials, or the server refused them: sign in with `login` | 401, 403 | `6` | `NOT_AUTHENTICATED` |
+| The account must accept the new Terms first: open the link in the message (a retry or a new sign-in does not help) | 451 | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | The tool ran and reported an error (`status: "error"`, any 5xx not listed here) | 409, 422, 500 | `6` | `TOOL_FAILED` |
 | The project's code did not build, so no editor was started | — | `6` | `COMPILATION_FAILED` |
 | Connection refused or reset, no engine plugin connected to the server, plugin lost after the call was sent | 502 | `7` | `UNREACHABLE` |
@@ -190,10 +192,11 @@ Exit codes are shared with `unity-mcp-cli` and `unreal-mcp-cli` (`godot-cli comm
 | `ready` | An editor is connected and answers | `true` | `0` | — |
 | `no-editor` | The server is fine, no Godot editor is connected to it: open the project, or check the AI Game Developer dock (no dock: `check` says why the addon does not load) | `true` | `7` | `NO_EDITOR_CONNECTED` |
 | `sign-in-refused` | HTTP 401 / 403: sign in with `login --force`, or check the token | `true` | `6` | `NOT_AUTHENTICATED` |
+| `legal-acceptance-required` | HTTP 451: the account must accept the new Terms first; the message has the link | `true` | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | `server-error` | Any other HTTP error: a busy server, a proxy, a URL that is not the MCP server (also when it answers 200 without a `ping` result) | `true` | `7` | `SERVER_ERROR` |
 | `unreachable` | No answer: connection refused, host not found, timed out | `false` | `7` | `UNREACHABLE` |
 
-`wait-for-ready` keeps waiting in all of them; on a timeout (exit `14`, `TIMEOUT`) its message and `data.server` carry the last one.
+`wait-for-ready` keeps waiting in all of them except `legal-acceptance-required`, which ends it at once (exit `4`); on a timeout (exit `14`, `TIMEOUT`) its message and `data.server` carry the last one.
 
 `--format text|json|ndjson` (default `text`) is accepted by `run-tool`, `run-system-tool`, `exec`, `status`, `wait-for-ready`, `check`, `import`, `test`, `export`, `run-script` and `commands`. `json` prints exactly one envelope on stdout:
 
@@ -203,7 +206,7 @@ Exit codes are shared with `unity-mcp-cli` and `unreal-mcp-cli` (`godot-cli comm
   "warnings": [] }
 ```
 
-`ndjson` prints events on stderr, one JSON object per line (`{"type":"progress","command":…,"message":…}`, and every other line as `{"type":"log","command":…,"level":"info|error","message":…}`), and the envelope as one line on stdout. In both, logs, spinners and headings go to stderr without colour. Error codes: `USAGE`, `TOOL_FAILED`, `UNREACHABLE`, `NO_EDITOR_CONNECTED`, `SERVER_ERROR`, `TIMEOUT`, `BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `COMPILATION_FAILED`, `SCRIPT_ERRORS`, `IMPORT_FAILED`, `PROJECT_OPEN`, `NOT_FOUND`, `EXPORT_FAILED`, `NOT_AUTHENTICATED`, `CLOUD_PROJECT`, `ERROR`. `--raw` keeps working as before.
+`ndjson` prints events on stderr, one JSON object per line (`{"type":"progress","command":…,"message":…}`, and every other line as `{"type":"log","command":…,"level":"info|error","message":…}`), and the envelope as one line on stdout. In both, logs, spinners and headings go to stderr without colour. Error codes: `USAGE`, `TOOL_FAILED`, `UNREACHABLE`, `NO_EDITOR_CONNECTED`, `SERVER_ERROR`, `TIMEOUT`, `BUSY`, `AWAITING_INPUT`, `TESTS_FAILED`, `NO_TESTS_RAN`, `TEST_RUN_ERROR`, `COMPILATION_FAILED`, `SCRIPT_ERRORS`, `IMPORT_FAILED`, `PROJECT_OPEN`, `NOT_FOUND`, `EXPORT_FAILED`, `NOT_AUTHENTICATED`, `LEGAL_ACCEPTANCE_REQUIRED`, `CLOUD_PROJECT`, `ERROR`. `--raw` keeps working as before.
 
 ## Headless commands (`check`, `import`, `test`, `export`, `run-script`)
 

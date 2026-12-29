@@ -2,6 +2,7 @@ import { classifyHttpFailure, describeErrorWithCause, networkFailureReason, serv
 import { verbose } from './ui.js';
 import { exitWithError, type EnvelopeError } from './output.js';
 import { ExitCode, type ExitCodeValue } from './exit-codes.js';
+import { LEGAL_REFUSAL, isLegalRefusal } from './legal-refusal.js';
 import { renewSignInCommand, type EditorConnection } from './editor-connection.js';
 import { isLocalhostUrl } from './project-marker.js';
 
@@ -16,9 +17,10 @@ export interface ProbeSuccess {
 /**
  * Why the ping got no `pong`. Every state but `unreachable` means the server answered.
  * `no-editor`: the server is fine, no Godot editor is connected to it. `sign-in-refused`: 401 / 403.
+ * `legal-acceptance-required`: the account must accept the new Terms first (a 451 that says so).
  * `server-error`: any other HTTP error (a busy server, a proxy, a wrong URL).
  */
-export type ProbeFailureState = 'unreachable' | 'no-editor' | 'sign-in-refused' | 'server-error';
+export type ProbeFailureState = 'unreachable' | 'no-editor' | 'sign-in-refused' | 'legal-acceptance-required' | 'server-error';
 
 export interface ProbeFailure {
   ok: false;
@@ -128,7 +130,10 @@ function httpFailure(baseUrl: string, httpStatus: number, body: string): ProbeFa
   // By the server's text, not the status: a proxy or an overloaded server also answers 503. The shared contract knows
   // the texts of every server version; it calls each 502 UNREACHABLE too, so the text is classified as a 503.
   const noEditor = httpStatus !== 422 && classifyHttpFailure(503, serverText).code === 'UNREACHABLE';
-  const state = noEditor ? 'no-editor' : httpStatus === 401 || httpStatus === 403 ? 'sign-in-refused' : 'server-error';
+  const state = noEditor ? 'no-editor'
+    : httpStatus === 401 || httpStatus === 403 ? 'sign-in-refused'
+    : isLegalRefusal(httpStatus, serverText) ? 'legal-acceptance-required'
+    : 'server-error';
   return { ok: false, baseUrl, state, reason: `HTTP ${httpStatus}`, httpStatus, ...(serverText ? { serverText } : {}) };
 }
 
@@ -188,6 +193,9 @@ export function describeProbeFailure(failure: ProbeFailure, conn: Pick<EditorCon
       return describe(ExitCode.CommandFailed, 'NOT_AUTHENTICATED',
         `The MCP server at ${baseUrl} is running, but it refused the sign-in (${answer}). `
         + refusedTokenHint(conn, baseUrl, projectPath));
+    case 'legal-acceptance-required':
+      // The server's whole text: it has the link.
+      return describe(LEGAL_REFUSAL.exitCode, LEGAL_REFUSAL.code, failure.serverText ?? reason);
     case 'server-error':
       return describe(ExitCode.Unreachable, 'SERVER_ERROR',
         `The server at ${baseUrl} answered with an error (${answer}). `

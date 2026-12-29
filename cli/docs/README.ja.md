@@ -166,6 +166,7 @@ godot-cli exec 'Helper.Twice(21)' --include helpers       # <project>/.ai-game-d
 | 0 | 成功 |
 | 1 | 一般的または未分類のエラー。Ctrl+C / SIGTERM で中断された実行も含む(Godot のプロセスツリーは強制終了される) |
 | 2 | 使い方のエラー: 不明なコマンドやオプション、不正なフラグ値や引数、不明なツール(`NOT_FOUND`)(`--help` / `--version` は 0) |
+| 4 | アカウントが先に新しい利用規約に同意する必要がある(HTTP 451)。何も実行されておらず、メッセージにリンクがある |
 | 6 | コマンドは実行されたが失敗: ツールがエラーを返した、スクリプトやコンパイルのエラー、テスト判定なし、資格情報の拒否 |
 | 7 | エディターまたは MCP サーバーに到達できない(HTTP 502 も) |
 | 8 | テストが実行され、1 つ以上が失敗した(スイートレベルの setup/teardown の失敗も含む) |
@@ -182,6 +183,7 @@ godot-cli exec 'Helper.Twice(21)' --include helpers       # <project>/.ai-game-d
 | 不正な引数: 不正なフラグ、CLI またはサーバーが拒否したツール引数(ここにない 4xx すべて) | 400(422 `[invalid_params]`) | `2` | `USAGE` |
 | その名前のツールがない(`tools` で一覧表示)、またはパスにプロジェクトがない | 404 | `2` | `NOT_FOUND` |
 | 使える資格情報がない、またはサーバーが拒否した: `login` でサインイン | 401, 403 | `6` | `NOT_AUTHENTICATED` |
+| アカウントが先に新しい利用規約に同意する必要がある: メッセージのリンクを開いてください | 451 | `4` | `LEGAL_ACCEPTANCE_REQUIRED` |
 | ツールが実行されエラーを報告した(`status: "error"`、ここにない 5xx すべて) | 409, 422, 500 | `6` | `TOOL_FAILED` |
 | プロジェクトのコードがビルドできず、エディターを起動しなかった | — | `6` | `COMPILATION_FAILED` |
 | 接続の拒否やリセット、サーバーにエンジンプラグインが未接続、呼び出し送信後にプラグインが切断 | 502 | `7` | `UNREACHABLE` |
@@ -197,7 +199,7 @@ godot-cli exec 'Helper.Twice(21)' --include helpers       # <project>/.ai-game-d
   "warnings": [] }
 ```
 
-`ndjson` はイベントを stderr に 1 行 1 JSON オブジェクトで出力し(`{"type":"progress","command":…,"message":…}`、それ以外の行はすべて `{"type":"log","command":…,"level":"info|error","message":…}`)、エンベロープを stdout に 1 行で出力します。どちらの場合も、ログ、スピナー、見出しは色なしで stderr に出ます。エラーコード: `USAGE`、`TOOL_FAILED`、`UNREACHABLE`、`TIMEOUT`、`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`COMPILATION_FAILED`、`SCRIPT_ERRORS`、`IMPORT_FAILED`、`PROJECT_OPEN`、`NOT_FOUND`、`EXPORT_FAILED`、`NOT_AUTHENTICATED`、`CLOUD_PROJECT`、`ERROR`。`--raw` はこれまでどおり使えます。
+`ndjson` はイベントを stderr に 1 行 1 JSON オブジェクトで出力し(`{"type":"progress","command":…,"message":…}`、それ以外の行はすべて `{"type":"log","command":…,"level":"info|error","message":…}`)、エンベロープを stdout に 1 行で出力します。どちらの場合も、ログ、スピナー、見出しは色なしで stderr に出ます。エラーコード: `USAGE`、`TOOL_FAILED`、`UNREACHABLE`、`TIMEOUT`、`BUSY`、`AWAITING_INPUT`、`TESTS_FAILED`、`NO_TESTS_RAN`、`TEST_RUN_ERROR`、`COMPILATION_FAILED`、`SCRIPT_ERRORS`、`IMPORT_FAILED`、`PROJECT_OPEN`、`NOT_FOUND`、`EXPORT_FAILED`、`NOT_AUTHENTICATED`、`LEGAL_ACCEPTANCE_REQUIRED`、`CLOUD_PROJECT`、`ERROR`。`--raw` はこれまでどおり使えます。
 
 <a id="headless-commands-check-import-test-export-run-script"></a>
 ## ヘッドレスコマンド(`check`、`import`、`test`、`export`、`run-script`)
