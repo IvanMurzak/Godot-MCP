@@ -10,8 +10,11 @@ version; a version without a section here has no recorded CLI changes.
 - **New Terms to accept** (DEV-1210). When the server refuses a call because the account must accept the new Terms first (HTTP 451,
   `LEGAL_ACCEPTANCE_REQUIRED`), every command that asks it prints the server's text with the link and exits with the new code 4, without
   renewing the sign-in, advising a new one or starting an editor. `wait-for-ready` ends at once, and `tools` does not show the cached or
-  built-in list instead. The code in the list of `commands`, and `exec` on a local server that refuses this way (it starts an editor
-  first), wait for the release of `@baizor/gamedev-cli-core` after 0.14.0.
+  built-in list instead. The code is in the list of `commands`, and `exec` on a local server that refuses this way starts no editor
+  first.
+- **Windows: a slow PowerShell no longer costs the saved sign-in** (DEV-1240, DEV-1243). Reading it waits up to 60 s and tries once more;
+  it gave up after 20 s and took the user for signed out. A PowerShell that never answers can therefore hold a command for up to 120 s.
+  A renewed sign-in that PowerShell did not save in time is saved again.
 
 ## 0.49.0 - 2026-12-27
 
