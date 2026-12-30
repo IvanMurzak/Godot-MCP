@@ -5,6 +5,8 @@ version; a version without a section here has no recorded CLI changes.
 
 ## Unreleased
 
+## 0.50.0 - 2026-12-30
+
 - **New Terms to accept** (DEV-1210). When the server refuses a call because the account must accept the new Terms first (HTTP 451,
   `LEGAL_ACCEPTANCE_REQUIRED`), every command that asks it prints the server's text with the link and exits with the new code 4, without
   renewing the sign-in, advising a new one or starting an editor. `wait-for-ready` ends at once, and `tools` does not show the cached or
