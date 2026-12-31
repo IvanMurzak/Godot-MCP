@@ -209,7 +209,11 @@ namespace com.IvanMurzak.Godot.MCP.Tools
             // Current is non-null only on a 4.5+ build where the engine Logger hook installed (the #else stub
             // never sets it), so it alone decides precise-vs-coarse — no separate compile-time const needed.
             var capture = ScriptErrorCapture.Current;
-            var err = Probe(content, resPath, capture, out var captured);
+            // Godot < 4.5 gives no rows, so the global-class self-hide dropped below cannot be told from a real error: ProbeFile
+            // probes a class_name script once more without that conflict.
+            var err = capture != null
+                ? Probe(content, resPath, capture, out var captured)
+                : ProbeFile(content, resPath, null, out captured);
             diagnostics.AddRange(captured);
 
             // 4.5+ precise path: the session captured the engine's script errors for THIS file (the session's

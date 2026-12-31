@@ -165,45 +165,36 @@ namespace com.IvanMurzak.Godot.MCP.Tools
                 return false;
             }
             var capture = ScriptErrorCapture.Current;
-            var err = Probe(content, resPath, capture, out var rows);
-            if (err != Error.ParseError)
+            if (ProbeFile(content, resPath, capture, out var rows) != Error.ParseError)
                 return true;
-
-            // The probe is a second script declaring the class_name this very file registers, so Godot reports
-            // 'Class "X" hides a global script class.' for an update of any class_name script (the same false
-            // positive script-validate drops, issue #194). Only the file's own registration is exempt: a name
-            // another file registers is a real conflict.
-            var own = ScriptDiagnosticsFilter.ExtractClassNames(content).Where(name => Editor.Rql.RqlGodot.GlobalClassPath(name) == resPath).ToList();
-            if (rows.Length > 0)
-            {
-                var real = rows.Where(d => !ScriptDiagnosticsFilter.IsGlobalClassSelfHide(d.Message, own)).ToList();
-                if (real.Count == 0)
-                {
-                    // The analyzer may stop at the self-hide error: probe once more without the declaration.
-                    if (Probe(ScriptDiagnosticsFilter.WithoutClassNames(content, own), resPath, capture, out var again) != Error.ParseError)
-                        return true;
-                    real = again.ToList();
-                }
-                error = "GDScript failed to parse: " +
-                        string.Join("; ", real.Take(3).Select(d => d.Line > 0 ? $"line {d.Line}: {d.Message}" : d.Message)) +
-                        ". Fix it and retry.";
-                return false;
-            }
-            // No engine rows (Godot < 4.5): probe again without the declaration the file owns.
-            if (own.Count > 0 && Probe(ScriptDiagnosticsFilter.WithoutClassNames(content, own), resPath, null, out _) != Error.ParseError)
-                return true;
-            error = $"GDScript failed to parse ({err}). Fix the syntax and retry.";
+            error = rows.Length > 0
+                ? "GDScript failed to parse: " +
+                  string.Join("; ", rows.Take(3).Select(d => d.Line > 0 ? $"line {d.Line}: {d.Message}" : d.Message)) +
+                  ". Fix it and retry."
+                : $"GDScript failed to parse ({Error.ParseError}). Fix the syntax and retry."; // Godot < 4.5: no error text
             return false;
+        }
+
+        // Probe for a file that may register its class_name already: the probe is a second script declaring it, so Godot reports
+        // 'Class "X" hides a global script class.' for a valid file (issue #194). It is then probed once more under the path Godot
+        // takes for the file itself; only a name another file registers is still a conflict there.
+        static Error ProbeFile(string content, string resPath, ScriptErrorCapture? capture, out ScriptDiagnostic[] rows)
+        {
+            var err = Probe(content, resPath, capture, out rows);
+            return err == Error.ParseError && ScriptDiagnosticsFilter.ExtractClassNames(content).Count > 0
+                ? Probe(content, resPath, capture, out rows, asFile: true)
+                : err;
         }
 
         // Reload a throwaway GDScript holding the source; the engine's script errors of that reload when a capture is installed
         // (Godot 4.5+). The probe gets a path of its own in the script's folder: relative preload() / extends paths resolve
-        // against it as they do for the real file, while the real path's cached script stays untouched.
-        static Error Probe(string content, string resPath, ScriptErrorCapture? capture, out ScriptDiagnostic[] rows)
+        // against it as they do for the real file, while the real path's cached script stays untouched. asFile: see CompiledPath.
+        static Error Probe(string content, string resPath, ScriptErrorCapture? capture, out ScriptDiagnostic[] rows, bool asFile = false)
         {
             rows = Array.Empty<ScriptDiagnostic>();
             using var probe = new GDScript { SourceCode = content };
-            var probePath = ScriptErrorCapture.ProbePath(resPath.SimplifyPath(), probe.GetInstanceId());
+            var realPath = resPath.SimplifyPath();
+            var probePath = asFile ? ScriptErrorCapture.CompiledPath(realPath) : ScriptErrorCapture.ProbePath(realPath, probe.GetInstanceId());
             probe.ResourcePath = probePath;
             capture?.BeginSession(resPath, probePath);
             try

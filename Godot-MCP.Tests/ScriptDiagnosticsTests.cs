@@ -163,6 +163,22 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         }
 
         [Fact]
+        public void Route_CompiledPath_IsReportedAsTheTarget()
+        {
+            // The second probe of a class_name script runs as "ai.gdc": its rows and their text still name the real file.
+            var capture = new ScriptErrorCapture();
+            var probe = ScriptErrorCapture.CompiledPath("res://scripts/ai.gd");
+            Assert.Equal("res://scripts/ai.gdc", probe);
+            capture.BeginSession("res://scripts/ai.gd", probe);
+
+            capture.Route(EngineErrorKind.Script, probe, 3, "cond", $"Parse Error: Could not parse \"{probe}\".");
+
+            var row = Assert.Single(capture.EndSession());
+            Assert.Equal("res://scripts/ai.gd", row.Path);
+            Assert.Equal("Parse Error: Could not parse \"res://scripts/ai.gd\".", row.Message);
+        }
+
+        [Fact]
         public void Route_ProbePath_IsReportedAsTheTarget()
         {
             // The probe has a path next to the validated file (so its relative preload() resolves): neither the row, nor
@@ -493,18 +509,6 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         {
             Assert.Empty(ScriptDiagnosticsFilter.ExtractClassNames(null));
             Assert.Empty(ScriptDiagnosticsFilter.ExtractClassNames(""));
-        }
-
-        // ---- WithoutClassNames (script-update's probe of a class_name script it updates) ----------
-
-        [Fact]
-        public void WithoutClassNamesBlanksOnlyTheNamedDeclarations()
-        {
-            const string src = "@tool\nclass_name Item\nextends Resource\n# class_name Item\nvar x: Item\n";
-            var stripped = ScriptDiagnosticsFilter.WithoutClassNames(src, new[] { "Item" });
-            Assert.Equal("@tool\n               \nextends Resource\n# class_name Item\nvar x: Item\n", stripped);
-            Assert.Equal(src, ScriptDiagnosticsFilter.WithoutClassNames(src, new[] { "Other" }));
-            Assert.Empty(ScriptDiagnosticsFilter.ExtractClassNames(stripped));
         }
 
         // ---- IsGlobalClassSelfHide ---------------------------------------------------------------
