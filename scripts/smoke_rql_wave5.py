@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 Live cases of what wave-5 agent runs (building a small game end to end) could not do, run by scripts/smoke_rql.py against a
-running editor: script-validate reporting GDScript warnings (an unused variable), an autoload added with rql-mutate being
-known to the editor's GDScript compiler at once (and gone again after Undo), and a clear error for a call without its query.
+running editor: script-validate reporting GDScript warnings (an unused variable) and resolving relative preload() / extends
+paths without breaking live scripts, an autoload added with rql-mutate being known to the editor's GDScript compiler at once
+(and gone again after Undo), and a clear error for a call without its query.
 The C# compiler warnings of script-build are checked by scripts/smoke_reload.py. Pure stdlib, Python 3.8+.
 """
 from __future__ import annotations
@@ -18,6 +19,7 @@ TAB = "\t"
 def run(host: str, project: pathlib.Path, d: str) -> None:
     missing_query(host)
     gdscript_warnings(host, d)
+    relative_preload(host, d)
     autoload_registry(host, d)
 
 
@@ -44,6 +46,36 @@ def gdscript_warnings(host: str, d: str) -> None:
     lacks("W5W the probe's error marker is not shown", text, "Warning treated as error")
     level = must("W5W the warning level is restored", query(host, 'settings | where name == "debug/gdscript/warnings/unused_variable" | select value'))
     value_is("W5W unused_variable stays at Warn (1)", level, "1")
+
+
+def relative_preload(host: str, d: str) -> None:
+    """Relative preload() / extends paths resolve against the script's folder, in script-create's syntax check too."""
+    part, user, broken = f"{d}/w5_part.gd", f"{d}/w5_relative.gd", f"{d}/w5_relative_missing.gd"
+    must("W5P part script", tool(host, "script-create", {"scriptPath": part, "content": "extends Node\n\nconst VALUE := 3\n"}))
+    src = 'extends "w5_part.gd"\n\nconst Part = preload("w5_part.gd")\nvar value := Part.VALUE\n'
+    must("W5P script-create accepts a relative preload", tool(host, "script-create", {"scriptPath": user, "content": src}))
+    text = must("W5P validate", tool(host, "script-validate", {"scriptPath": user}))
+    check("W5P the relative paths resolve", "ErrorCount:0" in text, text)
+    ok, text = tool(host, "script-create", {"scriptPath": broken, "content": 'extends Node\n\nconst Part = preload("w5_no_such_file.gd")\n'})
+    check("W5P a missing relative preload is still an error", not ok, text)
+    lacks("W5P the probe's own path is not shown", text, "godot-mcp-probe", "gdscript://")
+    live_script_survives(host, d)
+
+
+def live_script_survives(host: str, d: str) -> None:
+    """Validating a script leaves the live instances of the scripts it preloads working (Godot 4.5 clears a freed script's preloads)."""
+    live, user = f"{d}/w5_live.gd", f"{d}/w5_live_user.gd"
+    must("W5L live script", tool(host, "script-create", {"scriptPath": live, "content": f"@tool\nextends Node\n\nfunc ping() -> int:\n{TAB}return 4127\n"}))
+    must("W5L a script preloading it", tool(host, "script-create", {"scriptPath": user, "content": 'extends Node\n\nconst Live = preload("w5_live.gd")\n'}))
+    root = "((Godot.SceneTree)Godot.Engine.GetMainLoop()).Root"
+    make = f'var n = new Godot.Node {{ Name = "W5Live" }}; n.SetScript(Godot.ResourceLoader.Load({q(live)})); {root}.AddChild(n); n.Call("ping").AsInt32()'
+    text = must("W5L live instance", tool(host, "csharp-exec", {"csharpCode": make}))
+    check("W5L the instance answers", "4127" in text, text)
+    for _ in range(3):
+        must("W5L validate", tool(host, "script-validate", {"scriptPath": user}))
+    call = f'var n = {root}.GetNode("W5Live"); var r = n.Call("ping").AsInt32(); n.QueueFree(); r'
+    text = must("W5L call after validation", tool(host, "csharp-exec", {"csharpCode": call}))
+    check("W5L the instance still answers", "4127" in text, text)
 
 
 def autoload_registry(host: str, d: str) -> None:

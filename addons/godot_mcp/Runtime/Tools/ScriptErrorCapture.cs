@@ -121,6 +121,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         readonly object _gate = new();
         List<ScriptDiagnostic>? _session;
         string? _sessionTarget;
+        string? _sessionProbe;
 
         /// <summary>
         /// Process-wide capture installed by the 4.5 <c>Logger</c> hook at editor boot. Null when the live
@@ -167,12 +168,17 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         /// to collect every script error regardless of path (legacy behavior; used only when no specific
         /// file is under test).
         /// </param>
-        public void BeginSession(string? targetPath = null)
+        /// <param name="probePath">
+        /// The path of the throwaway script that is reloaded in place of <paramref name="targetPath"/> (see
+        /// <see cref="ProbePath"/>): errors reported against it are recorded for the target.
+        /// </param>
+        public void BeginSession(string? targetPath = null, string? probePath = null)
         {
             lock (_gate)
             {
                 _session = new List<ScriptDiagnostic>();
                 _sessionTarget = string.IsNullOrEmpty(targetPath) ? null : targetPath;
+                _sessionProbe = string.IsNullOrEmpty(probePath) ? null : probePath;
             }
         }
 
@@ -187,6 +193,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
                 var captured = _session?.ToArray() ?? Array.Empty<ScriptDiagnostic>();
                 _session = null;
                 _sessionTarget = null;
+                _sessionProbe = null;
                 return captured;
             }
         }
@@ -218,23 +225,25 @@ namespace com.IvanMurzak.Godot.MCP.Tools
 
             var logType = kind == EngineErrorKind.Warning ? GodotLogType.Warning : GodotLogType.Error;
 
-            // issue #194: the script-validate tool reloads a THROWAWAY GDScript with no ResourcePath to harvest
-            // a file's parse errors, so Godot tags those errors with a synthetic 'gdscript://<hash>.gd' name
-            // instead of the real res:// path. While a validation session targets a specific file, remap that
-            // synthetic path to the file actually under validation. This fixes BOTH user-visible symptoms: the
+            // issue #194: the script-validate tool reloads a THROWAWAY GDScript to harvest a file's parse errors,
+            // so Godot tags those errors with the probe's own path (see ProbePath; 'gdscript://<hash>.gd' for a
+            // script without a path) instead of the real res:// path. While a validation session targets a specific
+            // file, remap that path to the file actually under validation. This fixes BOTH user-visible symptoms: the
             // captured diagnostic (and console-get-logs line) now carries the real res:// path, AND the row is
-            // no longer dropped by the path-match filter below (a 'gdscript://' path never equals the res://
+            // no longer dropped by the path-match filter below (the probe's path never equals the res://
             // target), which previously left validation with zero structured rows → the generic-ParseError
-            // fallback. Only the probe (reloaded synchronously on this thread during the session) produces an
-            // anonymous path, so attributing it to the session target is safe; real off-thread errors carry a
+            // fallback. Only the probe (reloaded synchronously on this thread during the session) produces
+            // such a path, so attributing it to the session target is safe; real off-thread errors carry a
             // res:// / absolute path and are unaffected. The remap is gated on an open session targeting a file.
             var effectivePath = filePath;
-            if (IsAnonymousProbePath(filePath))
+            lock (_gate)
             {
-                lock (_gate)
+                if (_sessionTarget != null)
                 {
-                    if (_sessionTarget != null)
+                    if (IsAnonymousProbePath(filePath) || (_sessionProbe != null && filePath == _sessionProbe))
                         effectivePath = _sessionTarget;
+                    if (_sessionProbe != null)
+                        text = text.Replace(FileName(_sessionProbe), FileName(_sessionTarget)); // same folder; Godot also names a script by its file only
                 }
             }
 
@@ -268,7 +277,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
                 // dependency error in ANOTHER script) can fire mid-session and would otherwise be silently
                 // mis-attributed to the file under validation. An empty engine path is kept (the caller stamps
                 // the target path on it) since the engine occasionally omits the source for a script error.
-                // The throwaway probe's anonymous 'gdscript://' path was already remapped to the session target
+                // The throwaway probe's path was already remapped to the session target
                 // above, so it passes this filter (matches the target) and is correctly recorded for this file.
                 if (_sessionTarget != null
                     && !string.IsNullOrEmpty(effectivePath)
@@ -287,14 +296,23 @@ namespace com.IvanMurzak.Godot.MCP.Tools
 
         /// <summary>
         /// True when <paramref name="path"/> is Godot's synthetic <c>gdscript://&lt;hash&gt;.gd</c> name for a
-        /// <c>GDScript</c> that has no resource path — e.g. the throwaway probe the <c>script-validate</c> tool
-        /// reloads to harvest a file's parse errors (issue #194). Such a path never names a real file on disk,
+        /// <c>GDScript</c> that has no resource path (issue #194). Such a path never names a real file on disk,
         /// so while a validation session is open the router remaps it to the file actually under validation.
         /// Pure string check (no engine call), so it is unit-testable in the binary-less host.
         /// </summary>
         public static bool IsAnonymousProbePath(string? path)
             => !string.IsNullOrEmpty(path)
                && path!.StartsWith("gdscript://", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// The path a throwaway probe of <paramref name="targetPath"/> takes: a file name that is unique to
+        /// <paramref name="id"/> in the target's own folder. Nothing is written there; the folder is what Godot
+        /// resolves relative <c>preload()</c> / <c>extends</c> paths against.
+        /// </summary>
+        public static string ProbePath(string targetPath, ulong id)
+            => $"{targetPath.Substring(0, targetPath.LastIndexOf('/') + 1)}.godot-mcp-probe-{id}.gd";
+
+        static string FileName(string path) => path.Substring(path.LastIndexOf('/') + 1);
 
         /// <summary>
         /// Compare an engine-reported source path against the session target. The session target is always a
