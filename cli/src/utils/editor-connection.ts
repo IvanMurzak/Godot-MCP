@@ -253,6 +253,8 @@ export interface EditorConnection {
   otherSignIn?: string;
   /** The token is the stored sign-in's: the new one after the server refused it (401); undefined when that failed. */
   renewToken?: () => Promise<string | undefined>;
+  /** The last renewal failed because the saved sign-in could not be read in time: retry, do not sign in again. */
+  signInReadTimedOut?: boolean;
 }
 
 /**
@@ -332,7 +334,15 @@ export async function resolveEditorConnection(
   const state = token ? undefined : d.signInState(projectPath);
   const decision = decideLocalFallback({ cloudSignInMissing: !token, credentialStatus: state === 'missing' ? 'missing' : 'ok' });
   if (decision === 'use-cloud') {
-    return { url: cloudUrl, ...own, token, cloud: true, localFallback: false, ...(d.readCloudToken ? {} : { renewToken: () => signIn.renew() }) };
+    const conn: EditorConnection = { url: cloudUrl, ...own, token, cloud: true, localFallback: false };
+    if (!d.readCloudToken) {
+      conn.renewToken = async () => {
+        const renewed = await signIn.renew();
+        conn.signInReadTimedOut = signIn.readTimedOut;
+        return renewed;
+      };
+    }
+    return conn;
   }
   if (decision === 'refuse-signed-in') {
     // Many self-hosted hubs need no token: only a refusal (401) of the hub makes it an error.

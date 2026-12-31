@@ -1,3 +1,4 @@
+import { SIGN_IN_READ_TIMEOUT_MESSAGE } from './sign-in-store.js';
 import { classifyHttpFailure, describeErrorWithCause, networkFailureReason, serverErrorText } from '@baizor/gamedev-cli-core';
 import { verbose } from './ui.js';
 import { exitWithError, type EnvelopeError } from './output.js';
@@ -220,7 +221,8 @@ export function describeProbeFailure(failure: ProbeFailure, conn: Pick<EditorCon
 }
 
 /** What to do when the server at `url` refused the token of `conn`, or that none was sent. */
-export function refusedTokenHint(conn: Pick<EditorConnection, 'cloud' | 'tokenWithheld' | 'otherSignIn'>, url: string, projectPath: string): string {
+export function refusedTokenHint(conn: Pick<EditorConnection, 'cloud' | 'tokenWithheld' | 'otherSignIn' | 'signInReadTimedOut'>, url: string, projectPath: string): string {
+  if (conn.signInReadTimedOut) return SIGN_IN_READ_TIMEOUT_MESSAGE;
   if (conn.otherSignIn) return conn.tokenWithheld ? `${conn.otherSignIn} ${conn.tokenWithheld}` : conn.otherSignIn;
   if (conn.tokenWithheld && !conn.cloud) return conn.tokenWithheld;
   if (conn.cloud) {

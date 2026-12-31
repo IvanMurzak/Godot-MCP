@@ -75,7 +75,7 @@ export const loginCommand = new Command('login')
           ui.info('Run: godot-cli open --mode Cloud   (no --token needed).');
           return;
         }
-        ui.error('Could not finish the partially-authorized sign-in. Run `godot-cli login` again, or `godot-cli login --force` to start a fresh one.');
+        ui.error('Could not finish the partially-authorized sign-in.');
         process.exit(1);
       }
     }

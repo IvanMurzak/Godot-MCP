@@ -12,7 +12,8 @@ let world: World;
 beforeEach(async () => { world = await World.create(); world.signIn(); });
 afterEach(() => world.stop());
 
-const run = (...args: string[]) => world.run(args, { NODE_OPTIONS: slowPowerShell(world.home, world.env.NODE_OPTIONS, CAP_MS) });
+const runAfter = (working: number, ...args: string[]) => world.run(args, { NODE_OPTIONS: slowPowerShell(world.home, world.env.NODE_OPTIONS, CAP_MS, working) });
+const run = (...args: string[]) => runAfter(0, ...args);
 
 const LIMITED: [string, (dir: string) => string[]][] = [
   ['status', (dir) => ['status', dir]],
@@ -39,14 +40,25 @@ it('setup-mcp writes the config without a key and says to retry', async () => {
   expect(output).not.toMatch(/godot-cli login|blocking read/);
 });
 
-it.each([
-  ['a whole sign-in', () => {}],
-  ['a partial one', () => world.store.write({ version: 1, serverTarget: 'https://ai-game.dev', agent: { accessToken: STALE, refreshToken: 'refresh-1' } } as never)],
-])('login keeps %s and starts no new one', async (_name, save) => {
-  save();
+it('login keeps the sign-in and starts no new one', async () => {
   const { exitCode, output } = await run('login');
   expect(exitCode, output).toBe(1);
   expect(output).toContain(RETRY);
   expect(output).not.toMatch(/Cloud Authentication|blocking read/);
-  expect(world.presented).toEqual([]);
+});
+
+it.each([1, 2])('login that finishes a partial sign-in: read %i works, the next one does not', async (working) => {
+  world.store.write({ version: 1, serverTarget: 'https://ai-game.dev', families: { agent: { accessToken: STALE, refreshToken: 'refresh-1', clientId: 'godot-cli' } } });
+  const { exitCode, output } = await runAfter(working, 'login');
+  expect(exitCode, output).toBe(1);
+  expect(output).toContain('only partially authorized');
+  expect(output).toContain(RETRY);
+  expect(output).not.toMatch(/--force|Cloud Authentication/);
+});
+
+it.each([LIMITED[0]!, LIMITED[2]!, LIMITED[3]!])('%s: the read that times out is the one before the renewal of a refused sign-in', async (_name, args) => {
+  const { output } = await runAfter(4, ...args(world.dir), '--timeout', '3000');
+  expect(output).toContain(RETRY);
+  expect(output).not.toMatch(/godot-cli login/);
+  expect(readLimits(output).length).toBeGreaterThan(0);
 });

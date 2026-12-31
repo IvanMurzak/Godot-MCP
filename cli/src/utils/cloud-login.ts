@@ -388,6 +388,7 @@ export async function completePartialLogin(
       ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
     });
 
+  const again = 'Run `godot-cli login` again, or `godot-cli login --force` to start a fresh sign-in.';
   const derived = await derivePluginFamily({
     store,
     exchangeClient,
@@ -397,14 +398,18 @@ export async function completePartialLogin(
     serverTarget: document?.serverTarget ?? baseUrl,
     fetchImpl: options.fetchImpl,
     onWarning: ui.warn,
-  });
+  }).catch((err: unknown) => signInError(err));
+  if (derived instanceof Error) {
+    ui.error(derived.message);
+    return null;
+  }
   if (derived.status === 'derived') {
     return pluginAccessToken(derived.document);
   }
   ui.error(
     derived.status === 'exchange-failed'
-      ? `Could not derive the tools credential (${derived.reason}).`
-      : `Could not derive the tools credential — the credential store changed concurrently (${derived.reason}).`,
+      ? `Could not derive the tools credential (${derived.reason}). ${again}`
+      : `Could not derive the tools credential — the credential store changed concurrently (${derived.reason}). ${again}`,
   );
   return null;
 }

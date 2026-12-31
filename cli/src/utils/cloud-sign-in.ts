@@ -20,7 +20,7 @@ import {
   openProjectStore,
 } from './machine-store.js';
 import { isSameServer, originOf } from './project-marker.js';
-import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, isReadTimeout, savedSignInStatus } from './sign-in-store.js';
+import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, SIGN_IN_RECHECK_MS, isReadTimeout, savedSignInStatus } from './sign-in-store.js';
 import { renewalSignals } from './signal-hold.js';
 import * as ui from './ui.js';
 import { verbose } from './ui.js';
@@ -152,8 +152,7 @@ export class CloudSignIn {
     });
     this.provider = provider;
     this.stillForHub = async () => {
-      // The whole limit again: a renewal that was sent may have ended after the deadline.
-      const state = await this.stateOf(store, Math.min(SIGN_IN_READ_LIMIT_MS, this.wait.limitMs()));
+      const state = await this.stateOf(store, Math.max(SIGN_IN_RECHECK_MS, this.readLimit()));
       return state.status === 'ok' && this.isFor(hubUrl, state.credentials.serverTarget);
     };
     const token = await this.call(() => provider.getAccessToken({ family: 'plugin', readTimeoutMs: this.readLimit() }));
