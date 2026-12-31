@@ -154,6 +154,34 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             Assert.Empty(capture.EndSession());
         }
 
+        [Theory]
+        [InlineData("res://addons/wet/light.gd", "res://addons/wet/.godot-mcp-probe-7.gd")]
+        [InlineData("res://light.gd", "res://.godot-mcp-probe-7.gd")]
+        public void ProbePath_IsAUniqueFileInTheTargetsFolder(string target, string expected)
+        {
+            Assert.Equal(expected, ScriptErrorCapture.ProbePath(target, 7));
+        }
+
+        [Fact]
+        public void Route_ProbePath_IsReportedAsTheTarget()
+        {
+            // The probe has a path next to the validated file (so its relative preload() resolves): neither the row, nor
+            // its text, nor the console line may show it.
+            var lines = new System.Collections.Generic.List<string>();
+            var capture = new ScriptErrorCapture { LogSink = (_, m) => lines.Add(m) };
+            var probe = ScriptErrorCapture.ProbePath("res://scripts/ai.gd", 7);
+            capture.BeginSession("res://scripts/ai.gd", probe);
+
+            capture.Route(EngineErrorKind.Script, probe, 3, "cond", $"Parse Error: Could not parse \"{probe}\".");
+            capture.Route(EngineErrorKind.Script, "res://scripts/other.gd", 1, "cond", "noise");
+
+            var only = Assert.Single(capture.EndSession());
+            Assert.Equal("res://scripts/ai.gd", only.Path);
+            Assert.Equal(3, only.Line);
+            Assert.Equal("Parse Error: Could not parse \"res://scripts/ai.gd\".", only.Message);
+            Assert.DoesNotContain(lines, l => l.Contains(".godot-mcp-probe-"));
+        }
+
         [Fact]
         public void BeginSession_DiscardsPriorBuffer()
         {

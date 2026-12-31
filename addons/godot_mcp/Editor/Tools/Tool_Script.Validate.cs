@@ -203,9 +203,9 @@ namespace com.IvanMurzak.Godot.MCP.Tools
 
             // Probe with a throwaway GDScript. Do NOT set ResourcePath to the REAL res:// path: Reload()
             // would then register/replace this throwaway in Godot's global class registry and resource cache,
-            // perturbing the live cached script. Leaving ResourcePath unset keeps the probe out of the cache;
-            // the engine still reports the source path via the Logger hook (and we stamp resPath on any rows
-            // that lack one below). Dispose it after use, mirroring the using blocks for FileAccess/DirAccess.
+            // perturbing the live cached script. Probe gives it a unique sibling path instead, so relative
+            // preload() / extends paths still resolve; the capture maps that path back to resPath (and we stamp
+            // resPath on any rows that lack one below).
             // Current is non-null only on a 4.5+ build where the engine Logger hook installed (the #else stub
             // never sets it), so it alone decides precise-vs-coarse — no separate compile-time const needed.
             var capture = ScriptErrorCapture.Current;
@@ -213,8 +213,8 @@ namespace com.IvanMurzak.Godot.MCP.Tools
             diagnostics.AddRange(captured);
 
             // 4.5+ precise path: the session captured the engine's script errors for THIS file (the session's
-            // path-match filter restricts rows to resPath — including the throwaway probe's anonymous
-            // 'gdscript://' rows, which ScriptErrorCapture.Route remaps onto resPath, issue #194 — plus any
+            // path-match filter restricts rows to resPath — including the throwaway probe's own rows,
+            // which ScriptErrorCapture.Route remaps onto resPath, issue #194 — plus any
             // pathless rows the engine emitted, stamped with resPath below). Gate on whether the session
             // captured ANY structured rows (NOT on diagnostics.Count): when it did, those rows ARE the
             // diagnostics and we must NOT also fall through to the coarse Error-code fallback below — even if
@@ -275,7 +275,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
                 RqlProject.SettingNames(ScriptDiagnosticsFilter.WarningSettingPrefix).Select(n => new KeyValuePair<string, object?>(n, RqlProject.Get(n))));
             if (raised.Count == 0)
                 return found;
-            // Godot ignores warnings of res://addons/ scripts by default (exclude_addons); the path-less probe would not.
+            // Godot ignores warnings of res://addons/ scripts by default (exclude_addons): no need to probe them.
             var skipAddons = RqlProject.Get(ScriptDiagnosticsFilter.WarningSettingPrefix + "exclude_addons") is not false;
             var raisedSoFar = new List<string>();
             try

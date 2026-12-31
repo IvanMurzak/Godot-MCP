@@ -199,21 +199,27 @@ namespace com.IvanMurzak.Godot.MCP.Tools
             return false;
         }
 
-        // Reload a throwaway GDScript holding the source (never registered under the real path); the engine's script errors of
-        // that reload when a capture is installed (Godot 4.5+).
+        // Reload a throwaway GDScript holding the source; the engine's script errors of that reload when a capture is installed
+        // (Godot 4.5+). The probe gets a path of its own in the script's folder: relative preload() / extends paths resolve
+        // against it as they do for the real file, while the real path's cached script stays untouched.
         static Error Probe(string content, string resPath, ScriptErrorCapture? capture, out ScriptDiagnostic[] rows)
         {
             rows = Array.Empty<ScriptDiagnostic>();
-            capture?.BeginSession(resPath);
+            using var probe = new GDScript { SourceCode = content };
+            var probePath = ScriptErrorCapture.ProbePath(resPath, probe.GetInstanceId());
+            probe.ResourcePath = probePath;
+            capture?.BeginSession(resPath, probePath);
             try
             {
-                using var probe = new GDScript { SourceCode = content };
                 return probe.Reload(keepState: false);
             }
             finally
             {
                 if (capture != null)
                     rows = capture.EndSession();
+                // Godot's script cache keeps the probe. Back to an anonymous name, so script reloads do not look for its file;
+                // not to an empty one, which frees the probe: Godot 4.5 then also clears live scripts it preloads.
+                probe.ResourcePath = $"gdscript://{probe.GetInstanceId()}.gd";
             }
         }
 
