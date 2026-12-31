@@ -22,25 +22,26 @@ interface MisplacedExtension {
 
 /** The extensions that another root csproj with the addon's packages has and `csprojText`, the text of `csprojPath`, does not. */
 function misplacedExtensions(projectPath: string, csprojPath: string, csprojText: string): MisplacedExtension[] {
+  // One commented out here is the user's choice, so it counts as present.
   const present = parsePackageReferences(csprojText);
-  const found = new Map<string, MisplacedExtension>();
-  for (const other of rootCsprojs(projectPath)) {
-    if (other === csprojPath) continue;
-    let references: Map<string, string>;
-    try {
-      references = parsePackageReferences(fs.readFileSync(other, 'utf-8').replace(/<!--[\s\S]*?-->/g, ''));
-    } catch {
-      continue;
-    }
-    if (!references.has(ADDON_PACKAGE)) continue;
-    for (const extension of EXTENSIONS_CATALOG) {
-      const id = extension.packageId.toLowerCase();
-      const version = references.get(id);
-      if (version === undefined || present.has(id) || found.has(id)) continue;
-      found.set(id, { extension, version, file: path.basename(other) });
-    }
+  const others = rootCsprojs(projectPath)
+    .filter((other) => other !== csprojPath)
+    .map((other) => ({ file: path.basename(other), references: readPackageReferences(other) }))
+    .filter(({ references }) => references.has(ADDON_PACKAGE));
+  return EXTENSIONS_CATALOG.flatMap((extension) => {
+    const id = extension.packageId.toLowerCase();
+    const other = present.has(id) ? undefined : others.find(({ references }) => references.has(id));
+    return other === undefined ? [] : [{ extension, version: other.references.get(id)!, file: other.file }];
+  });
+}
+
+/** The package references of a csproj file, without the commented out ones; none when it cannot be read. */
+function readPackageReferences(csprojPath: string): Map<string, string> {
+  try {
+    return parsePackageReferences(fs.readFileSync(csprojPath, 'utf-8').replace(/<!--[\s\S]*?-->/g, ''));
+  } catch {
+    return new Map();
   }
-  return [...found.values()];
 }
 
 /**

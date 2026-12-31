@@ -36,7 +36,7 @@ export interface ProjectUpdateItem {
 
 export interface UpdateProjectOptions {
   godotProjectPath: string;
-  /** Leave the installed extensions as they are. */
+  /** Leave the installed extensions as they are. One in another root csproj still comes along with the addon's packages. */
   noExtensions?: boolean;
   /** Only report what would change; write nothing and restore nothing. */
   dryRun?: boolean;
@@ -145,7 +145,17 @@ export async function updateProject(opts: UpdateProjectOptions): Promise<UpdateP
     // An outdated addon's install does it; the installed one may have come from a godot-cli that did not (local files only, so
     // also when the latest version could not be looked up).
     const retired = addon?.status === 'current' || addon?.status === 'unknown' ? removeRetiredPackages(projectPath, opts.dryRun === true) : { changes: [], warnings: [] };
-    const packages = retired.changes.map((change): ProjectUpdateItem => ({ kind: findExtension(change.id) ? 'extension' : 'package', name: change.id, packageId: change.id, from: change.action === 'added' ? '' : change.action === 'updated' ? change.from : change.version, to: change.action === 'removed' ? null : change.version, status: 'outdated' }));
+    const packages = retired.changes.map((change): ProjectUpdateItem => {
+      const extension = findExtension(change.id);
+      return {
+        kind: extension ? 'extension' : 'package',
+        name: extension?.name ?? change.id,
+        packageId: change.id,
+        from: change.action === 'added' ? '' : change.action === 'updated' ? change.from : change.version,
+        to: change.action === 'removed' ? null : change.version,
+        status: 'outdated',
+      };
+    });
     const items = [...(addon ? [addon] : []), ...packages, ...extensions];
     const updated: ProjectUpdateItem[] = [];
 
