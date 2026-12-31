@@ -7,6 +7,7 @@ import {
   createMachineCredentialProvider,
   hasPluginPlaneCredential,
 } from './machine-store.js';
+import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, isReadTimeout, signInError } from './sign-in-store.js';
 import { openBrowser } from './browser.js';
 import {
   deviceLogin,
@@ -151,7 +152,7 @@ export async function runCloudLogin(options: CloudLoginOptions = {}): Promise<st
     return await commitCredential(sink, result.credentials, baseUrl, options);
   } catch (err) {
     spinner?.stop();
-    const message = err instanceof Error ? err.message : String(err);
+    const message = signInError(err).message;
     if (message.includes('ECONNREFUSED') || message.includes('fetch failed')) {
       ui.error(`Cannot reach cloud server at ${baseUrl}`);
     } else {
@@ -342,16 +343,16 @@ export async function completePartialLogin(
   const sink: CredentialSink = options.sink ?? { kind: 'machine' };
   const store = resolveSinkStore(sink);
 
-  let document: MachineCredentials | null;
-  try {
-    document = store.read();
-  } catch (err) {
-    ui.error(
-      `The credential store is unreadable (${err instanceof Error ? err.message : String(err)}). ` +
-        'Run `godot-cli login --force` to re-authorize.',
-    );
+  const state = await store.readStateAsync({ timeoutMs: SIGN_IN_READ_LIMIT_MS });
+  if (isReadTimeout(state)) {
+    ui.error(SIGN_IN_READ_TIMEOUT_MESSAGE);
     return null;
   }
+  if (state.status === 'unreadable') {
+    ui.error(`The credential store is unreadable (${state.reason}). Run \`godot-cli login --force\` to re-authorize.`);
+    return null;
+  }
+  const document = state.status === 'ok' ? state.credentials : null;
   if (classifyLoginState(document, baseUrl) !== 'partial') {
     ui.error('No partially-authorized sign-in found for this server. Run `godot-cli login`.');
     return null;
@@ -367,8 +368,12 @@ export async function completePartialLogin(
   });
   let agentAccessToken: string;
   try {
-    agentAccessToken = await provider.getAccessToken({ family: 'agent' });
+    agentAccessToken = await provider.getAccessToken({ family: 'agent', readTimeoutMs: SIGN_IN_READ_LIMIT_MS });
   } catch (err) {
+    if (isReadTimeout(err)) {
+      ui.error(SIGN_IN_READ_TIMEOUT_MESSAGE);
+      return null;
+    }
     ui.error(
       `The partially-authorized sign-in can no longer be used (${err instanceof Error ? err.message : String(err)}). ` +
         'Run `godot-cli login --force` to start a fresh sign-in.',
@@ -383,6 +388,7 @@ export async function completePartialLogin(
       ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
     });
 
+  const again = 'Run `godot-cli login` again, or `godot-cli login --force` to start a fresh sign-in.';
   const derived = await derivePluginFamily({
     store,
     exchangeClient,
@@ -392,14 +398,18 @@ export async function completePartialLogin(
     serverTarget: document?.serverTarget ?? baseUrl,
     fetchImpl: options.fetchImpl,
     onWarning: ui.warn,
-  });
+  }).catch((err: unknown) => signInError(err));
+  if (derived instanceof Error) {
+    ui.error(derived.message);
+    return null;
+  }
   if (derived.status === 'derived') {
     return pluginAccessToken(derived.document);
   }
   ui.error(
     derived.status === 'exchange-failed'
-      ? `Could not derive the tools credential (${derived.reason}).`
-      : `Could not derive the tools credential — the credential store changed concurrently (${derived.reason}).`,
+      ? `Could not derive the tools credential (${derived.reason}). ${again}`
+      : `Could not derive the tools credential — the credential store changed concurrently (${derived.reason}). ${again}`,
   );
   return null;
 }

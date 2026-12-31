@@ -148,12 +148,12 @@ export const openCommand = new Command('open')
       // switched to a local server.
       let fallbackUrl: string | undefined;
       const storeWait = new StoreWait();
-      let otherSignIn: string | undefined;
+      let noSignIn: string | undefined;
       const nothingChosen = options.connect !== false && options.url === undefined && options.mode === undefined
         && options.token === undefined && options.cloudUrl === undefined && options.auth === undefined;
       if (nothingChosen) {
         const conn = await resolveEditorConnection(projectPath, { storeWait });
-        otherSignIn = conn.otherSignIn;
+        noSignIn = conn.otherSignIn;
         if (conn.localFallback) {
           fallbackUrl = conn.url;
           process.stderr.write(`WARN: ${localFallbackNote(conn.url)}
@@ -166,10 +166,10 @@ export const openCommand = new Command('open')
       }
 
       const authToken = await resolveOpenAuthToken(projectPath, {
-        token: options.token, mode: options.mode, cloudUrl: options.cloudUrl, storeWait, onOtherSignIn: (message) => { otherSignIn = message; },
+        token: options.token, mode: options.mode, cloudUrl: options.cloudUrl, storeWait, onNoSignIn: (message) => { noSignIn = message; },
       });
       // The editor may have a token of its own for that hub, and many hubs need none.
-      if (otherSignIn) ui.warn(otherSignIn);
+      if (noSignIn) ui.warn(noSignIn);
       if (authToken !== undefined && options.token === undefined) {
         verbose('Using persisted cloud credential (per-project store, legacy fallback, or machine store)');
       }

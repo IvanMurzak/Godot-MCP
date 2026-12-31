@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import {
   DEFAULT_SESSION_READY_TIMEOUT_MS,
   classifyEditorStartFailure,
+  classifyToolFailure,
   type ToolFailureClass,
 } from '@baizor/gamedev-cli-core';
 import * as ui from '../utils/ui.js';
@@ -13,7 +14,6 @@ import { dataWithoutToken, probeHeaders, refusedTokenHint, withoutToken } from '
 import { parseInput } from '../utils/input.js';
 import { isLocalhostUrl } from '../utils/project-marker.js';
 import { ExitCode } from '../utils/exit-codes.js';
-import { classifyToolFailure } from '../utils/legal-refusal.js';
 import { CommandOutput, addFormatOption, parseFormat, parseIntFlag } from '../utils/output.js';
 import { ensureEditor, type EnsureEditorResult } from '../lib/session.js';
 import { toolErrorText, toolResponseText, withoutImageData } from '../lib/exec.js';

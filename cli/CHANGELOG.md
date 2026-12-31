@@ -5,6 +5,11 @@ version; a version without a section here has no recorded CLI changes.
 
 ## Unreleased
 
+- **Windows: a PowerShell that does not answer no longer holds a command past its time** (DEV-1242). Reading the saved sign-in ends with
+  the command's `--timeout`, and after 60 s where none is given; it could take 120 s. The command then says that the sign-in could not be
+  read in time and to retry, no longer to sign in again. `login` says so too, instead of starting a new sign-in.
+- **A sign-in that cannot be saved** (DEV-1044): the message names the one reason and what to do about it, not three possible ones.
+
 ## 0.50.0 - 2026-12-30
 
 - **New Terms to accept** (DEV-1210). When the server refuses a call because the account must accept the new Terms first (HTTP 451,
