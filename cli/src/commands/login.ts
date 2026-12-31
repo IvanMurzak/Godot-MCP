@@ -17,7 +17,8 @@ import {
   type CredentialSink,
   type LoginState,
 } from '../utils/cloud-login.js';
-import type { MachineCredentials, MachineCredentialStore } from '@baizor/gamedev-cli-core';
+import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, isReadTimeout } from '../utils/sign-in-store.js';
+import type { MachineCredentials } from '@baizor/gamedev-cli-core';
 
 interface LoginOptions {
   path?: string;
@@ -58,7 +59,7 @@ export const loginCommand = new Command('login')
     // signed in — review f2 B1). And `login --base-url <other>` (without --force) never silently
     // reuses a credential minted for a different server.
     if (!options.force) {
-      const state: LoginState = classifyLoginState(readStoreDocument(sink), baseUrl);
+      const state: LoginState = classifyLoginState(await readStoreDocument(sink), baseUrl);
       if (state === 'signed-in') {
         ui.success('Already authenticated with the cloud server.');
         ui.info('Use --force to re-authenticate.');
@@ -74,7 +75,7 @@ export const loginCommand = new Command('login')
           ui.info('Run: godot-cli open --mode Cloud   (no --token needed).');
           return;
         }
-        ui.error('Could not finish the partially-authorized sign-in. Run `godot-cli login --force` to start a fresh one.');
+        ui.error('Could not finish the partially-authorized sign-in. Run `godot-cli login` again, or `godot-cli login --force` to start a fresh one.');
         process.exit(1);
       }
     }
@@ -128,13 +129,14 @@ function resolveSink(
 /**
  * Read the sink's stored credential document; a missing OR unreadable store reads as null, i.e.
  * `signed-out` (04 §1: an explicit login may replace an unreadable store, so the flow proceeds).
+ * A read that ends at its time limit says nothing about the sign-in, so it stops the login.
  */
-function readStoreDocument(sink: CredentialSink): MachineCredentials | null {
-  try {
-    const store: MachineCredentialStore =
-      sink.kind === 'project' ? openProjectStore(sink.projectPath) : openMachineStore(sink.storeBaseDir);
-    return store.read();
-  } catch {
-    return null;
+async function readStoreDocument(sink: CredentialSink): Promise<MachineCredentials | null> {
+  const store = sink.kind === 'project' ? openProjectStore(sink.projectPath) : openMachineStore(sink.storeBaseDir);
+  const state = await store.readStateAsync({ timeoutMs: SIGN_IN_READ_LIMIT_MS });
+  if (isReadTimeout(state)) {
+    ui.error(SIGN_IN_READ_TIMEOUT_MESSAGE);
+    process.exit(1);
   }
+  return state.status === 'ok' ? state.credentials : null;
 }

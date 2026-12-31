@@ -10,6 +10,7 @@ import {
   describeErrorWithCause,
   type MachineCredentialProvider,
   type MachineCredentialStore,
+  type MachineCredentialStoreState,
 } from '@baizor/gamedev-cli-core';
 import { readCloudToken, readCredentials } from './credentials.js';
 import {
@@ -19,6 +20,7 @@ import {
   openProjectStore,
 } from './machine-store.js';
 import { isSameServer, originOf } from './project-marker.js';
+import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, isReadTimeout, savedSignInStatus } from './sign-in-store.js';
 import { renewalSignals } from './signal-hold.js';
 import * as ui from './ui.js';
 import { verbose } from './ui.js';
@@ -27,15 +29,16 @@ import { verbose } from './ui.js';
 const STORE_WAIT_MS = 40_000;
 
 /**
- * The time one command run may wait for locked credential stores: 40 s, or its `--timeout` when that is shorter, for all its
+ * How long one command run may wait for its sign-in. For the stores to be read (PowerShell on Windows): as long as the
+ * command has, at most 60 s a read. For locked stores: 40 s, or its `--timeout` when that is shorter, for all its
  * sign-in reads and renewals together. After it gave up once it only tries, without waiting.
  */
 export class StoreWait {
   private left: number;
 
-  /** `limitMs`: the time the command itself still has, asked when a read or a renewal starts. */
-  constructor(readonly limitMs: () => number = () => STORE_WAIT_MS) {
-    this.left = Math.min(STORE_WAIT_MS, limitMs());
+  /** `limitMs`: the time the command itself still has, asked when a read or a renewal starts; `lockWaitMs`: the longest wait for locks. */
+  constructor(readonly limitMs: () => number = () => SIGN_IN_READ_LIMIT_MS, lockWaitMs = STORE_WAIT_MS) {
+    this.left = Math.min(lockWaitMs, limitMs());
   }
 
   /** Runs `acquire` with the time it may wait, which ends at `deadline` too. */
@@ -71,10 +74,12 @@ export class StoreWait {
 export class CloudSignIn {
   /** Set by {@link read}: there is a sign-in, but for this other server, so it was not used. */
   otherServer: string | undefined;
+  /** The saved sign-in could not be read in time, so there is no token: retry, do not sign in again. */
+  readTimedOut = false;
 
   private provider: MachineCredentialProvider | undefined;
   /** Whether the store of {@link provider} still has a sign-in for the hub. */
-  private stillForHub = () => false;
+  private stillForHub: () => Promise<boolean> = async () => false;
   private deadline = 0;
   /** The running call sent the refresh token. */
   private sent = false;
@@ -87,7 +92,8 @@ export class CloudSignIn {
   async read(hubUrl: string): Promise<string | undefined> {
     this.deadline = Date.now() + this.wait.limitMs();
     const projectStore = openProjectStore(this.projectPath);
-    const state = projectStore.readState();
+    const state = await this.stateOf(projectStore);
+    if (this.readTimedOut) return undefined;
     if (state.status === 'unreadable') {
       ui.warn(
         `The per-project credential store (${projectStore.credentialsPath}) is unreadable `
@@ -110,7 +116,8 @@ export class CloudSignIn {
     }
 
     const machineStore = openMachineStore();
-    const machine = machineStore.readState();
+    const machine = await this.stateOf(machineStore);
+    if (this.readTimedOut) return undefined;
     if (machine.status === 'missing') return undefined;
     return this.readStore(machineStore, machine.status === 'ok' ? machine.credentials.serverTarget : hubUrl, hubUrl);
   }
@@ -121,11 +128,13 @@ export class CloudSignIn {
    */
   async renew(): Promise<string | undefined> {
     const provider = this.provider;
-    if (!provider || this.renewed || !this.stillForHub()) return undefined;
+    if (!provider || this.renewed) return undefined;
     this.deadline = Date.now() + this.wait.limitMs();
-    const token = await this.call(async () => (await provider.refresh({ family: 'plugin' })).accessToken);
+    if (!(await this.stillForHub())) return undefined;
+    const token = await this.call(async () => (await provider.refresh({ family: 'plugin', readTimeoutMs: this.readLimit() })).accessToken);
     this.renewed = token !== undefined || this.renewalSent;
-    return token !== undefined && this.stillForHub() ? token : undefined;
+    // Asked after a failure too: it may be another server's sign-in that could not be renewed.
+    return !this.readTimedOut && (await this.stillForHub()) ? token : undefined;
   }
 
   private async readStore(store: MachineCredentialStore, issuer: unknown, hubUrl: string): Promise<string | undefined> {
@@ -142,13 +151,30 @@ export class CloudSignIn {
       }),
     });
     this.provider = provider;
-    this.stillForHub = () => {
-      const state = store.readState();
+    this.stillForHub = async () => {
+      // The whole limit again: a renewal that was sent may have ended after the deadline.
+      const state = await this.stateOf(store, Math.min(SIGN_IN_READ_LIMIT_MS, this.wait.limitMs()));
       return state.status === 'ok' && this.isFor(hubUrl, state.credentials.serverTarget);
     };
-    const token = await this.call(() => provider.getAccessToken({ family: 'plugin' }));
+    const token = await this.call(() => provider.getAccessToken({ family: 'plugin', readTimeoutMs: this.readLimit() }));
     this.renewed = this.renewalSent;
-    return token !== undefined && this.stillForHub() ? token : undefined;
+    return token !== undefined && (await this.stillForHub()) ? token : undefined;
+  }
+
+  /** The time a read of a store may take now. */
+  private readLimit(): number {
+    return Math.max(0, Math.min(SIGN_IN_READ_LIMIT_MS, this.deadline - Date.now()));
+  }
+
+  private async stateOf(store: MachineCredentialStore, timeoutMs = this.readLimit()): Promise<MachineCredentialStoreState> {
+    const state = await store.readStateAsync({ timeoutMs });
+    if (isReadTimeout(state)) this.noteReadTimeout();
+    return state;
+  }
+
+  private noteReadTimeout(): void {
+    this.readTimedOut = true;
+    verbose(SIGN_IN_READ_TIMEOUT_MESSAGE);
   }
 
   /** Whether a sign-in issued by `issuer` (unset: ai-game.dev) is for `hubUrl`; {@link otherServer} says when not. */
@@ -164,6 +190,7 @@ export class CloudSignIn {
     try {
       return await renewalSignals.run(work);
     } catch (err) {
+      if (isReadTimeout(err)) this.noteReadTimeout();
       // Never token material: cli-core's reasons are safe.
       verbose(`Stored sign-in unusable: ${err instanceof Error ? err.message : String(err)}`);
       return undefined;
@@ -184,10 +211,10 @@ export class CloudSignIn {
   private async migrateLegacy(accessToken: string, issuer: unknown): Promise<void> {
     try {
       const store = openMachineStore();
-      if (store.readState().status !== 'missing') return;
+      if (savedSignInStatus(store) !== 'missing') return;
       await this.lock(store.baseDirectory).withLock(() => {
         // Double-checked under the lock: a peer may have signed in while we waited.
-        if (store.readState().status !== 'missing') return;
+        if (savedSignInStatus(store) !== 'missing') return;
         store.writeFamily('legacy', { accessToken }, { serverTarget: typeof issuer === 'string' ? issuer : DEFAULT_CLOUD_BASE_URL });
         verbose('Migrated the legacy project credential into the machine store (families.legacy)');
       });

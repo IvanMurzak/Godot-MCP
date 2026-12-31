@@ -94,7 +94,7 @@ export interface SetupMcpOptions {
   /** Display machine name recorded on a minted project key; defaults to `os.hostname()`. */
   machineName?: string;
   /**
-   * Resolves the Cloud project key. Defaults to cli-core's `createProjectKeyResolver(godotAdapter)`
+   * Resolves the Cloud project key. Defaults to cli-core's `getOrMintProjectKey`
    * over the machine credential store; injectable for tests and for callers that own a credential
    * provider already.
    */

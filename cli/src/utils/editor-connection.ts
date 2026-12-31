@@ -7,7 +7,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { decideLocalFallback, machineCredentialStatus } from '@baizor/gamedev-cli-core';
+import { decideLocalFallback } from '@baizor/gamedev-cli-core';
 import { verbose } from './ui.js';
 import { ExitCode } from './exit-codes.js';
 import type { CommandOutput } from './output.js';
@@ -15,6 +15,7 @@ import { openMachineStore, openProjectStore } from './machine-store.js';
 import { getCredentialsPath } from './credentials.js';
 import { isLocalhostUrl, isSameServer, localServerUrl, originOf, readProjectMarker } from './project-marker.js';
 import { CloudSignIn, type StoreWait } from './cloud-sign-in.js';
+import { SIGN_IN_READ_TIMEOUT_MESSAGE, savedSignInStatus } from './sign-in-store.js';
 import {
   DEFAULT_CLOUD_BASE_URL,
   ENV_CLOUD_URL,
@@ -220,8 +221,8 @@ export function projectConnectionMode(projectPath: string): GodotConnectionMode 
  * per-project store and the legacy project credential are all absent. `project` = the per-project sign-in exists.
  */
 export function signInState(projectPath: string): 'missing' | 'machine' | 'project' {
-  if (machineCredentialStatus(openProjectStore(projectPath)) !== 'missing' || fs.existsSync(getCredentialsPath(projectPath))) return 'project';
-  return machineCredentialStatus(openMachineStore()) !== 'missing' ? 'machine' : 'missing';
+  if (savedSignInStatus(openProjectStore(projectPath)) !== 'missing' || fs.existsSync(getCredentialsPath(projectPath))) return 'project';
+  return savedSignInStatus(openMachineStore()) !== 'missing' ? 'machine' : 'missing';
 }
 
 /** The refusal of a sign-in that exists and cannot be used. `command` signs in again (`login` alone keeps a saved one). */
@@ -321,6 +322,12 @@ export async function resolveEditorConnection(
   if (own.token) return { url: cloudUrl, ...own, cloud: true, localFallback: false };
   const signIn = new CloudSignIn(projectPath, options.storeWait);
   const token = d.readCloudToken ? await d.readCloudToken(projectPath) : await signIn.read(cloudUrl);
+  if (!token && signIn.readTimedOut) {
+    return {
+      url: cloudUrl, ...own, token: undefined, cloud: true, localFallback: false,
+      signInRequired: own.tokenWithheld ? `${SIGN_IN_READ_TIMEOUT_MESSAGE} ${own.tokenWithheld}` : SIGN_IN_READ_TIMEOUT_MESSAGE,
+    };
+  }
   // The shared fallback rule: any sign-in (this machine's or the project's) keeps the project in Cloud mode.
   const state = token ? undefined : d.signInState(projectPath);
   const decision = decideLocalFallback({ cloudSignInMissing: !token, credentialStatus: state === 'missing' ? 'missing' : 'ok' });
@@ -352,12 +359,12 @@ function otherServerSignInMessage(projectPath: string, otherServer: string, hubU
 /**
  * The auth token to inject into the environment of the editor `open` launches. `GODOT_MCP_TOKEN` reaches it by inheritance,
  * so this only adds the stored sign-in when Cloud mode is selected without a token, for the hub this open uses, and only
- * when that is the server the sign-in is for (`onOtherSignIn` gets the message when it is not). Undefined leaves the
+ * when that is the server the sign-in is for (`onNoSignIn` gets the message when it is not, or when the sign-in could not be read in time). Undefined leaves the
  * environment as it is.
  */
 export async function resolveOpenAuthToken(
   projectPath: string,
-  options: { token?: string; mode?: string; cloudUrl?: string; storeWait?: StoreWait; onOtherSignIn?: (message: string) => void },
+  options: { token?: string; mode?: string; cloudUrl?: string; storeWait?: StoreWait; onNoSignIn?: (message: string) => void },
 ): Promise<string | undefined> {
   if (options.token !== undefined) return options.token;
   if (normalizeEnv(process.env[ENV_TOKEN]) !== undefined) return undefined;
@@ -365,7 +372,8 @@ export async function resolveOpenAuthToken(
   const hubUrl = options.cloudUrl ?? normalizeEnv(process.env[ENV_CLOUD_URL]) ?? readProjectConnection(projectPath).cloudUrl;
   const signIn = new CloudSignIn(projectPath, options.storeWait);
   const token = await signIn.read(hubUrl);
-  if (signIn.otherServer) options.onOtherSignIn?.(otherServerSignInMessage(projectPath, signIn.otherServer, hubUrl));
+  if (signIn.readTimedOut) options.onNoSignIn?.(SIGN_IN_READ_TIMEOUT_MESSAGE);
+  if (signIn.otherServer) options.onNoSignIn?.(otherServerSignInMessage(projectPath, signIn.otherServer, hubUrl));
   return token;
 }
 

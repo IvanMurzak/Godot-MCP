@@ -11,6 +11,7 @@ import {
   isLocalhostUrl,
   upsertPinIntoAgentConfigs,
 } from '../utils/project-marker.js';
+import { signInError } from '../utils/sign-in-store.js';
 import { emitProgress } from './progress.js';
 import type { EnrollPluginOptions, EnrollPluginResult } from './types.js';
 
@@ -126,7 +127,7 @@ export async function enrollPlugin(opts: EnrollPluginOptions): Promise<EnrollPlu
       kind: 'failure',
       success: false,
       warnings,
-      error: err instanceof Error ? err : new Error(String(err)),
+      error: signInError(err),
     };
   }
 }
