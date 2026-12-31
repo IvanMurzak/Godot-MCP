@@ -22,6 +22,7 @@ import {
 } from '../utils/addon-source.js';
 import { parseZip, type ZipEntry } from '../utils/unzip.js';
 import { assemblyNameWarning } from './assembly-name.js';
+import { bringMisplacedExtensions, misplacedExtensionWarnings } from './misplaced-extensions.js';
 import { findProjectCsproj } from './project-csproj.js';
 import { emitProgress } from './progress.js';
 import { requireGodotProject } from './validation.js';
@@ -342,7 +343,8 @@ function patchConsumerCsproj(
   const before = fs.readFileSync(csprojPath, 'utf-8');
   const retired = removeRetiredPackageReferences(before, deps.refs);
   const pkgPatched = addAddonPackageReferences(retired.text, deps.refs);
-  const embedPatched = addAddonEmbeddedResources(pkgPatched.text);
+  const extensions = bringMisplacedExtensions(projectPath, csprojPath, before, pkgPatched.text);
+  const embedPatched = addAddonEmbeddedResources(extensions.text);
   // Godot's template has it; without it a game run from the editor cannot instantiate C# scripts (package DLLs not copied).
   const loadingPatched = ensureEnableDynamicLoading(embedPatched.text);
   const changed = retired.changed || pkgPatched.changed || embedPatched.changed || loadingPatched.changed;
@@ -358,13 +360,14 @@ function patchConsumerCsproj(
   warnings.push(...removedPackageWarnings(retired.changes, csprojPath));
   // The first addon without the retired packages.
   const crossed = retired.changes.length > 0 || pkgPatched.changes.some((c) => c.action === 'added' && COMPANION_PACKAGES.some((p) => p.package === c.id));
-  if (crossed) warnings.push(...pinnedExtensionWarnings(pkgPatched.text, deps.refs));
+  if (crossed) warnings.push(...pinnedExtensionWarnings(extensions.text, deps.refs));
+  warnings.push(...extensions.warnings, ...misplacedExtensionWarnings(projectPath, csprojPath));
 
   return {
     csprojPath,
     changed,
     packagesOrigin: deps.origin,
-    packages: [...pkgPatched.changes, ...retired.changes].map((c) => ({
+    packages: [...pkgPatched.changes, ...extensions.changes, ...retired.changes].map((c) => ({
       id: c.id,
       action: c.action,
       version: c.version,
@@ -400,7 +403,7 @@ function pinnedExtensionWarnings(csprojText: string, refs: readonly { id: string
 
 /**
  * Finish a project that an older godot-cli (or an interrupted install) brought the new addon to, without reinstalling it: the retired
- * packages go, and what the addon needs comes. Nothing for an addon that does not say what it needs.
+ * packages go, and what the addon needs comes, with the extensions left in another csproj. Nothing for an addon that does not say what it needs.
  */
 export function removeRetiredPackages(projectPath: string, dryRun: boolean): { changes: CsprojPatchChange[]; warnings: string[] } {
   const csprojPath = findProjectCsproj(projectPath, []);
@@ -412,9 +415,10 @@ export function removeRetiredPackages(projectPath: string, dryRun: boolean): { c
   // A project that has none of the marks of the migration keeps its own pins.
   const halfMigrated = retired.changed || added.changes.some((c) => c.action === 'added' && COMPANION_PACKAGES.some((p) => p.package === c.id));
   if (!halfMigrated) return { changes: [], warnings: [] };
-  if (!dryRun && added.text !== before) fs.writeFileSync(csprojPath, added.text);
-  const changes = [...retired.changes, ...added.changes.filter((c) => c.action !== 'unchanged')];
-  return { changes, warnings: dryRun ? [] : [...removedPackageWarnings(retired.changes, csprojPath), ...pinnedExtensionWarnings(added.text, deps.refs)] };
+  const extensions = bringMisplacedExtensions(projectPath, csprojPath, before, added.text);
+  if (!dryRun && extensions.text !== before) fs.writeFileSync(csprojPath, extensions.text);
+  const changes = [...retired.changes, ...added.changes.filter((c) => c.action !== 'unchanged'), ...extensions.changes];
+  return { changes, warnings: dryRun ? [] : [...removedPackageWarnings(retired.changes, csprojPath), ...pinnedExtensionWarnings(extensions.text, deps.refs), ...extensions.warnings] };
 }
 
 /** The extension packages a csproj takes at a concrete version, as `id version`. */
