@@ -203,45 +203,27 @@ namespace com.IvanMurzak.Godot.MCP.Tools
 
             // Probe with a throwaway GDScript. Do NOT set ResourcePath to the REAL res:// path: Reload()
             // would then register/replace this throwaway in Godot's global class registry and resource cache,
-            // perturbing the live cached script. Probe gives it a unique sibling path instead, so relative
+            // perturbing the live cached script. ProbeFile gives it a path of its own beside the file instead, so relative
             // preload() / extends paths still resolve; the capture maps that path back to resPath (and we stamp
             // resPath on any rows that lack one below).
             // Current is non-null only on a 4.5+ build where the engine Logger hook installed (the #else stub
             // never sets it), so it alone decides precise-vs-coarse — no separate compile-time const needed.
             var capture = ScriptErrorCapture.Current;
-            // Godot < 4.5 gives no rows, so the global-class self-hide dropped below cannot be told from a real error: ProbeFile
-            // probes a class_name script once more without that conflict.
-            var err = capture != null
-                ? Probe(content, resPath, capture, out var captured)
-                : ProbeFile(content, resPath, null, out captured);
+            var err = ProbeFile(content, resPath, capture, out var captured);
             diagnostics.AddRange(captured);
 
             // 4.5+ precise path: the session captured the engine's script errors for THIS file (the session's
             // path-match filter restricts rows to resPath — including the throwaway probe's own rows,
             // which ScriptErrorCapture.Route remaps onto resPath, issue #194 — plus any
             // pathless rows the engine emitted, stamped with resPath below). Gate on whether the session
-            // captured ANY structured rows (NOT on diagnostics.Count): when it did, those rows ARE the
-            // diagnostics and we must NOT also fall through to the coarse Error-code fallback below — even if
-            // self-hide suppression empties the list (a valid class_name script must end up ok:true, not get a
-            // generic ParseError re-added).
+            // captured ANY structured rows: when it did, those rows ARE the diagnostics and we must NOT also
+            // fall through to the coarse Error-code fallback below.
             if (capture != null && captured.Length > 0)
             {
                 // Stamp the path on any rows the engine reported without a file (defensive).
                 foreach (var d in diagnostics)
                     if (string.IsNullOrEmpty(d.Path))
                         d.Path = resPath;
-
-                // Suppress the global-class self-hide FALSE POSITIVE (issue #194): validating a real file's
-                // source through a throwaway probe re-declares any 'class_name X' the file owns, so Godot
-                // reports 'Class "X" hides a global script class.' against X's already-registered global —
-                // which is the file's OWN registration. The real file is valid and opens cleanly in the editor,
-                // so drop those rows (keyed on a class_name the file under validation itself declares). Genuine
-                // parse errors in the same file (and class_name conflicts against OTHER files' names) are
-                // unaffected. Pure-managed classification (ScriptDiagnosticsFilter) so it is CI-unit-tested.
-                var declaredClassNames = ScriptDiagnosticsFilter.ExtractClassNames(content);
-                if (declaredClassNames.Count > 0)
-                    diagnostics.RemoveAll(d =>
-                        ScriptDiagnosticsFilter.IsGlobalClassSelfHide(d.Message, declaredClassNames));
 
                 return diagnostics;
             }
@@ -297,10 +279,8 @@ namespace com.IvanMurzak.Godot.MCP.Tools
                     if (skipAddons && path.StartsWith("res://addons/", StringComparison.Ordinal))
                         continue;
                     Probe(content, path, capture, out var rows);
-                    var classNames = ScriptDiagnosticsFilter.ExtractClassNames(content);
                     foreach (var row in rows)
-                        if (ScriptDiagnosticsFilter.RaisedWarning(row.Message) is { } warning
-                            && !ScriptDiagnosticsFilter.IsGlobalClassSelfHide(warning, classNames))
+                        if (ScriptDiagnosticsFilter.RaisedWarning(row.Message) is { } warning)
                             found.Add(new ScriptDiagnostic(string.IsNullOrEmpty(row.Path) ? path : row.Path, row.Line, warning,
                                 ScriptDiagnosticSeverity.Warning));
                 }

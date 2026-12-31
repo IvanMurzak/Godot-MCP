@@ -175,15 +175,17 @@ namespace com.IvanMurzak.Godot.MCP.Tools
             return false;
         }
 
-        // Probe for a file that may register its class_name already: the probe is a second script declaring it, so Godot reports
-        // 'Class "X" hides a global script class.' for a valid file (issue #194). It is then probed once more under the path Godot
-        // takes for the file itself; only a name another file registers is still a conflict there.
+        // Probe the source of a file. A class_name script is probed under the path Godot takes for the file itself (CompiledPath):
+        // under any other path the probe is a second script declaring the class, and Godot reports 'Class "X" hides a global script
+        // class.' for a valid file (issue #194). There only a name another file registers is a conflict.
+        // That path is the same every time, and Godot keeps the dependencies of a probe that failed: the next probe compiles them
+        // too and fails with their error, which clears them. So only a second failure is the source's own.
         static Error ProbeFile(string content, string resPath, ScriptErrorCapture? capture, out ScriptDiagnostic[] rows)
         {
-            var err = Probe(content, resPath, capture, out rows);
-            return err == Error.ParseError && ScriptDiagnosticsFilter.ExtractClassNames(content).Count > 0
-                ? Probe(content, resPath, capture, out rows, asFile: true)
-                : err;
+            if (!content.Contains("class_name", StringComparison.Ordinal))
+                return Probe(content, resPath, capture, out rows);
+            var err = Probe(content, resPath, capture, out rows, asFile: true);
+            return err == Error.Ok ? err : Probe(content, resPath, capture, out rows, asFile: true);
         }
 
         // Reload a throwaway GDScript holding the source; the engine's script errors of that reload when a capture is installed
