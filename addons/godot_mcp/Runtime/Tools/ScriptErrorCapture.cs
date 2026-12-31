@@ -312,6 +312,13 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         public static string ProbePath(string targetPath, ulong id)
             => $"{targetPath.Substring(0, targetPath.LastIndexOf('/') + 1)}.godot-mcp-probe-{id}.gd";
 
+        /// <summary>
+        /// The compiled-script path (<c>.gdc</c>) of the GDScript <paramref name="targetPath"/>. Godot takes it for the same script when
+        /// it checks who registers a <c>class_name</c>, yet caches it apart, so a probe under it is no second owner of the
+        /// target's class and leaves the loaded script alone. Nothing is written there.
+        /// </summary>
+        public static string CompiledPath(string targetPath) => targetPath + "c";
+
         static string FileName(string path) => path.Substring(path.LastIndexOf('/') + 1);
 
         /// <summary>
