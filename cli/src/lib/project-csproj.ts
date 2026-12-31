@@ -2,10 +2,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { csprojsBuildingGodotAssembly } from './assembly-name.js';
 
-/** The `.csproj` files at the project root, sorted by name; empty when the folder cannot be read. */
+/** The absolute paths of the `.csproj` files at the project root, sorted by name; empty when the folder cannot be read. */
 export function rootCsprojs(projectPath: string): string[] {
   try {
-    return fs.readdirSync(projectPath).filter((n) => n.toLowerCase().endsWith('.csproj')).sort().map((name) => path.join(projectPath, name));
+    return fs.readdirSync(projectPath).filter((n) => n.toLowerCase().endsWith('.csproj')).sort().map((name) => path.resolve(projectPath, name));
   } catch {
     return [];
   }

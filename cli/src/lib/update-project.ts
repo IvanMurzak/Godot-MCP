@@ -25,6 +25,7 @@ export interface ProjectUpdateItem {
   /**
    * `package`: one the addon of the project no longer needs (`to` null) or needs (`from` empty when it is missing).
    * `extension` with an empty `from`: one that is only in another root csproj, and comes to the project's with the addon's packages.
+   * Both are listed for an addon that is not outdated only: the install of a new one brings them, and says so in `warnings`.
    */
   kind: 'plugin' | 'extension' | 'package';
   name: string;
@@ -205,10 +206,10 @@ export async function updateProject(opts: UpdateProjectOptions): Promise<UpdateP
       if (updated.length > 0) nextSteps.push('Rebuild solutions to compile the new versions.');
     }
 
-    if (!opts.noExtensions && csprojPath !== null) csprojWarnings.push(...misplacedExtensionWarnings(projectPath, csprojPath));
+    const leftBehind = csprojPath === null ? [] : misplacedExtensionWarnings(projectPath, csprojPath);
     // installPlugin, when it ran, has reported them already.
-    warnings.push(...csprojWarnings.filter((w) => !warnings.includes(w)));
-    return { kind: 'success', success: true, items, updated, warnings, nextSteps };
+    const all = [...new Set([...warnings, ...csprojWarnings, ...leftBehind])];
+    return { kind: 'success', success: true, items, updated, warnings: opts.noExtensions ? all.filter((w) => !leftBehind.includes(w)) : all, nextSteps };
   } catch (err: unknown) {
     return { kind: 'failure', success: false, warnings, error: asError(err) };
   }

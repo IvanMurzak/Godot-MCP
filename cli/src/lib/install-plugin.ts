@@ -347,7 +347,7 @@ function patchConsumerCsproj(
   const embedPatched = addAddonEmbeddedResources(extensions.text);
   // Godot's template has it; without it a game run from the editor cannot instantiate C# scripts (package DLLs not copied).
   const loadingPatched = ensureEnableDynamicLoading(embedPatched.text);
-  const changed = retired.changed || pkgPatched.changed || embedPatched.changed || loadingPatched.changed;
+  const changed = retired.changed || pkgPatched.changed || extensions.changes.length > 0 || embedPatched.changed || loadingPatched.changed;
   if (changed) {
     fs.writeFileSync(csprojPath, loadingPatched.text);
     emitProgress(onProgress, {

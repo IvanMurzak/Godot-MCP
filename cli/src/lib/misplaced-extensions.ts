@@ -7,7 +7,7 @@ import * as path from 'path';
 import { EXTENSIONS_CATALOG, type ExtensionDescriptor } from '../utils/extensions-catalog.js';
 import { parsePackageReferences, planExtensionInstall } from '../utils/extension-install.js';
 import type { CsprojPatchChange } from '../utils/csproj-deps.js';
-import { rootCsprojs } from './project-csproj.js';
+import { findProjectCsproj, rootCsprojs } from './project-csproj.js';
 
 /** Every version of the addon needs it: the csproj that has it is one the addon was installed into. */
 const ADDON_PACKAGE = 'com.ivanmurzak.mcpplugin';
@@ -20,17 +20,27 @@ interface MisplacedExtension {
   file: string;
 }
 
-/** The extensions that another root csproj with the addon's packages has and `csprojText`, the text of `csprojPath`, does not. */
+/** Whether a csproj text names the package, in either quote style; also in a comment, which is the user's choice. */
+function names(csprojText: string, id: string): boolean {
+  const text = csprojText.toLowerCase();
+  return text.includes(`"${id}"`) || text.includes(`'${id}'`);
+}
+
+/**
+ * The extensions that another root csproj with the addon's packages has and `csprojText`, the text of `csprojPath`, does
+ * not. None when it is not clear which csproj is the game's: the other one may be it.
+ */
 function misplacedExtensions(projectPath: string, csprojPath: string, csprojText: string): MisplacedExtension[] {
-  // One commented out here is the user's choice, so it counts as present.
-  const present = parsePackageReferences(csprojText);
+  const unclear: string[] = [];
+  findProjectCsproj(projectPath, unclear);
+  if (unclear.length > 0) return [];
   const others = rootCsprojs(projectPath)
     .filter((other) => other !== csprojPath)
     .map((other) => ({ file: path.basename(other), references: readPackageReferences(other) }))
     .filter(({ references }) => references.has(ADDON_PACKAGE));
   return EXTENSIONS_CATALOG.flatMap((extension) => {
     const id = extension.packageId.toLowerCase();
-    const other = present.has(id) ? undefined : others.find(({ references }) => references.has(id));
+    const other = names(csprojText, id) ? undefined : others.find(({ references }) => references.has(id));
     return other === undefined ? [] : [{ extension, version: other.references.get(id)!, file: other.file }];
   });
 }
@@ -57,7 +67,7 @@ export function bringMisplacedExtensions(
 ): { text: string; changes: CsprojPatchChange[]; warnings: string[] } {
   const changes: CsprojPatchChange[] = [];
   const warnings: string[] = [];
-  if (parsePackageReferences(before).has(ADDON_PACKAGE)) return { text, changes, warnings };
+  if (names(before, ADDON_PACKAGE)) return { text, changes, warnings };
   for (const { extension, version, file } of misplacedExtensions(projectPath, csprojPath, before)) {
     // A property of the other csproj means nothing here.
     const plan = planExtensionInstall({ ...extension, version: version.includes('$(') ? extension.version : version }, text);
@@ -76,8 +86,10 @@ export function bringMisplacedExtensions(
  */
 export function misplacedExtensionWarnings(projectPath: string, csprojPath: string): string[] {
   const text = fs.readFileSync(csprojPath, 'utf-8');
-  if (!parsePackageReferences(text).has(ADDON_PACKAGE)) return [];
-  return misplacedExtensions(projectPath, csprojPath, text).map(({ extension: { packageId }, file }) =>
-    `${packageId} is in ${file}, but not in ${path.basename(csprojPath)}, the project godot-cli builds, so the game does not have it. ` +
-      `To use it, run \`godot-cli install-extension ${packageId}\`; if you do not need it, remove it from ${file}.`);
+  if (!names(text, ADDON_PACKAGE)) return [];
+  return misplacedExtensions(projectPath, csprojPath, text).map(({ extension: { packageId }, version, file }) => {
+    const pin = /^\d[\w.+-]*$/.test(version) ? ` --version ${version}` : '';
+    return `${packageId} is in ${file}, but not in ${path.basename(csprojPath)}, the project godot-cli builds. ` +
+      `To use it, run \`godot-cli install-extension ${packageId} "${projectPath}"${pin}\`; if you do not need it, remove it from ${file}.`;
+  });
 }

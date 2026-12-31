@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { installPlugin } from '../src/lib/install-plugin.js';
+import { findProjectCsproj } from '../src/lib/project-csproj.js';
 import { updateProject } from '../src/lib/update-project.js';
 import { ADDON_PACKAGE_REFERENCES } from '../src/utils/addon-deps.js';
 import { EXTENSIONS_CATALOG } from '../src/utils/extensions-catalog.js';
@@ -63,7 +64,36 @@ describe('install-plugin', () => {
     write('App.Tests.csproj', csproj(addon + ref(first)));
     const { named } = await install();
     expect(game().has(first.toLowerCase())).toBe(false);
-    expect(named).toEqual([expect.stringContaining(`install-extension ${first}`)]);
+    expect(named).toEqual([expect.stringContaining(`install-extension ${first} "${dir}"\``)]);
+  });
+
+  it('suggests the version the extension had', async () => {
+    write('MyGame.csproj', csproj(addon));
+    write('App.Tests.csproj', csproj(addon + ref(first, '1.2.3')));
+    expect((await install()).named).toEqual([expect.stringContaining(`"${dir}" --version 1.2.3\``)]);
+  });
+
+  it.each([
+    ['in single quotes', `    <PackageReference Include='${first}' Version='1.2.3' />\n`],
+    ['commented out', `    <!-- ${ref(first).trim()} -->\n`],
+  ])('takes an extension that the project has %s as present', async (_, own) => {
+    write('App.Tests.csproj', csproj(addon + ref(first)));
+    for (const text of [csproj(own), csproj(addon + own)]) {
+      write('MyGame.csproj', text);
+      expect((await install()).named).toEqual([]);
+      expect(read('MyGame.csproj').split(first)).toHaveLength(2);
+    }
+  });
+
+  it.each(['', addon])('leaves the extensions alone when it is not clear which csproj is the game (%#)', async (own) => {
+    const real = csproj(addon + ref(first)).replace('</PropertyGroup>', '<AssemblyName>$(GameName)</AssemblyName></PropertyGroup>');
+    write('MyGame.csproj', real);
+    write('App.Tests.csproj', csproj(own));
+    const { warnings } = await install();
+    expect(warnings).toContainEqual(expect.stringContaining('Multiple .csproj'));
+    expect(warnings.join()).not.toContain(first);
+    expect(read('App.Tests.csproj')).not.toContain(first);
+    expect(read('MyGame.csproj')).toBe(real);
   });
 
   it.each([
@@ -119,4 +149,8 @@ describe('update of a project whose addon is current', () => {
     expect((await update({ noExtensions: true })).warnings).toEqual([]);
     expect(read('MyGame.csproj')).toBe(before);
   });
+});
+
+it('findProjectCsproj returns an absolute path for a relative folder', () => {
+  expect(findProjectCsproj(path.relative(process.cwd(), dir))).toBe(path.join(dir, 'MyGame.csproj'));
 });
