@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { commitToolsOnlyLogin, decodeJwtSubject, godotAdapter } from '@baizor/gamedev-cli-core';
+import { commitToolsOnlyLogin, decodeJwtSubject, godotAdapter, signInError } from '@baizor/gamedev-cli-core';
 import { DEFAULT_CLOUD_BASE_URL } from '../utils/connection.js';
 import { redeemEnrollment } from '../utils/enroll.js';
 import { openMachineStore } from '../utils/machine-store.js';
@@ -11,7 +11,6 @@ import {
   isLocalhostUrl,
   upsertPinIntoAgentConfigs,
 } from '../utils/project-marker.js';
-import { signInError } from '../utils/sign-in-store.js';
 import { emitProgress } from './progress.js';
 import type { EnrollPluginOptions, EnrollPluginResult } from './types.js';
 

@@ -17,7 +17,7 @@ import {
   type CredentialSink,
   type LoginState,
 } from '../utils/cloud-login.js';
-import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, isReadTimeout } from '../utils/sign-in-store.js';
+import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, isSignInReadTimeout } from '@baizor/gamedev-cli-core';
 import type { MachineCredentials } from '@baizor/gamedev-cli-core';
 
 interface LoginOptions {
@@ -134,7 +134,7 @@ function resolveSink(
 async function readStoreDocument(sink: CredentialSink): Promise<MachineCredentials | null> {
   const store = sink.kind === 'project' ? openProjectStore(sink.projectPath) : openMachineStore(sink.storeBaseDir);
   const state = await store.readStateAsync({ timeoutMs: SIGN_IN_READ_LIMIT_MS });
-  if (isReadTimeout(state)) {
+  if (isSignInReadTimeout(state)) {
     ui.error(SIGN_IN_READ_TIMEOUT_MESSAGE);
     process.exit(1);
   }

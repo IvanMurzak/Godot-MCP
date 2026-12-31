@@ -7,7 +7,6 @@ import {
   createMachineCredentialProvider,
   hasPluginPlaneCredential,
 } from './machine-store.js';
-import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, isReadTimeout, signInError } from './sign-in-store.js';
 import { openBrowser } from './browser.js';
 import {
   deviceLogin,
@@ -24,6 +23,10 @@ import {
   type MachineCredentials,
   type MachineCredentialStore,
   type TokenExchangeClient,
+  SIGN_IN_READ_LIMIT_MS,
+  SIGN_IN_READ_TIMEOUT_MESSAGE,
+  isSignInReadTimeout,
+  signInError,
 } from '@baizor/gamedev-cli-core';
 
 /**
@@ -344,7 +347,7 @@ export async function completePartialLogin(
   const store = resolveSinkStore(sink);
 
   const state = await store.readStateAsync({ timeoutMs: SIGN_IN_READ_LIMIT_MS });
-  if (isReadTimeout(state)) {
+  if (isSignInReadTimeout(state)) {
     ui.error(SIGN_IN_READ_TIMEOUT_MESSAGE);
     return null;
   }
@@ -370,7 +373,7 @@ export async function completePartialLogin(
   try {
     agentAccessToken = await provider.getAccessToken({ family: 'agent', readTimeoutMs: SIGN_IN_READ_LIMIT_MS });
   } catch (err) {
-    if (isReadTimeout(err)) {
+    if (isSignInReadTimeout(err)) {
       ui.error(SIGN_IN_READ_TIMEOUT_MESSAGE);
       return null;
     }

@@ -5,6 +5,10 @@ import {
   pinUrl,
   toAuthServerRoot,
   type ProjectKeyResult,
+  NO_KEY_READ_TIMEOUT_WARNING,
+  createProjectKeyResolver,
+  godotAdapter,
+  isSignInReadTimeout,
 } from '@baizor/gamedev-cli-core';
 import {
   CLOUD_MCP_URL,
@@ -23,7 +27,6 @@ import {
   MCP_SERVER_NAME,
 } from '../utils/agents.js';
 import { createMachineCredentialProvider, resolveMachineStoreDir } from '../utils/machine-store.js';
-import { NO_KEY_READ_TIMEOUT_WARNING, createKeyResolver, isReadTimeout } from '../utils/sign-in-store.js';
 import { renewalSignals } from '../utils/signal-hold.js';
 import { derivePinV2 } from '../utils/project-identity.js';
 import { emitProgress } from './progress.js';
@@ -196,7 +199,7 @@ export async function setupMcp(opts: SetupMcpOptions): Promise<SetupMcpResult> {
         const lookup = opts.previousProjectKey ?? ((i: string, p: string) => new ProjectKeyStore(resolveMachineStoreDir()).get(i, p)?.key);
         previousKey = lookup(issuer, pin);
       }
-      const resolver = opts.projectKeyResolver ?? createKeyResolver(createMachineCredentialProvider({
+      const resolver = opts.projectKeyResolver ?? createProjectKeyResolver(godotAdapter, createMachineCredentialProvider({
         serverBaseUrl: issuer,
         fetchImpl: renewalSignals.fetch((...request) => fetch(...request)),
       }));
@@ -218,7 +221,7 @@ export async function setupMcp(opts: SetupMcpOptions): Promise<SetupMcpResult> {
           warnings,
           error: new Error(`Could not regenerate the project key: ${outcome.reason}`),
         };
-      } else if (isReadTimeout(outcome)) {
+      } else if (isSignInReadTimeout(outcome)) {
         warnings.push(NO_KEY_READ_TIMEOUT_WARNING);
       } else {
         warnings.push(

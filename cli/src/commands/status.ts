@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import * as ui from '../utils/ui.js';
 import { verbose } from '../utils/ui.js';
 import { resolveAndValidateProjectPath } from '../utils/connection.js';
-import { SIGN_IN_READ_LIMIT_MS } from '../utils/sign-in-store.js';
+import { SIGN_IN_READ_LIMIT_MS } from '@baizor/gamedev-cli-core';
 import { connectionForCommand, sendAndRenew } from '../utils/editor-connection.js';
 import { StoreWait } from '../utils/cloud-sign-in.js';
 import { findGodotProcess } from '../utils/godot-process.js';

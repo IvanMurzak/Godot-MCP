@@ -7,7 +7,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { decideLocalFallback } from '@baizor/gamedev-cli-core';
+import { decideLocalFallback, SIGN_IN_READ_TIMEOUT_MESSAGE, savedSignInStatus } from '@baizor/gamedev-cli-core';
 import { verbose } from './ui.js';
 import { ExitCode } from './exit-codes.js';
 import type { CommandOutput } from './output.js';
@@ -15,7 +15,6 @@ import { openMachineStore, openProjectStore } from './machine-store.js';
 import { getCredentialsPath } from './credentials.js';
 import { isLocalhostUrl, isSameServer, localServerUrl, originOf, readProjectMarker } from './project-marker.js';
 import { CloudSignIn, type StoreWait } from './cloud-sign-in.js';
-import { SIGN_IN_READ_TIMEOUT_MESSAGE, savedSignInStatus } from './sign-in-store.js';
 import {
   DEFAULT_CLOUD_BASE_URL,
   ENV_CLOUD_URL,

@@ -1,5 +1,4 @@
-import { SIGN_IN_READ_TIMEOUT_MESSAGE } from './sign-in-store.js';
-import { classifyHttpFailure, describeErrorWithCause, networkFailureReason, serverErrorText } from '@baizor/gamedev-cli-core';
+import { classifyHttpFailure, describeErrorWithCause, networkFailureReason, serverErrorText, SIGN_IN_READ_TIMEOUT_MESSAGE } from '@baizor/gamedev-cli-core';
 import { verbose } from './ui.js';
 import { exitWithError, type EnvelopeError } from './output.js';
 import { ExitCode, type ExitCodeValue } from './exit-codes.js';

@@ -11,6 +11,11 @@ import {
   type MachineCredentialProvider,
   type MachineCredentialStore,
   type MachineCredentialStoreState,
+  SIGN_IN_READ_LIMIT_MS,
+  SIGN_IN_READ_TIMEOUT_MESSAGE,
+  SIGN_IN_RECHECK_MS,
+  isSignInReadTimeout,
+  savedSignInStatus,
 } from '@baizor/gamedev-cli-core';
 import { readCloudToken, readCredentials } from './credentials.js';
 import {
@@ -20,7 +25,6 @@ import {
   openProjectStore,
 } from './machine-store.js';
 import { isSameServer, originOf } from './project-marker.js';
-import { SIGN_IN_READ_LIMIT_MS, SIGN_IN_READ_TIMEOUT_MESSAGE, SIGN_IN_RECHECK_MS, isReadTimeout, savedSignInStatus } from './sign-in-store.js';
 import { renewalSignals } from './signal-hold.js';
 import * as ui from './ui.js';
 import { verbose } from './ui.js';
@@ -167,7 +171,7 @@ export class CloudSignIn {
 
   private async stateOf(store: MachineCredentialStore, timeoutMs = this.readLimit()): Promise<MachineCredentialStoreState> {
     const state = await store.readStateAsync({ timeoutMs });
-    if (isReadTimeout(state)) this.noteReadTimeout();
+    if (isSignInReadTimeout(state)) this.noteReadTimeout();
     return state;
   }
 
@@ -189,7 +193,7 @@ export class CloudSignIn {
     try {
       return await renewalSignals.run(work);
     } catch (err) {
-      if (isReadTimeout(err)) this.noteReadTimeout();
+      if (isSignInReadTimeout(err)) this.noteReadTimeout();
       // Never token material: cli-core's reasons are safe.
       verbose(`Stored sign-in unusable: ${err instanceof Error ? err.message : String(err)}`);
       return undefined;
