@@ -243,7 +243,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
                     if (IsAnonymousProbePath(filePath) || (_sessionProbe != null && filePath == _sessionProbe))
                         effectivePath = _sessionTarget;
                     if (_sessionProbe != null)
-                        text = text.Replace(_sessionProbe, _sessionTarget);
+                        text = text.Replace(FileName(_sessionProbe), FileName(_sessionTarget)); // same folder; Godot also names a script by its file only
                 }
             }
 
@@ -296,8 +296,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
 
         /// <summary>
         /// True when <paramref name="path"/> is Godot's synthetic <c>gdscript://&lt;hash&gt;.gd</c> name for a
-        /// <c>GDScript</c> that has no resource path — e.g. the throwaway probe the <c>script-validate</c> tool
-        /// reloads to harvest a file's parse errors (issue #194). Such a path never names a real file on disk,
+        /// <c>GDScript</c> that has no resource path (issue #194). Such a path never names a real file on disk,
         /// so while a validation session is open the router remaps it to the file actually under validation.
         /// Pure string check (no engine call), so it is unit-testable in the binary-less host.
         /// </summary>
@@ -312,6 +311,8 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         /// </summary>
         public static string ProbePath(string targetPath, ulong id)
             => $"{targetPath.Substring(0, targetPath.LastIndexOf('/') + 1)}.godot-mcp-probe-{id}.gd";
+
+        static string FileName(string path) => path.Substring(path.LastIndexOf('/') + 1);
 
         /// <summary>
         /// Compare an engine-reported source path against the session target. The session target is always a

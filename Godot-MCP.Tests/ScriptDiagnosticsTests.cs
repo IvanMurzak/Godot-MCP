@@ -173,12 +173,15 @@ namespace com.IvanMurzak.Godot.MCP.Tests
             capture.BeginSession("res://scripts/ai.gd", probe);
 
             capture.Route(EngineErrorKind.Script, probe, 3, "cond", $"Parse Error: Could not parse \"{probe}\".");
+            capture.Route(EngineErrorKind.Script, probe, 4, "cond", "Class \".godot-mcp-probe-7.gd\" must implement \"f()\".");
             capture.Route(EngineErrorKind.Script, "res://scripts/other.gd", 1, "cond", "noise");
 
-            var only = Assert.Single(capture.EndSession());
-            Assert.Equal("res://scripts/ai.gd", only.Path);
-            Assert.Equal(3, only.Line);
-            Assert.Equal("Parse Error: Could not parse \"res://scripts/ai.gd\".", only.Message);
+            var rows = capture.EndSession();
+            Assert.Equal(2, rows.Length);
+            Assert.All(rows, row => Assert.Equal("res://scripts/ai.gd", row.Path));
+            Assert.Equal(3, rows[0].Line);
+            Assert.Equal("Parse Error: Could not parse \"res://scripts/ai.gd\".", rows[0].Message);
+            Assert.Equal("Class \"ai.gd\" must implement \"f()\".", rows[1].Message);
             Assert.DoesNotContain(lines, l => l.Contains(".godot-mcp-probe-"));
         }
 

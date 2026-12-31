@@ -144,9 +144,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         ///
         /// <para>
         /// LIMITATION (parse-only): the throwaway <see cref="GDScript.Reload"/> probe can return a non-Ok
-        /// Error for reasons that are NOT a syntax error — e.g. the source <c>extends</c> a project type,
-        /// declares a <c>class_name</c>, or <c>preload(...)</c>s a resource that the standalone probe cannot
-        /// resolve. Hard-rejecting on those would falsely block a syntactically-valid <c>.gd</c> that merely
+        /// Error for reasons that are NOT a syntax error — e.g. a dependency that fails to compile. Hard-rejecting on those would falsely block a syntactically-valid <c>.gd</c> that merely
         /// references project state. So we ONLY hard-reject an actual parse/syntax error
         /// (<see cref="Error.ParseError"/>); any other non-Ok Reload result is treated as ACCEPTED
         /// best-effort (parallel to the C# path) and the real load is left to the editor's full re-parse.
@@ -159,9 +157,8 @@ namespace com.IvanMurzak.Godot.MCP.Tools
                 return true; // C#: no cheap in-editor check; the build settle is the real gate.
 
             // Feed the source into a throwaway GDScript instance and reload it. Reload() parses + compiles the
-            // source; a genuine syntax error surfaces as Error.ParseError. Other non-Ok results (a resolution
-            // failure against project state the standalone probe can't see — extends/class_name/preload) are
-            // NOT syntax errors, so we accept them best-effort rather than misclassify them as a parse failure.
+            // source; a genuine syntax error (a missing preload() / extends file too) surfaces as Error.ParseError.
+            // Other non-Ok results (project state the standalone probe can't see) are NOT syntax errors, so we accept them best-effort rather than misclassify them as a parse failure.
             if (StaleClassProblem(content) is { } stale)
             {
                 error = stale;
@@ -206,7 +203,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         {
             rows = Array.Empty<ScriptDiagnostic>();
             using var probe = new GDScript { SourceCode = content };
-            var probePath = ScriptErrorCapture.ProbePath(resPath, probe.GetInstanceId());
+            var probePath = ScriptErrorCapture.ProbePath(resPath.SimplifyPath(), probe.GetInstanceId());
             probe.ResourcePath = probePath;
             capture?.BeginSession(resPath, probePath);
             try
@@ -217,9 +214,11 @@ namespace com.IvanMurzak.Godot.MCP.Tools
             {
                 if (capture != null)
                     rows = capture.EndSession();
-                // Godot's script cache keeps the probe. Back to an anonymous name, so script reloads do not look for its file;
-                // not to an empty one, which frees the probe: Godot 4.5 then also clears live scripts it preloads.
-                probe.ResourcePath = $"gdscript://{probe.GetInstanceId()}.gd";
+                // Without a path the probe leaves the resource cache and Godot does not recompile it when a script it extends is
+                // saved. The extra reference keeps it in memory: when Godot 4.5 frees a script, it also clears live scripts
+                // that script preloads.
+                probe.Reference();
+                probe.ResourcePath = string.Empty;
             }
         }
 

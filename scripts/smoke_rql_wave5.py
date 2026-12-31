@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 Live cases of what wave-5 agent runs (building a small game end to end) could not do, run by scripts/smoke_rql.py against a
-running editor: script-validate reporting GDScript warnings (an unused variable), an autoload added with rql-mutate being
-known to the editor's GDScript compiler at once (and gone again after Undo), and a clear error for a call without its query.
+running editor: script-validate reporting GDScript warnings (an unused variable) and resolving relative preload() / extends
+paths without breaking live scripts, an autoload added with rql-mutate being known to the editor's GDScript compiler at once
+(and gone again after Undo), and a clear error for a call without its query.
 The C# compiler warnings of script-build are checked by scripts/smoke_reload.py. Pure stdlib, Python 3.8+.
 """
 from __future__ import annotations
