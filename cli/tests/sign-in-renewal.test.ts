@@ -75,6 +75,7 @@ describe('renewing a refused sign-in', () => {
       if (step === 'renew') expect(await signIn.read('https://ai-game.dev/mcp')).toBe(STALE);
       await lock.acquire();
       const token = step === 'read' ? signIn.read('https://ai-game.dev/mcp') : signIn.renew();
+      await new Promise(setImmediate); // it has read the store and waits for the lock
       otherLogin();
       lock.release();
       expect(await token).toBeUndefined();

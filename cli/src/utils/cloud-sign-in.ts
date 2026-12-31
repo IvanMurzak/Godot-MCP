@@ -130,11 +130,11 @@ export class CloudSignIn {
     const provider = this.provider;
     if (!provider || this.renewed) return undefined;
     this.deadline = Date.now() + this.wait.limitMs();
+    this.readTimedOut = false; // `wait-for-ready` asks again
     if (!(await this.stillForHub())) return undefined;
     const token = await this.call(async () => (await provider.refresh({ family: 'plugin', readTimeoutMs: this.readLimit() })).accessToken);
     this.renewed = token !== undefined || this.renewalSent;
-    // Asked after a failure too: it may be another server's sign-in that could not be renewed.
-    return !this.readTimedOut && (await this.stillForHub()) ? token : undefined;
+    return token !== undefined && (await this.stillForHub()) ? token : undefined;
   }
 
   private async readStore(store: MachineCredentialStore, issuer: unknown, hubUrl: string): Promise<string | undefined> {

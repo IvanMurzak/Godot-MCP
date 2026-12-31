@@ -1,6 +1,5 @@
 import * as path from 'path';
 import {
-  godotAdapter,
   ProjectKeyStore,
   isCloudUrl,
   pinUrl,
