@@ -5,6 +5,11 @@ version; a version without a section here has no recorded CLI changes.
 
 ## Unreleased
 
+- **Extensions no longer stay in the wrong `.csproj`** (DEV-1361). In a project with several `.csproj` files at the root, godot-cli 0.48
+  and older could put the addon's packages and the extensions into one that Godot does not load. `install-plugin` and `update` moved only
+  the addon's packages to the right one, without a word about the extensions. Now the extensions come along, at the version they have. Where
+  0.49 or 0.50 already repaired the addon, both commands name the extension, the file and the `install-extension` command to run.
+- **Library: `findProjectCsproj(projectPath)`** (DEV-1361) returns the `.csproj` that `buildProject` builds, or null.
 - **Windows: a PowerShell that does not answer no longer holds a command past its time** (DEV-1242). Reading the saved sign-in ends with
   the command's `--timeout`, and after 60 s where none is given; it could take 120 s. The command then says that the sign-in could not be
   read in time and to retry, no longer to sign in again. `login` says so too, instead of starting a new sign-in.

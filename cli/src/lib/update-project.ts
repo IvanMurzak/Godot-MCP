@@ -1,13 +1,14 @@
 import type { spawn } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { EXTENSIONS_CATALOG } from '../utils/extensions-catalog.js';
+import { EXTENSIONS_CATALOG, findExtension } from '../utils/extensions-catalog.js';
 import { FLOAT_VERSION, parsePackageReferences } from '../utils/extension-install.js';
 import { isNewerVersion } from '@baizor/gamedev-cli-core';
 import { findGodotProcess, projectInUseMessage, type GodotProcess } from '../utils/godot-process.js';
 import { fetchLatestVersion } from '../utils/update-check.js';
 import { runDotnet } from './build.js';
 import { ADDON_REL_DIR, installPlugin, removeRetiredPackages } from './install-plugin.js';
+import { misplacedExtensionWarnings } from './misplaced-extensions.js';
 import { findProjectCsproj } from './project-csproj.js';
 import { emitProgress } from './progress.js';
 import { requireGodotProject } from './validation.js';
@@ -21,7 +22,11 @@ import type { ProgressCallback } from './types.js';
 export type ProjectUpdateStatus = 'outdated' | 'current' | 'local' | 'unknown' | 'floating' | 'pinned';
 
 export interface ProjectUpdateItem {
-  /** `package`: one the addon of the project no longer needs (`to` null) or needs (`from` empty when it is missing). */
+  /**
+   * `package`: one the addon of the project no longer needs (`to` null) or needs (`from` empty when it is missing).
+   * `extension` with an empty `from`: one that is only in another root csproj, and comes to the project's with the addon's packages.
+   * Both are listed for an addon that is not outdated only: the install of a new one brings them, and says so in `warnings`.
+   */
   kind: 'plugin' | 'extension' | 'package';
   name: string;
   packageId?: string;
@@ -32,7 +37,7 @@ export interface ProjectUpdateItem {
 
 export interface UpdateProjectOptions {
   godotProjectPath: string;
-  /** Leave the installed extensions as they are. */
+  /** Leave the installed extensions as they are. One in another root csproj still comes along with the addon's packages. */
   noExtensions?: boolean;
   /** Only report what would change; write nothing and restore nothing. */
   dryRun?: boolean;
@@ -141,7 +146,17 @@ export async function updateProject(opts: UpdateProjectOptions): Promise<UpdateP
     // An outdated addon's install does it; the installed one may have come from a godot-cli that did not (local files only, so
     // also when the latest version could not be looked up).
     const retired = addon?.status === 'current' || addon?.status === 'unknown' ? removeRetiredPackages(projectPath, opts.dryRun === true) : { changes: [], warnings: [] };
-    const packages = retired.changes.map((change): ProjectUpdateItem => ({ kind: 'package', name: change.id, packageId: change.id, from: change.action === 'added' ? '' : change.action === 'updated' ? change.from : change.version, to: change.action === 'removed' ? null : change.version, status: 'outdated' }));
+    const packages = retired.changes.map((change): ProjectUpdateItem => {
+      const extension = findExtension(change.id);
+      return {
+        kind: extension ? 'extension' : 'package',
+        name: extension?.name ?? change.id,
+        packageId: change.id,
+        from: change.action === 'added' ? '' : change.action === 'updated' ? change.from : change.version,
+        to: change.action === 'removed' ? null : change.version,
+        status: 'outdated',
+      };
+    });
     const items = [...(addon ? [addon] : []), ...packages, ...extensions];
     const updated: ProjectUpdateItem[] = [];
 
@@ -191,9 +206,10 @@ export async function updateProject(opts: UpdateProjectOptions): Promise<UpdateP
       if (updated.length > 0) nextSteps.push('Rebuild solutions to compile the new versions.');
     }
 
+    const leftBehind = csprojPath === null ? [] : misplacedExtensionWarnings(projectPath, csprojPath);
     // installPlugin, when it ran, has reported them already.
-    warnings.push(...csprojWarnings.filter((w) => !warnings.includes(w)));
-    return { kind: 'success', success: true, items, updated, warnings, nextSteps };
+    const all = [...new Set([...warnings, ...csprojWarnings, ...leftBehind])];
+    return { kind: 'success', success: true, items, updated, warnings: opts.noExtensions ? all.filter((w) => !leftBehind.includes(w)) : all, nextSteps };
   } catch (err: unknown) {
     return { kind: 'failure', success: false, warnings, error: asError(err) };
   }
