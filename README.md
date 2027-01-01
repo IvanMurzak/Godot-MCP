@@ -291,6 +291,7 @@ dotnet add package com.IvanMurzak.Godot.MCP.Tilemap
 | [Manual installation](docs/install.md) | AssetLib, release zip, NuGet references, agent setup |
 | [Connection and server](docs/connection.md) | Cloud and Custom modes, variables, the server |
 | [Tools reference](docs/tools.md) | Every tool and its arguments, screenshots, extensions |
+| [Live game inspection](docs/game-probe.md) | Local server recovery, game state, input, frame timings and split-screen captures with audio |
 | [RQL in Godot-MCP](docs/rql.md) | Sources, functions, writes, undo and saving |
 | [Custom tools](docs/custom-tools.md) | Writing tools, C# assembly reloads, the .NET 10 known issue |
 | [Runtime usage](docs/runtime.md) | MCP inside a running game: setup, error capture, C# in the game |

@@ -21,6 +21,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\addons\godot_mcp\Editor\Inspection\ProbeMovie.cs" Link="Source\ProbeMovie.cs" />
+    <Compile Include="..\addons\godot_mcp\Editor\Connection\LocalServerRetry.cs" Link="Source\LocalServerRetry.cs" />
     <Compile Include="..\addons\godot_mcp\Runtime\Connection\GodotMcpReconnectWatchdog.cs" Link="Source\GodotMcpReconnectWatchdog.cs" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />
