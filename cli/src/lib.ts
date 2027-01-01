@@ -37,6 +37,7 @@ export { parseJUnit } from './lib/junit.js';
 export type { JUnitReport, JUnitCase } from './lib/junit.js';
 export { ExitCode, EXIT_CODE_TABLE } from './utils/exit-codes.js';
 export { buildProject } from './lib/build.js';
+export { findProjectCsproj } from './lib/project-csproj.js';
 export { createProject } from './lib/create-project.js';
 export { runTool, runSystemTool } from './lib/run-tool.js';
 export { setupMcp, listAgentIds } from './lib/setup-mcp.js';

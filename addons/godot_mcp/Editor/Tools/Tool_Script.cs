@@ -144,9 +144,7 @@ namespace com.IvanMurzak.Godot.MCP.Tools
         ///
         /// <para>
         /// LIMITATION (parse-only): the throwaway <see cref="GDScript.Reload"/> probe can return a non-Ok
-        /// Error for reasons that are NOT a syntax error — e.g. the source <c>extends</c> a project type,
-        /// declares a <c>class_name</c>, or <c>preload(...)</c>s a resource that the standalone probe cannot
-        /// resolve. Hard-rejecting on those would falsely block a syntactically-valid <c>.gd</c> that merely
+        /// Error for reasons that are NOT a syntax error — e.g. a dependency that fails to compile. Hard-rejecting on those would falsely block a syntactically-valid <c>.gd</c> that merely
         /// references project state. So we ONLY hard-reject an actual parse/syntax error
         /// (<see cref="Error.ParseError"/>); any other non-Ok Reload result is treated as ACCEPTED
         /// best-effort (parallel to the C# path) and the real load is left to the editor's full re-parse.
@@ -159,61 +157,61 @@ namespace com.IvanMurzak.Godot.MCP.Tools
                 return true; // C#: no cheap in-editor check; the build settle is the real gate.
 
             // Feed the source into a throwaway GDScript instance and reload it. Reload() parses + compiles the
-            // source; a genuine syntax error surfaces as Error.ParseError. Other non-Ok results (a resolution
-            // failure against project state the standalone probe can't see — extends/class_name/preload) are
-            // NOT syntax errors, so we accept them best-effort rather than misclassify them as a parse failure.
+            // source; a genuine syntax error (a missing preload() / extends file too) surfaces as Error.ParseError.
+            // Other non-Ok results (project state the standalone probe can't see) are NOT syntax errors, so we accept them best-effort rather than misclassify them as a parse failure.
             if (StaleClassProblem(content) is { } stale)
             {
                 error = stale;
                 return false;
             }
             var capture = ScriptErrorCapture.Current;
-            var err = Probe(content, resPath, capture, out var rows);
-            if (err != Error.ParseError)
+            if (ProbeFile(content, resPath, capture, out var rows) != Error.ParseError)
                 return true;
-
-            // The probe is a second script declaring the class_name this very file registers, so Godot reports
-            // 'Class "X" hides a global script class.' for an update of any class_name script (the same false
-            // positive script-validate drops, issue #194). Only the file's own registration is exempt: a name
-            // another file registers is a real conflict.
-            var own = ScriptDiagnosticsFilter.ExtractClassNames(content).Where(name => Editor.Rql.RqlGodot.GlobalClassPath(name) == resPath).ToList();
-            if (rows.Length > 0)
-            {
-                var real = rows.Where(d => !ScriptDiagnosticsFilter.IsGlobalClassSelfHide(d.Message, own)).ToList();
-                if (real.Count == 0)
-                {
-                    // The analyzer may stop at the self-hide error: probe once more without the declaration.
-                    if (Probe(ScriptDiagnosticsFilter.WithoutClassNames(content, own), resPath, capture, out var again) != Error.ParseError)
-                        return true;
-                    real = again.ToList();
-                }
-                error = "GDScript failed to parse: " +
-                        string.Join("; ", real.Take(3).Select(d => d.Line > 0 ? $"line {d.Line}: {d.Message}" : d.Message)) +
-                        ". Fix it and retry.";
-                return false;
-            }
-            // No engine rows (Godot < 4.5): probe again without the declaration the file owns.
-            if (own.Count > 0 && Probe(ScriptDiagnosticsFilter.WithoutClassNames(content, own), resPath, null, out _) != Error.ParseError)
-                return true;
-            error = $"GDScript failed to parse ({err}). Fix the syntax and retry.";
+            error = rows.Length > 0
+                ? "GDScript failed to parse: " +
+                  string.Join("; ", rows.Take(3).Select(d => d.Line > 0 ? $"line {d.Line}: {d.Message}" : d.Message)) +
+                  ". Fix it and retry."
+                : $"GDScript failed to parse ({Error.ParseError}). Fix the syntax and retry."; // Godot < 4.5: no error text
             return false;
         }
 
-        // Reload a throwaway GDScript holding the source (never registered under the real path); the engine's script errors of
-        // that reload when a capture is installed (Godot 4.5+).
-        static Error Probe(string content, string resPath, ScriptErrorCapture? capture, out ScriptDiagnostic[] rows)
+        // Probe the source of a file. A class_name script is probed under the path Godot takes for the file itself (CompiledPath):
+        // under any other path the probe is a second script declaring the class, and Godot reports 'Class "X" hides a global script
+        // class.' for a valid file (issue #194). There only a name another file registers is a conflict.
+        // That path is the same every time, and Godot keeps the dependencies of a probe that failed: the next probe compiles them
+        // too and fails with their error, which clears them. So only a second failure is the source's own.
+        static Error ProbeFile(string content, string resPath, ScriptErrorCapture? capture, out ScriptDiagnostic[] rows)
+        {
+            if (!content.Contains("class_name", StringComparison.Ordinal))
+                return Probe(content, resPath, capture, out rows);
+            var err = Probe(content, resPath, capture, out rows, asFile: true);
+            return err == Error.Ok ? err : Probe(content, resPath, capture, out rows, asFile: true);
+        }
+
+        // Reload a throwaway GDScript holding the source; the engine's script errors of that reload when a capture is installed
+        // (Godot 4.5+). The probe gets a path of its own in the script's folder: relative preload() / extends paths resolve
+        // against it as they do for the real file, while the real path's cached script stays untouched. asFile: see CompiledPath.
+        static Error Probe(string content, string resPath, ScriptErrorCapture? capture, out ScriptDiagnostic[] rows, bool asFile = false)
         {
             rows = Array.Empty<ScriptDiagnostic>();
-            capture?.BeginSession(resPath);
+            using var probe = new GDScript { SourceCode = content };
+            var realPath = resPath.SimplifyPath();
+            var probePath = asFile ? ScriptErrorCapture.CompiledPath(realPath) : ScriptErrorCapture.ProbePath(realPath, probe.GetInstanceId());
+            probe.ResourcePath = probePath;
+            capture?.BeginSession(resPath, probePath);
             try
             {
-                using var probe = new GDScript { SourceCode = content };
                 return probe.Reload(keepState: false);
             }
             finally
             {
                 if (capture != null)
                     rows = capture.EndSession();
+                // Without a path the probe leaves the resource cache and Godot does not recompile it when a script it extends is
+                // saved. The extra reference keeps it in memory: when Godot 4.5 frees a script, it also clears live scripts
+                // that script preloads.
+                probe.Reference();
+                probe.ResourcePath = string.Empty;
             }
         }
 

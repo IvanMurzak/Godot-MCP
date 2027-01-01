@@ -3,6 +3,7 @@ import { EventEmitter } from 'events';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import * as lib from '../src/lib.js';
 import { buildProject } from '../src/lib/build.js';
 import { installExtension } from '../src/lib/install-extension.js';
 import { installPlugin } from '../src/lib/install-plugin.js';
@@ -141,6 +142,7 @@ it('install-plugin, install-extension, update and build work on the same csproj'
   expect(await installExtension({ godotProjectPath: dir, extensionId: extension })).toMatchObject({ kind: 'success', csprojPath: game, warnings: [] });
   expect(await buildProject({ projectPath: dir, spawnImpl })).toMatchObject({ kind: 'success', csprojPath: game, warnings: [] });
   expect(await updateProject({ godotProjectPath: dir, spawnImpl })).toMatchObject({ kind: 'success' });
+  expect(lib.findProjectCsproj(dir)).toBe(game);
 
   expect(args.map((a) => a.slice(0, 2))).toEqual([['build', game], ['restore', game]]);
   expect(read('MyGame.csproj')).toContain(extension);

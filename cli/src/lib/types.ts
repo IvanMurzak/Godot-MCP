@@ -94,7 +94,7 @@ export interface SetupMcpOptions {
   /** Display machine name recorded on a minted project key; defaults to `os.hostname()`. */
   machineName?: string;
   /**
-   * Resolves the Cloud project key. Defaults to cli-core's `createProjectKeyResolver(godotAdapter)`
+   * Resolves the Cloud project key. Defaults to cli-core's `getOrMintProjectKey`
    * over the machine credential store; injectable for tests and for callers that own a credential
    * provider already.
    */
@@ -509,7 +509,7 @@ export interface CsprojPatchOutcome {
    * build's own pins (`builtin`, for addon zips that predate the manifest).
    */
   packagesOrigin: AddonNugetDepsOrigin;
-  /** Per-package summary: each addon pin's add / update / unchanged outcome, then the retired packages that were removed. */
+  /** Per-package summary: each addon pin's add / update / unchanged outcome, the extensions brought from another root csproj, then the retired packages that were removed. */
   packages: { id: string; action: 'added' | 'updated' | 'unchanged' | 'removed'; version: string }[];
   /** Per-resource summary: each addon `<EmbeddedResource>`'s add / update / unchanged outcome. */
   embeds: { include: string; action: 'added' | 'updated' | 'unchanged'; logicalName: string }[];

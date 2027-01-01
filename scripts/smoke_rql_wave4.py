@@ -3,7 +3,8 @@
 Live cases of what wave-4 agent runs (a seeded, messy project to audit and repair) could not do, run by scripts/smoke_rql.py
 against a running editor: the elements of a Godot array property (props["events"]) as the values they hold, the undo / redo
 history an agent can read before stepping it, which file loads which (files: deps, missingDeps, usedBy), how a scene instance
-differs from its scene file (overrides), import options (files: importSettings), and script-update of a GDScript that declares its own class_name.
+differs from its scene file (overrides), import options (files: importSettings), and script-update / script-validate
+of a GDScript that declares its own class_name.
 
 Every change is checked where it cannot lie: the .tres / .tscn / .gd text Godot wrote, plus a read-back query.
 Pure stdlib, Python 3.8+.
@@ -25,6 +26,7 @@ def run(host: str, project: pathlib.Path, d: str) -> None:
     file_references(host, project, d)
     instance_overrides(host, project, d)
     class_name_update(host, project, d)
+    class_name_validate(host, project, d)
     import_settings(host, project, d)
 
 
@@ -133,6 +135,41 @@ def class_name_update(host: str, project: pathlib.Path, d: str) -> None:
           tool(host, "script-update", {"scriptPath": path, "content": f"class_name {name}\nextends Resource\n\nfunc broken(:\n"}),
           *(("line 4",) if precise else ("parse",)))
     check("W4S file untouched by the refused update", file_has(project, path, r"price: float = 1\.0"), file_text(project, path))
+
+
+def class_name_validate(host: str, project: pathlib.Path, d: str) -> None:
+    """script-validate and script-update accept a script whose registered class_name names itself, and still find real errors."""
+    path = f"{d}/w4_self.gd"
+    name = "W4Self" + re.sub(r"\D", "", d)[-9:]
+    src = f"@tool class_name {name} extends Node\n\nfunc me() -> {name}:\n\treturn self\n\nstatic func make() -> {name}:\n\treturn {name}.new()\n"
+    must("W4C create", tool(host, "script-create", {"scriptPath": path, "content": src}))
+    # Refused only once the class is registered, which is what the checks below need.
+    fails("W4C a second file cannot declare the class", tool(host, "script-create", {"scriptPath": f"{d}/w4_other.gd", "content": f"class_name {name}\nextends Node\n"}), "parse")
+    text = must("W4C validate", tool(host, "script-validate", {"scriptPath": path}))
+    check("W4C a valid class_name script has no error", "ErrorCount:0" in text, text)
+    must("W4C update", tool(host, "script-update", {"scriptPath": path, "content": src + "\nvar extra := 1\n"}))
+    # A refused draft leaves nothing behind that makes Godot refuse the next valid one: here, a class whose own script is broken.
+    # Written past the tools, and never valid: Godot would go on using the version it had loaded.
+    bad = f"class_name {name}Bad\nextends Node\n"
+    disk(project, f"{d}/w4_bad.gd").write_text(bad + "\nfunc broken():\n\treturn w4_no_such_name\n", encoding="utf-8")
+    must("W4C register the broken class", mutate(host, f"editor | call Reimport([{q(d + '/w4_bad.gd')}])"))
+    fails("W4C the broken class is registered", tool(host, "script-create", {"scriptPath": f"{d}/w4_other.gd", "content": bad}), "parse")
+    plain = src.replace("@tool ", "")  # Godot fails a @tool script with another code, which script-update accepts
+    draft = tool(host, "script-update", {"scriptPath": path, "content": plain + f"\nvar bad: {name}Bad\n\nfunc draft():\n\treturn w4_no_such_name\n"})
+    fails("W4C a draft with a real error is refused", draft)
+    lacks("W4C the refusal names the script, not the probe", draft[1], ".gdc")
+    must("W4C the valid script is accepted right after it", tool(host, "script-update", {"scriptPath": path, "content": plain}))
+    # Written past the tools, which refuse a broken script.
+    other = f"{d}/w4_second.gd"
+    disk(project, other).write_text(f"class_name {name}\nextends Node\n", encoding="utf-8")
+    text = must("W4C validate a second file with the class", tool(host, "script-validate", {"scriptPath": other}))
+    check("W4C a class another file registers is an error", "ErrorCount:1" in text, text)
+    must("W4C delete the second file", tool(host, "script-delete", {"scriptPath": other}))
+    must("W4C delete the broken class", tool(host, "script-delete", {"scriptPath": f"{d}/w4_bad.gd"}))
+    disk(project, path).write_text(src + "\nfunc broken():\n\treturn w4_no_such_name\n", encoding="utf-8")
+    text = must("W4C validate a broken one", tool(host, "script-validate", {"scriptPath": path}))
+    check("W4C a real error in a class_name script is reported", "ErrorCount:1" in text, text)
+    must("W4C repair", tool(host, "script-update", {"scriptPath": path, "content": src}))
 
 
 def import_settings(host: str, project: pathlib.Path, d: str) -> None:

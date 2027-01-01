@@ -46,8 +46,8 @@
     <!-- Same pins as Godot-MCP.csproj; never bumped here (owned by the upstream release pipeline).
          com.IvanMurzak.McpPlugin is needed because GodotMcpConfig extends its ConnectionConfig and
          Tool_Ping uses its [AiTool]/[AiToolType] attributes — both pure-managed and CI-friendly. -->
-    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="9.3.0" />
-    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="9.3.0" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin" Version="9.4.0" />
+    <PackageReference Include="com.IvanMurzak.McpPlugin.Rql" Version="9.4.0" />
     <PackageReference Include="com.IvanMurzak.Rql" Version="0.6.1" />
     <PackageReference Include="com.IvanMurzak.CodeExec" Version="0.5.1" />
     <PackageReference Include="com.IvanMurzak.CodeExec.Roslyn" Version="0.5.1" />
@@ -216,11 +216,8 @@
     <Compile Include="..\addons\godot_mcp\Runtime\Data\ScriptDiagnostic.cs" Link="Source\ScriptDiagnostic.cs" />
     <Compile Include="..\addons\godot_mcp\Runtime\Data\ScriptDiagnosticsResult.cs" Link="Source\ScriptDiagnosticsResult.cs" />
     <Compile Include="..\addons\godot_mcp\Runtime\Tools\ScriptErrorCapture.cs" Link="Source\ScriptErrorCapture.cs" />
-    <!-- script-validate diagnostics POST-FILTER — pure-managed (no Godot native types, no #if TOOLS): the
-         class_name extractor + global-class self-hide false-positive predicate (issue #194). The editor
-         Validate handler (Tool_Script.Validate.cs, #if TOOLS) calls it to drop the spurious "Class X hides a
-         global script class" row a class_name file's own probe re-declaration triggers; the classification is
-         unit-tested here, the live editor wiring via the headless Godot smoke (test.md Suite 3). -->
+    <!-- script-validate's GDScript warnings: pure-managed (no Godot native types, no #if TOOLS); the editor wiring is
+         checked by the live smoke. -->
     <Compile Include="..\addons\godot_mcp\Runtime\Tools\ScriptDiagnosticsFilter.cs" Link="Source\ScriptDiagnosticsFilter.cs" />
     <!-- In-game runtime ERROR CAPTURE (issue #160) — pure-managed pieces only (no Godot native types, no
          #if TOOLS): the RuntimeError row + source enum, the RuntimeErrorsResult model, the bounded ring-buffer
