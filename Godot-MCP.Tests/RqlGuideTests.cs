@@ -48,7 +48,7 @@ namespace com.IvanMurzak.Godot.MCP.Tests
         [Fact]
         public void ExampleListsAreNotEmptyAndHaveNoNotesLeft()
         {
-            Assert.Equal(29, RqlGuide.QueryExamples.Length);
+            Assert.Equal(30, RqlGuide.QueryExamples.Length);
             Assert.Equal(42, RqlGuide.MutateExamples.Length);
             Assert.All(RqlGuide.MutateExamples, e => Assert.DoesNotContain("   ", e));
         }
