@@ -16,6 +16,10 @@ version; a version without a section here has no recorded CLI changes.
   the command's `--timeout`, and after 60 s where none is given; it could take 120 s. The command then says that the sign-in could not be
   read in time and to retry, no longer to sign in again. `login` says so too, instead of starting a new sign-in.
 - **A sign-in that cannot be saved** (DEV-1044): the message names the one reason and what to do about it, not three possible ones.
+- **A sign-in on another server replaces the saved one** (DEV-1336) and signs it out on its own server, with a warning; before, the old
+  tokens could be kept and sent to the new server.
+- **A project key is no longer cached for the wrong account** (DEV-1333) when someone signs in as another one meanwhile.
+- **Two calls that renew the sign-in at the same time** (DEV-1327) no longer fail with a lock error.
 
 ## 0.50.0 - 2026-12-30
 
