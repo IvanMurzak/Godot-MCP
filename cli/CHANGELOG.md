@@ -5,6 +5,8 @@ version; a version without a section here has no recorded CLI changes.
 
 ## Unreleased
 
+## 0.51.0 - 2027-01-02
+
 - **Extensions no longer stay in the wrong `.csproj`** (DEV-1361). In a project with several `.csproj` files at the root, godot-cli 0.48
   and older could put the addon's packages and the extensions into one that Godot does not load. `install-plugin` and `update` moved only
   the addon's packages to the right one, without a word about the extensions. Now the extensions come along, at the version they have. Where

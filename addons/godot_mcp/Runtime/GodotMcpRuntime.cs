@@ -320,7 +320,7 @@ namespace com.IvanMurzak.Godot.MCP.Runtime
         /// truth; this is only the degraded fallback). <c>scripts/bump-version.mjs</c> rewrites it together
         /// with <c>plugin.cfg</c>'s <c>version=</c>. Mirrors <c>GodotMcpConnection.FallbackPluginVersion</c>.
         /// </summary>
-        const string FallbackPluginVersion = "0.50.0";
+        const string FallbackPluginVersion = "0.51.0";
 
         /// <summary>
         /// Ensure a <see cref="MainThreadDispatcher"/> Node exists in the running game's
